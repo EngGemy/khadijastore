@@ -1,0 +1,963 @@
+﻿===== sanad-next\data\products.ts =====
+export type Product = {
+  slug: string; name: string; category: "ginseng"|"tongkat"|"herbs"|"tea"|"superfood"|"stones";
+  pricePerKg?: number;          // wholesale (جملة) price per kilo
+  retailPer100g?: number;       // retail price per 100 g (if not set: pricePerKg / 10)
+  unitNote?: string; image: string; inStockKg?: number; requestPrice?: boolean;
+};
+
+/**
+ * ============================================================
+ *  المنتجات — قطاعي وجملة. عدّل الأسعار من هنا فقط
+ *  Rule: retail per 100 g = pricePerKg / 10, unless retailPer100g is set.
+ * ============================================================
+ *
+ * TODO(owner): confirm the matcha WHOLESALE kilo price (4000 below is a placeholder
+ *              derived from the retail 400/100g — please confirm).
+ * TODO(owner): confirm the unit (قطعة؟ جرام؟) and price for حجر جهنم.
+ *              Until confirmed they use `requestPrice: true` → no price is shown,
+ *              the customer sees «اسأل عن السعر» (WhatsApp).
+ */
+export const products: Product[] = [
+  { slug: "ginseng-fresh",      name: "جينسنج أحمر كوري فريش",         category: "ginseng",  pricePerKg: 7500, image: "/products/ginseng-fresh.jpg", inStockKg: 40 },
+  { slug: "ginseng-dry",        name: "جينسنج ناشف (على الطحن)",        category: "ginseng",  pricePerKg: 8000, image: "/products/ginseng-dry.jpg",   inStockKg: 40 },
+  { slug: "ginseng-powder",     name: "جينسنج بودر بيور",               category: "ginseng",  pricePerKg: 9000, image: "/products/ginseng-powder.jpg",inStockKg: 40 },
+  { slug: "tongkat-pebbles",    name: "تونكات حصى",                     category: "tongkat",  pricePerKg: 3600, image: "/products/tongkat-pebbles.jpg", inStockKg: 40 },
+  { slug: "tongkat-powder",     name: "تونكات بودر",                    category: "tongkat",  pricePerKg: 5000, image: "/products/tongkat-powder.jpg",  inStockKg: 40 },
+  { slug: "goat-weed-leaf",     name: "عشبة العنزة ورق",                category: "herbs",    pricePerKg: 3900, image: "/products/goat-weed-leaf.jpg",  inStockKg: 40 },
+  { slug: "goat-weed-powder",   name: "عشبة العنزة بودر",               category: "herbs",    pricePerKg: 4000, image: "/products/goat-weed-powder.jpg",inStockKg: 40 },
+  { slug: "maca",               name: "ماكا",                           category: "superfood",pricePerKg: 3500, image: "/products/maca.jpg",              inStockKg: 40 },
+  { slug: "barberry",           name: "بربرين (توت جوجي)",              category: "superfood",pricePerKg: 3000, retailPer100g: 500, image: "/products/barberry.jpg", inStockKg: 40 },
+  { slug: "blue-tea",           name: "شاي أزرق",                       category: "tea",      pricePerKg: 3600, image: "/products/blue-tea.jpg",          inStockKg: 40 },
+  { slug: "jasmine-balls",      name: "ياسمين كورة",                    category: "tea",      pricePerKg: 3900, image: "/products/jasmine-balls.jpg",     inStockKg: 40 },
+  { slug: "damask-rose",        name: "ورد محمدي",                      category: "tea",      pricePerKg: 2300, image: "/products/damask-rose.jpg",       inStockKg: 40 },
+  { slug: "matcha-premium",     name: "ماتشا بريميوم",                  category: "tea",      pricePerKg: 4000, retailPer100g: 400, image: "/products/matcha.jpg", inStockKg: 40 },
+  { slug: "hell-stone-red",     name: "حجر جهنم أحمر",                  category: "stones",   requestPrice: true, unitNote: "السعر بالوحدة — اسأل على واتساب", image: "/products/hell-stone-red.jpg" },
+  { slug: "hell-stone-brown",   name: "حجر جهنم بني",                   category: "stones",   requestPrice: true, unitNote: "السعر بالوحدة — اسأل على واتساب", image: "/products/hell-stone-brown.jpg" },
+];
+
+export const categoryLabels: Record<Product["category"], string> = {
+  ginseng: "جينسنج",
+  tongkat: "تونكات",
+  herbs: "أعشاب",
+  tea: "شاي ومشروبات",
+  superfood: "سوبر فود",
+  stones: "أحجار",
+};
+===== sanad-next\data\offers.ts =====
+export type OfferItem = { name: string; grams: number; gift?: boolean };
+export type Offer = {
+  slug: string; title: string; keyword: string; accent: string;
+  items: OfferItem[]; price: number; compareAt?: number;
+  priceAfterDeadline?: number; endsAt?: string; // ISO date, Africa/Cairo
+  shortPitch: string; image: string; featured: boolean; order: number;
+};
+
+/**
+ * ============================================================
+ *  عروض ديسمبر — عدّل الأسعار والعروض من هنا فقط
+ * ============================================================
+ */
+export const offers: Offer[] = [
+  {
+    slug: "power", title: "عرض القوة", keyword: "قوة", accent: "#B23A2E",
+    items: [
+      { name: "جينسنج أحمر كوري ١٢ سنة", grams: 200 },
+      { name: "تونكات", grams: 50 },
+    ],
+    price: 1499, compareAt: 2200, priceAfterDeadline: 2200,
+    endsAt: "2026-12-31T23:59:59+02:00",
+    shortPitch: "أشهر جذرين في بوكس واحد بسعر لحد آخر ديسمبر",
+    image: "/offers/power.jpg", featured: true, order: 1,
+  },
+  {
+    slug: "energy", title: "عرض الطاقة", keyword: "طاقة", accent: "#E8A33D",
+    items: [
+      { name: "جينسنج أحمر كوري", grams: 100 },
+      { name: "ماكا", grams: 100 },
+    ],
+    price: 920, compareAt: 1500,
+    shortPitch: "اتنين في بوكس واحد لروتينك اليومي",
+    image: "/offers/energy.jpg", featured: true, order: 2,
+  },
+  {
+    slug: "balance", title: "عرض التوازن", keyword: "توازن", accent: "#3C6FB0",
+    items: [
+      { name: "ماكا", grams: 100 },
+      { name: "توت جوجي", grams: 100 },
+      { name: "شاي أزرق", grams: 100 },
+    ],
+    price: 1100, compareAt: 1600, priceAfterDeadline: 1600,
+    endsAt: "2026-12-31T23:59:59+02:00",
+    shortPitch: "تلات منتجات طبيعية لروتين متوازن",
+    image: "/offers/balance.jpg", featured: true, order: 3,
+  },
+  {
+    slug: "groom", title: "بوكس العريس", keyword: "عريس", accent: "#22313F",
+    items: [
+      { name: "جينسنج أحمر كوري ١٢ سنة", grams: 200 },
+      { name: "ماكا سودا", grams: 100 },
+      { name: "تونكات", grams: 50 },
+      { name: "عشبة العنزة", grams: 50 },
+      { name: "بربارين", grams: 100 },
+      { name: "شاي أزرق (هدية)", grams: 20, gift: true },
+    ],
+    price: 2200, compareAt: 2630,
+    shortPitch: "تجهيزات العريس كلها في بوكس واحد",
+    image: "/offers/groom.jpg", featured: true, order: 4,
+  },
+  {
+    slug: "bride", title: "باقة الوردة للعروسة", keyword: "عروسة", accent: "#D98BA6",
+    items: [
+      { name: "ماتشا بريميوم", grams: 100 },
+      { name: "شاي أزرق", grams: 100 },
+      { name: "ورد محمدي", grams: 100 },
+      { name: "توت جوجي", grams: 100 },
+      { name: "ريتا", grams: 100 },
+      { name: "ماكا", grams: 100 },
+      { name: "ماكا (هدية)", grams: 20, gift: true },
+    ],
+    price: 1350, compareAt: 2200,
+    shortPitch: "٦ منتجات طبيعية في باقة واحدة للعروسة",
+    image: "/offers/bride.jpg", featured: true, order: 5,
+  },
+  {
+    slug: "matcha", title: "ماتشا بريميوم", keyword: "ماتشا", accent: "#7BA05B",
+    items: [{ name: "ماتشا بريميوم (الكيس بيعمل حوالي ٥٠ كوباية)", grams: 100 }],
+    price: 350,
+    shortPitch: "الكيس بـ٣٥٠ — والكيسين بـ٦٠٠ لحد آخر ديسمبر",
+    image: "/offers/matcha.jpg", featured: true, order: 6,
+  },
+];
+
+// Matcha bundle rule: 2 bags = 600 EGP until 2026-12-31 (show as a quantity tier on the matcha card/cart).
+export const matchaTier = { qty: 2, price: 600, endsAt: "2026-12-31T23:59:59+02:00" };
+
+export const freeDelivery = { active: true, until: "2026-12-31T23:59:59+02:00", label: "توصيل مجاني طول ديسمبر" };
+===== sanad-next\data\site.ts =====
+export const site = {
+  name: "سند",
+  nameEn: "SANAD",
+  tagline: "سندك الطبيعي كل يوم",
+  phone: "01005504837",
+  whatsappNumber: "201005504837",
+  facebookUrl: "https://www.facebook.com/", // TODO(owner): put the exact Facebook page URL
+  instagramUrl: "https://www.instagram.com/sanadroots/",
+  instagramHandle: "@sanadroots",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+};
+
+/** Reviews stay hidden until real reviews exist. Set NEXT_PUBLIC_SHOW_REVIEWS=true to enable. */
+export const SHOW_REVIEWS = process.env.NEXT_PUBLIC_SHOW_REVIEWS === "true";
+
+export const governorates = [
+  "القاهرة", "الجيزة", "الإسكندرية", "الدقهلية", "البحر الأحمر", "البحيرة", "الفيوم",
+  "الغربية", "الإسماعيلية", "المنوفية", "المنيا", "القليوبية", "الوادي الجديد", "السويس",
+  "أسوان", "أسيوط", "بني سويف", "بورسعيد", "دمياط", "الشرقية", "جنوب سيناء",
+  "كفر الشيخ", "مطروح", "الأقصر", "قنا", "شمال سيناء", "سوهاج",
+] as const;
+
+export const navLinks = [
+  { href: "/", label: "الرئيسية" },
+  { href: "/offers", label: "العروض" },
+  { href: "/products", label: "المنتجات" },
+  { href: "/wholesale", label: "الجملة" },
+  { href: "/contact", label: "تواصل معانا" },
+];
+
+export const EGYPT_PHONE_REGEX = /^01[0125][0-9]{8}$/;
+===== sanad-next\lib\pricing.ts =====
+import { offers, matchaTier, freeDelivery, type Offer } from "@/data/offers";
+import { products, type Product } from "@/data/products";
+import { formatGrams } from "./format";
+
+export const getOffer = (slug: string) => offers.find((o) => o.slug === slug);
+export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
+
+export const featuredOffers = () =>
+  offers.filter((o) => o.featured).sort((a, b) => a.order - b.order);
+
+export const sortedOffers = () => [...offers].sort((a, b) => a.order - b.order);
+
+const isPast = (iso: string | undefined, now: Date) => !!iso && now.getTime() > new Date(iso).getTime();
+
+export const isDeliveryFree = (now = new Date()) =>
+  freeDelivery.active && !isPast(freeDelivery.until, now);
+
+export type OfferView = {
+  price: number;
+  /** only set when a real compare-at price exists and is higher than price */
+  compareAt?: number;
+  savings?: number;
+  /** ISO date to display as «العرض لحد …». Undefined if no deadline or deadline passed. */
+  endsAt?: string;
+  expired: boolean;
+  /** matcha 2-bag tier (only while active) */
+  tier?: { qty: number; price: number };
+};
+
+/** Resolves the live price of an offer: switches to priceAfterDeadline after endsAt. */
+export function getOfferView(offer: Offer, now = new Date()): OfferView {
+  const expired = isPast(offer.endsAt, now);
+  const price = expired && offer.priceAfterDeadline ? offer.priceAfterDeadline : offer.price;
+  const compareAt = offer.compareAt && offer.compareAt > price ? offer.compareAt : undefined;
+  const tierActive = offer.slug === "matcha" && !isPast(matchaTier.endsAt, now);
+  return {
+    price,
+    compareAt,
+    savings: compareAt ? compareAt - price : undefined,
+    endsAt: offer.endsAt && !expired ? offer.endsAt : offer.slug === "matcha" && tierActive ? matchaTier.endsAt : undefined,
+    expired,
+    tier: tierActive ? { qty: matchaTier.qty, price: matchaTier.price } : undefined,
+  };
+}
+
+/** Total for N units of an offer (applies the matcha 2-bag tier). */
+export function offerLineTotal(offer: Offer, qty: number, now = new Date()): number {
+  const v = getOfferView(offer, now);
+  if (v.tier) {
+    const bundles = Math.floor(qty / v.tier.qty);
+    return bundles * v.tier.price + (qty % v.tier.qty) * v.price;
+  }
+  return v.price * qty;
+}
+
+export const retailPer100g = (p: Product): number | undefined =>
+  p.requestPrice ? undefined : (p.retailPer100g ?? (p.pricePerKg ? p.pricePerKg / 10 : undefined));
+
+export const productPriceFor = (p: Product, grams: number): number | undefined => {
+  const per100 = retailPer100g(p);
+  return per100 === undefined ? undefined : Math.round(per100 * (grams / 100));
+};
+
+export const WEIGHT_OPTIONS = [100, 250, 500, 1000] as const;
+
+/* ---------- Cart lines ---------- */
+export type CartLine =
+  | { kind: "offer"; slug: string; qty: number }
+  | { kind: "product"; slug: string; grams: number; qty: number };
+
+export const lineKey = (l: CartLine) => (l.kind === "offer" ? `o:${l.slug}` : `p:${l.slug}:${l.grams}`);
+
+export type ResolvedLine = {
+  key: string;
+  line: CartLine;
+  title: string;
+  detail: string;
+  image: string;
+  qty: number;
+  total: number;
+};
+
+export function resolveLine(line: CartLine, now = new Date()): ResolvedLine | null {
+  if (line.kind === "offer") {
+    const offer = getOffer(line.slug);
+    if (!offer) return null;
+    return {
+      key: lineKey(line), line, title: offer.title,
+      detail: offer.items.map((i) => `${formatGrams(i.grams)} ${i.name}`).join(" + "),
+      image: offer.image, qty: line.qty, total: offerLineTotal(offer, line.qty, now),
+    };
+  }
+  const product = getProduct(line.slug);
+  if (!product) return null;
+  const unit = productPriceFor(product, line.grams);
+  if (unit === undefined) return null;
+  return {
+    key: lineKey(line), line, title: product.name, detail: formatGrams(line.grams),
+    image: product.image, qty: line.qty, total: unit * line.qty,
+  };
+}
+
+export function summarize(lines: CartLine[], now = new Date()) {
+  const resolved = lines.map((l) => resolveLine(l, now)).filter((x): x is ResolvedLine => !!x);
+  const subtotal = resolved.reduce((s, r) => s + r.total, 0);
+  const delivery = 0; // TODO(owner): paid-delivery fee after free-delivery period ends
+  return { resolved, subtotal, delivery, deliveryFree: isDeliveryFree(now), total: subtotal + delivery };
+}
+===== sanad\database\migrations\2026_11_26_000001_create_store_tables.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('categories', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('slug')->unique();
+            $t->string('image')->nullable();
+            $t->unsignedInteger('sort')->default(0);
+            $t->boolean('is_active')->default(true);
+            $t->timestamps();
+        });
+
+        Schema::create('products', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('category_id')->nullable()->constrained()->nullOnDelete();
+            $t->string('name');
+            $t->string('slug')->unique();
+            $t->string('subtitle')->nullable();
+            $t->string('badge')->nullable();               // «الأكثر مبيعًا» / «جديد»
+            $t->text('description')->nullable();
+            $t->json('benefits')->nullable();              // list of short lines (no medical claims)
+            $t->text('how_to_use')->nullable();
+            $t->string('video')->nullable();               // path on public disk
+            $t->string('video_poster')->nullable();
+            $t->boolean('is_featured')->default(false);    // «منتج الأسبوع» on the home page
+            $t->boolean('is_active')->default(true);
+            $t->unsignedInteger('sort')->default(0);
+            $t->string('meta_title')->nullable();
+            $t->string('meta_description')->nullable();
+            $t->timestamps();
+        });
+
+        Schema::create('product_images', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $t->string('path');
+            $t->string('alt')->nullable();
+            $t->unsignedInteger('sort')->default(0);
+            $t->timestamps();
+        });
+
+        // A variant is anything a customer can buy: a size, a bundle, or an offer.
+        Schema::create('variants', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $t->string('name');                            // «200 جرام» / «عرض القوة»
+            $t->string('note')->nullable();                // «200 جرام جنسنج + 50 جرام تونكات»
+            $t->unsignedInteger('price')->nullable();      // EGP; null = «اسأل عن السعر»
+            $t->unsignedInteger('old_price')->nullable();  // only a real previous price
+            $t->boolean('is_offer')->default(false);       // shows on the offers page / home deals
+            $t->string('offer_image')->nullable();
+            $t->timestamp('offer_ends_at')->nullable();
+            $t->boolean('free_shipping')->default(false);
+            $t->boolean('is_active')->default(true);
+            $t->unsignedInteger('sort')->default(0);
+            $t->timestamps();
+        });
+
+        Schema::create('governorates', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->unsignedInteger('shipping_fee')->default(0);
+            $t->string('delivery_time')->nullable();       // «2-3 أيام»
+            $t->boolean('is_active')->default(true);
+            $t->unsignedInteger('sort')->default(0);
+            $t->timestamps();
+        });
+
+        Schema::create('orders', function (Blueprint $t) {
+            $t->id();
+            $t->string('code')->unique();
+            $t->string('status')->default('new');
+            $t->string('source')->default('checkout');     // checkout | quick
+            $t->string('customer_name');
+            $t->string('phone');
+            $t->foreignId('governorate_id')->nullable()->constrained()->nullOnDelete();
+            $t->string('area')->nullable();
+            $t->string('address')->nullable();
+            $t->text('notes')->nullable();
+            $t->unsignedInteger('subtotal')->default(0);
+            $t->unsignedInteger('shipping_fee')->default(0);
+            $t->unsignedInteger('total')->default(0);
+            $t->text('admin_notes')->nullable();
+            $t->string('utm_source')->nullable();
+            $t->string('ip')->nullable();
+            $t->timestamp('confirmed_at')->nullable();
+            $t->timestamp('shipped_at')->nullable();
+            $t->timestamp('delivered_at')->nullable();
+            $t->timestamps();
+            $t->index(['status', 'created_at']);
+            $t->index('phone');
+        });
+
+        Schema::create('order_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('order_id')->constrained()->cascadeOnDelete();
+            $t->foreignId('variant_id')->nullable()->constrained()->nullOnDelete();
+            $t->string('product_name');
+            $t->string('variant_name');
+            $t->unsignedInteger('price');
+            $t->unsignedInteger('qty');
+            $t->unsignedInteger('line_total');
+            $t->timestamps();
+        });
+
+        // Reviews are only shown after the admin approves them. Real customers only.
+        Schema::create('reviews', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('product_id')->nullable()->constrained()->nullOnDelete();
+            $t->foreignId('order_id')->nullable()->constrained()->nullOnDelete();
+            $t->string('name');
+            $t->string('city')->nullable();
+            $t->unsignedTinyInteger('rating')->default(5);
+            $t->text('body')->nullable();
+            $t->string('screenshot')->nullable();          // a real WhatsApp / Messenger screenshot
+            $t->string('video')->nullable();               // a real unboxing video
+            $t->boolean('is_verified')->default(false);    // matched to a real order
+            $t->boolean('is_approved')->default(false);
+            $t->boolean('is_featured')->default(false);
+            $t->string('phone')->nullable();
+            $t->timestamps();
+        });
+
+        Schema::create('settings', function (Blueprint $t) {
+            $t->string('key')->primary();
+            $t->text('value')->nullable();
+        });
+    }
+
+    public function down(): void
+    {
+        foreach (['settings', 'reviews', 'order_items', 'orders', 'governorates', 'variants', 'product_images', 'products', 'categories'] as $table) {
+            Schema::dropIfExists($table);
+        }
+    }
+};
+===== sanad\database\migrations\2026_11_27_200000_add_cost_to_variants_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('variants', function (Blueprint $t) {
+            // internal only: never shown on the storefront or in customer quotes
+            $t->unsignedInteger('cost')->nullable()->after('price');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('variants', function (Blueprint $t) {
+            $t->dropColumn('cost');
+        });
+    }
+};
+===== sanad\database\migrations\2026_11_27_220000_add_per_gram_pricing_to_products_table.php =====
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('products', function (Blueprint $t) {
+            // Internal quote pricing by weight. Never shown on the storefront.
+            $t->decimal('cost_per_gram', 10, 4)->nullable();
+            $t->decimal('price_per_gram', 10, 4)->nullable();
+            $t->decimal('discount_price_per_gram', 10, 4)->nullable(); // optional, lower than price_per_gram
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('products', function (Blueprint $t) {
+            $t->dropColumn(['cost_per_gram', 'price_per_gram', 'discount_price_per_gram']);
+        });
+    }
+};
+===== sanad\app\Models\Product.php =====
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Product extends Model
+{
+    protected $guarded = [];
+
+    protected $casts = [
+        'benefits' => 'array',
+        'is_featured' => 'boolean',
+        'is_active' => 'boolean',
+        'cost_per_gram' => 'float',
+        'price_per_gram' => 'float',
+        'discount_price_per_gram' => 'float',
+    ];
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(Variant::class)->orderBy('sort');
+    }
+
+    public function activeVariants(): HasMany
+    {
+        return $this->variants()->where('is_active', true);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function approvedReviews(): HasMany
+    {
+        return $this->reviews()->where('is_approved', true)->latest();
+    }
+
+    public function scopeActive(Builder $q): Builder
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
+
+    public function getCoverAttribute(): ?string
+    {
+        $img = $this->relationLoaded('images') ? $this->images->first() : $this->images()->first();
+
+        return $img ? media_url($img->path) : asset('seed/placeholder.jpg');
+    }
+
+    public function getVideoUrlAttribute(): ?string
+    {
+        return media_url($this->video);
+    }
+
+    public function getPosterUrlAttribute(): ?string
+    {
+        return media_url($this->video_poster) ?? $this->cover;
+    }
+
+    /** The first buyable variant, used for «اطلب سريع» on cards. */
+    public function getDefaultVariantAttribute(): ?Variant
+    {
+        $v = $this->relationLoaded('activeVariants') ? $this->activeVariants : $this->activeVariants()->get();
+
+        return $v->first();
+    }
+
+    public function getRatingAttribute(): ?float
+    {
+        $avg = $this->approvedReviews()->avg('rating');
+
+        return $avg ? round($avg, 1) : null;
+    }
+}
+===== sanad\app\Models\Variant.php =====
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Variant extends Model
+{
+    protected $guarded = [];
+
+    protected $casts = [
+        'is_offer' => 'boolean',
+        'is_active' => 'boolean',
+        'free_shipping' => 'boolean',
+        'offer_ends_at' => 'datetime',
+    ];
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function scopeOffers(Builder $q): Builder
+    {
+        return $q->where('is_active', true)->where('is_offer', true)
+            ->where(fn ($q) => $q->whereNull('offer_ends_at')->orWhere('offer_ends_at', '>', now()))
+            ->whereHas('product', fn ($p) => $p->where('is_active', true))
+            ->orderBy('sort');
+    }
+
+    /**
+     * One shared definition of an offer's state, used by the dashboard table, tabs and badge.
+     * live | ended | paused | noprice | hidden
+     */
+    public function getOfferStatusAttribute(): string
+    {
+        if (! $this->is_active) {
+            return 'paused';
+        }
+        if ($this->offer_ends_at && $this->offer_ends_at->isPast()) {
+            return 'ended';
+        }
+        if ($this->price === null) {
+            return 'noprice';
+        }
+        if ($this->product && ! $this->product->is_active) {
+            return 'hidden';
+        }
+
+        return 'live';
+    }
+
+    public function getBuyableAttribute(): bool
+    {
+        return $this->is_active && $this->price !== null;
+    }
+
+    public function getSavingAttribute(): ?int
+    {
+        return $this->old_price && $this->price && $this->old_price > $this->price ? $this->old_price - $this->price : null;
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return media_url($this->offer_image) ?? $this->product?->cover;
+    }
+
+    public function getLabelAttribute(): string
+    {
+        return $this->product->name.' — '.$this->name;
+    }
+}
+===== sanad\app\Models\Category.php =====
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Category extends Model
+{
+    protected $guarded = [];
+
+    protected $casts = ['is_active' => 'boolean'];
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function scopeActive(Builder $q): Builder
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return media_url($this->image);
+    }
+}
+===== sanad\app\Models\ProductImage.php =====
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ProductImage extends Model
+{
+    protected $guarded = [];
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function getUrlAttribute(): ?string
+    {
+        return media_url($this->path);
+    }
+}
+===== sanad\app\Filament\Resources\OfferResource.php =====
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\OfferResource\Pages;
+use App\Models\Variant;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+
+/**
+ * "العروض": every variant flagged as an offer, with all its details in one place.
+ * An offer is a purchasable option (variant) of a product, so there is no separate table:
+ * this resource is a focused view/editor over variants where is_offer = true.
+ */
+class OfferResource extends Resource
+{
+    protected static ?string $model = Variant::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-tag';
+
+    protected static ?string $navigationGroup = 'الكتالوج';
+
+    protected static ?string $modelLabel = 'عرض';
+
+    protected static ?string $pluralModelLabel = 'العروض';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('is_offer', true)->with('product');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Variant::offers()->whereNotNull('price')->reorder()->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'success';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'عروض شغالة دلوقتي في المتجر';
+    }
+
+    public static function form(Form $form): Form
+    {
+        return $form->schema([
+            Forms\Components\Select::make('product_id')->label('المنتج')->relationship('product', 'name')
+                ->searchable()->preload()->required()->columnSpanFull(),
+            Forms\Components\TextInput::make('name')->label('اسم العرض')->required()->maxLength(80)->placeholder('عرض القوة'),
+            Forms\Components\TextInput::make('note')->label('محتوى العرض / التفاصيل')->maxLength(160)
+                ->placeholder('200 جرام جنسنج + 50 جرام تونكات علي')
+                ->helperText('اكتب فيه إيه اللي العميل هياخده في العرض.'),
+            Forms\Components\TextInput::make('price')->label('سعر العرض')->numeric()->suffix('ج')->minValue(1)->required(),
+            Forms\Components\TextInput::make('old_price')->label('السعر قبل الخصم')->numeric()->suffix('ج')->gt('price')
+                ->helperText('اكتبه بس لو ده سعر حقيقي اتباع بيه قبل كده.'),
+            Forms\Components\DateTimePicker::make('offer_ends_at')->label('العرض ينتهي')->native(false)
+                ->helperText('سيبه فاضي لو العرض مفتوح من غير تاريخ نهاية.'),
+            Forms\Components\TextInput::make('sort')->label('الترتيب')->numeric()->default(0),
+            Forms\Components\Toggle::make('free_shipping')->label('شحن مجاني'),
+            Forms\Components\Toggle::make('is_active')->label('العرض شغال')->default(true),
+            Forms\Components\FileUpload::make('offer_image')->label('صورة العرض (اختياري)')->image()->imageEditor()
+                ->directory('offers')->columnSpanFull(),
+        ])->columns(2);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('sort')
+            ->defaultGroup('product.name')
+            ->groups([
+                Tables\Grouping\Group::make('product.name')->label('المنتج')->collapsible()->titlePrefixedWithLabel(false),
+            ])
+            ->groupingSettingsHidden()
+            ->columns([
+                Tables\Columns\ImageColumn::make('image_url')->label('')->square()->size(56),
+                Tables\Columns\TextColumn::make('name')->label('العرض')->searchable()->weight('bold')
+                    ->description(fn (Variant $record) => $record->product?->name),
+                Tables\Columns\TextColumn::make('note')->label('محتوى العرض')->wrap()->placeholder('—')->limit(70),
+                Tables\Columns\TextColumn::make('price')->label('السعر')->sortable()->weight('bold')
+                    ->formatStateUsing(fn ($state) => $state === null ? 'بدون سعر' : number_format((int) $state).' ج')
+                    ->color(fn ($state) => $state === null ? 'warning' : null)
+                    ->description(fn (Variant $record) => $record->old_price ? 'بدل '.number_format($record->old_price).' ج' : null),
+                Tables\Columns\TextColumn::make('saving')->label('التوفير')
+                    ->state(fn (Variant $record) => $record->saving
+                        ? number_format($record->saving).' ج · '.round($record->saving / $record->old_price * 100).'%'
+                        : null)
+                    ->placeholder('—')->badge()->color('success'),
+                Tables\Columns\IconColumn::make('free_shipping')->label('شحن مجاني')->boolean()->alignCenter(),
+                Tables\Columns\TextColumn::make('offer_ends_at')->label('ينتهي')->sortable()
+                    ->formatStateUsing(fn ($state) => $state ? Carbon::parse($state)->translatedFormat('j F · h:i A') : null)
+                    ->description(fn (Variant $record) => $record->offer_ends_at?->diffForHumans())
+                    ->placeholder('مفتوح'),
+                Tables\Columns\TextColumn::make('offer_status')->label('الحالة')->badge()
+                    ->state(fn (Variant $record) => $record->offer_status)
+                    ->formatStateUsing(fn (string $state) => match ($state) {
+                        'live' => 'شغال',
+                        'ended' => 'انتهى',
+                        'paused' => 'موقوف',
+                        'noprice' => 'من غير سعر',
+                        'hidden' => 'المنتج مخفي',
+                        default => $state,
+                    })
+                    ->color(fn (string $state) => match ($state) {
+                        'live' => 'success',
+                        'ended' => 'danger',
+                        'noprice', 'hidden' => 'warning',
+                        default => 'gray',
+                    }),
+                Tables\Columns\ToggleColumn::make('is_active')->label('شغال'),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('product_id')->label('المنتج')
+                    ->options(fn () => \App\Models\Product::orderBy('name')->pluck('name', 'id'))->searchable(),
+                Tables\Filters\TernaryFilter::make('free_shipping')->label('شحن مجاني'),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make()->label('تعديل')->iconButton(),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\Action::make('view')->label('افتح في المتجر')->icon('heroicon-o-arrow-top-right-on-square')
+                        ->url(fn (Variant $record) => route('product', $record->product), shouldOpenInNewTab: true),
+                    Tables\Actions\Action::make('remove')->label('شيل من العروض')->icon('heroicon-o-x-circle')->color('danger')
+                        ->requiresConfirmation()
+                        ->modalDescription('الاختيار هيفضل موجود في المنتج بسعره العادي، بس هيختفي من صفحة العروض.')
+                        ->action(fn (Variant $record) => $record->update(['is_offer' => false, 'offer_ends_at' => null])),
+                ]),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\BulkAction::make('pause')->label('وقّف العروض')->icon('heroicon-o-pause-circle')
+                        ->action(fn ($records) => $records->each->update(['is_active' => false]))->deselectRecordsAfterCompletion(),
+                    Tables\Actions\BulkAction::make('resume')->label('شغّل العروض')->icon('heroicon-o-play-circle')
+                        ->action(fn ($records) => $records->each->update(['is_active' => true]))->deselectRecordsAfterCompletion(),
+                ]),
+            ])
+            ->emptyStateHeading('مفيش عروض لسه')
+            ->emptyStateDescription('اضغط «عرض جديد» وحدد المنتج والسعر والتفاصيل.')
+            ->emptyStateIcon('heroicon-o-tag');
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => Pages\ManageOffers::route('/')];
+    }
+}
+===== sanad\database\seeders\DatabaseSeeder.php =====
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Category;
+use App\Models\Governorate;
+use App\Models\Product;
+use App\Models\Setting;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Sanad's real catalogue. Prices left null are «اسأل عن السعر» until you set them in the dashboard.
+ * No reviews are seeded: add real customer reviews from the dashboard.
+ */
+class DatabaseSeeder extends Seeder
+{
+    /** copy public/seed/<path> to the public disk so the dashboard can preview and replace it */
+    private function media(?string $path): ?string
+    {
+        if (! $path || ! File::exists(public_path('seed/'.$path))) {
+            return null;
+        }
+        $dest = 'seed/'.$path;
+        if (! Storage::disk('public')->exists($dest)) {
+            Storage::disk('public')->put($dest, File::get(public_path('seed/'.$path)));
+        }
+
+        return $dest; // stored on the public disk → media_url() resolves it
+    }
+
+    public function run(): void
+    {
+        $cats = collect([
+            ['men', 'طاقة الرجالة', 'products/ginseng.jpg'],
+            ['bee', 'منتجات النحل', 'products/propolis.jpg'],
+            ['drinks', 'مشروبات طبيعية', 'products/matcha.jpg'],
+            ['women', 'للستات', 'products/goji.jpg'],
+        ])->mapWithKeys(fn ($c, $i) => [$c[0] => Category::updateOrCreate(['slug' => $c[0]], ['name' => $c[1], 'image' => $this->media($c[2]), 'sort' => $i])]);
+
+        $products = [
+            ['ginseng', 'men', 'جينسنج أحمر 12 سنة', 'جذور كاملة · 200 جرام', 'الأكثر مبيعًا', ['ginseng.jpg', 'hero.jpg'], 'ginseng',
+                ['جذر جينسنج أحمر عمره 12 سنة', 'من أشهر الجذور في الطب التقليدي الآسيوي', 'جذور كاملة مش بودرة، تشوفها بعينك', 'متغلف نضيف ومحفوظ من الرطوبة'],
+                'قطّع شريحة رفيعة واغليها في مية 5 دقايق واشربها زي الشاي، أو امضغ الشريحة على مهلك.',
+                [['200 جرام', 1199, null, 'جذور كاملة', false], ['عرض القوة', 1350, 1800, '200 جرام جنسنج + 50 جرام تونكات علي', true], ['العرض الكبير جدًا', 2200, 3000, '300 جرام جنسنج + 100 جرام تونكات علي', true]]],
+            ['propolis', 'bee', 'بروبوليس طبيعي', 'العكبر · درع النحل · 200 جرام', 'جديد', ['propolis.jpg', 'propolis-powder.jpg'], 'propolis',
+                ['الصمغ اللي النحل بيقفل بيه الخلية علشان يحميها', 'فيه أكتر من 300 مركب طبيعي', 'غني بالفلافونويد، ومضاد أكسدة طبيعي', 'مستخدم من آلاف السنين'],
+                null, [['200 جرام', 1600, 2400, 'الجرام بـ 8 جنيه بس · لفترة محدودة', true]], true],
+            ['tongkat', 'men', 'تونكات علي', 'شرائح الجذر الأصلي', null, ['tongkat.jpg'], 'tongkat',
+                ['شرائح من الجذر الأصلي', 'معروف باسم الجينسنج الماليزي', 'بيتغلي ويتشرب زي الشاي', 'بيكمل مع الجينسنج في عرض القوة'],
+                'اغلي شريحة في كوباية مية 10 دقايق، وصفّيها واشربها.', [['العبوة', null, null, null, false]]],
+            ['matcha', 'drinks', 'ماتشا', 'بودرة شاي أخضر ناعمة', null, ['matcha.jpg'], 'matcha',
+                ['بودرة شاي أخضر مطحونة ناعم جدًا', 'لونها أخضر زاهي وطعمها مميز', 'تتعمل لاتيه سخن أو ساقع', 'تدخل في الحلويات والعصاير'],
+                'نص معلقة صغيرة على شوية مية سخنة (مش مغلية)، اخفقها كويس، وكمل بلبن أو مية.',
+                [['كيس', 400, null, null, false], ['كيسين', 700, null, 'وفّر 100 جنيه', true], ['3 أكياس', null, null, 'والتوصيل مجاني', false, true]]],
+            ['goji', 'women', 'توت الجوجي', 'مجفف طبيعي', null, ['goji.jpg', 'goji-bowl.jpg'], 'goji',
+                ['توت أحمر مجفف طبيعي', 'سناك خفيف تاخده معاك', 'يتحط على الزبادي والشوفان', 'يتنقع ويتعمل مشروب'], 'معلقة كبيرة في اليوم، سناك أو على الفطار.', [['العبوة', null, null, null, false]]],
+            ['maca', 'women', 'ماكا', 'جذر من جبال الأنديز', null, ['maca.jpg'], 'maca',
+                ['جذر بيتزرع على ارتفاعات عالية في الأنديز', 'بيتضاف للعصاير والسموزي', 'طعمه خفيف قريب من المكسرات', 'متغلف نضيف'], null, [['العبوة', null, null, null, false]]],
+            ['shilajit', 'men', 'حجر جهنم (شيلاجيت)', 'راتنج طبيعي من صخور الجبال', null, ['hagar.jpg'], 'hagar',
+                ['راتنج بيطلع من بين صخور الجبال', 'قطعة صلبة بتدوب في المية الدافية', 'مستخدم في الطب التقليدي من زمان', 'متغلف ومحفوظ'], 'قطعة صغيرة قد حبة الرز تدوبها في كوباية مية دافية.', [['العبوة', null, null, null, false]]],
+            ['butterfly-pea', 'drinks', 'شاي الفراشة الزرقاء', 'زهور مجففة', null, ['blue.jpg'], 'blue',
+                ['زهور بتدي الشاي لون أزرق طبيعي', 'نقطة ليمون وتقلب بنفسجي', 'من غير أي ألوان صناعية', 'مشروب سخن أو ساقع'], '5 زهرات في كوباية مية سخنة 5 دقايق، وزود ليمون لو عايز تشوف اللون بيتغير.', [['العبوة', null, null, null, false]]],
+            ['rose', 'drinks', 'براعم الورد', 'ورد بلدي مجفف', null, ['rose.jpg'], 'rose',
+                ['براعم ورد مجففة كاملة', 'شاي بريحة الورد', 'ينفع مع الشاي الأخضر أو لوحده', 'شكلها حلو في الكوباية'], 'معلقة صغيرة براعم في مية سخنة 5 دقايق.', [['العبوة', null, null, null, false]]],
+            ['jasmine', 'drinks', 'كور الياسمين', 'شاي بيتفتح في الكوباية', null, ['jasmine.jpg'], 'jasmine',
+                ['كورة بتتفتح وردة في المية السخنة', 'ريحة ياسمين طبيعية', 'هدية شيك لحد بتحبه', 'الكورة تتعمل أكتر من مرة'], 'كورة واحدة في كوباية إزاز ومية سخنة، واستنى تتفتح.', [['العبوة', null, null, null, false]]],
+            ['horny-goat-weed', 'men', 'عشبة العنزة', 'أوراق مجففة', null, ['anza.jpg'], 'anza',
+                ['أوراق عشبة مجففة', 'حكايتها عمرها آلاف السنين', 'بتتعمل شاي', 'متغلفة نضيف'], 'معلقة صغيرة في مية سخنة 7 دقايق.', [['العبوة', null, null, null, false]]],
+        ];
+
+        foreach ($products as $i => $p) {
+            [$slug, $cat, $name, $sub, $badge, $imgs, $vid, $benefits, $how, $variants] = $p;
+            $product = Product::updateOrCreate(['slug' => $slug], [
+                'category_id' => $cats[$cat]->id, 'name' => $name, 'subtitle' => $sub, 'badge' => $badge,
+                'benefits' => $benefits, 'how_to_use' => $how, 'sort' => $i,
+                'video' => $this->media("videos/{$vid}.mp4"), 'video_poster' => $this->media("videos/{$vid}.jpg"),
+                'is_featured' => $p[10] ?? false, 'is_active' => true,
+            ]);
+            $product->images()->delete();
+            foreach ($imgs as $k => $img) {
+                if ($path = $this->media("products/{$img}")) {
+                    $product->images()->create(['path' => $path, 'alt' => $name, 'sort' => $k]);
+                }
+            }
+            $product->variants()->delete();
+            foreach ($variants as $k => $v) {
+                $product->variants()->create([
+                    'name' => $v[0], 'price' => $v[1], 'old_price' => $v[2], 'note' => $v[3], 'is_offer' => $v[4],
+                    'free_shipping' => $v[5] ?? false, 'sort' => $k,
+                ]);
+            }
+        }
+
+        // shipping fee 0 until you set the real prices in «الشحن والمحافظات»
+        $govs = ['القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية', 'الدقهلية', 'الغربية', 'المنوفية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح', 'شمال سيناء', 'جنوب سيناء'];
+        foreach ($govs as $i => $g) {
+            Governorate::updateOrCreate(['name' => $g], ['sort' => $i]);
+        }
+
+        Setting::put([
+            'hero_image' => $this->media('products/hero.jpg'),
+            'hero_video' => $this->media('videos/power.mp4'),
+            'brand_video' => $this->media('videos/dori.mp4'),
+        ]);
+    }
+}
