@@ -1,0 +1,53 @@
+@extends('layouts.store')
+@section('title', 'السلة | '.setting('store_name'))
+
+@php
+    $data = $lines->map(fn ($l) => ['id' => $l['variant']->id, 'product' => $l['variant']->product->name, 'variant' => $l['variant']->name, 'image' => $l['variant']->image_url, 'price' => $l['variant']->price, 'qty' => $l['qty'], 'line' => $l['line']])->values();
+@endphp
+
+@section('content')
+<section class="container max-w-3xl py-8 md:py-12" x-data="cartPage(@js($data))">
+    <h1 class="h2 mb-6">السلة</h1>
+
+    <template x-if="!lines.length">
+        <div class="panel p-10 text-center">
+            <x-icon name="cart" class="mx-auto h-12 w-12 text-cream/40"/>
+            <p class="mt-3 text-lg">السلة فاضية</p>
+            <a href="{{ route('offers') }}" class="btn-gold mt-5 h-12 px-6">شوف عروض النهارده</a>
+        </div>
+    </template>
+
+    <ul class="space-y-3">
+        <template x-for="l in lines" :key="l.id">
+            <li class="flex items-center gap-3 rounded-3xl bg-cream/[.06] p-3 transition" :class="saving === l.id && 'opacity-60'">
+                <img :src="l.image" alt="" class="h-20 w-20 rounded-2xl object-cover">
+                <div class="min-w-0 flex-1">
+                    <b class="block truncate" x-text="l.product"></b>
+                    <span class="block truncate text-sm text-cream/70" x-text="l.variant"></span>
+                    <div class="mt-2 flex items-center gap-1">
+                        <button type="button" @click="set(l, l.qty - 1)" class="grid h-9 w-9 place-items-center rounded-xl border border-cream/25" aria-label="قلل"><x-icon name="minus" class="h-4 w-4"/></button>
+                        <span class="w-8 text-center font-bold" x-text="l.qty"></span>
+                        <button type="button" @click="set(l, l.qty + 1)" class="grid h-9 w-9 place-items-center rounded-xl border border-cream/25" aria-label="زود"><x-icon name="plus" class="h-4 w-4"/></button>
+                    </div>
+                </div>
+                <div class="text-left">
+                    <b class="font-display text-lg text-gold-light" x-text="egp(l.price * l.qty)"></b>
+                    <button type="button" @click="set(l, 0)" class="mt-2 block text-sm text-[#e8a091] hover:underline">حذف</button>
+                </div>
+            </li>
+        </template>
+    </ul>
+
+    <template x-if="lines.length">
+        <div>
+            <div class="panel mt-5 space-y-2 p-5 text-[15px]">
+                <div class="flex justify-between text-cream/85"><span>المنتجات</span><span x-text="egp(subtotal)"></span></div>
+                <div class="flex justify-between text-cream/85"><span>الشحن</span><span>بيتحسب حسب المحافظة</span></div>
+                <div class="flex justify-between border-t border-cream/10 pt-3 font-display text-xl font-extrabold"><span>الإجمالي</span><span class="text-gold-light" x-text="egp(subtotal)"></span></div>
+            </div>
+            <a href="{{ route('checkout') }}" class="btn-gold shine mt-4 h-14 w-full animate-ring font-display text-lg">كمّل الطلب · الدفع عند الاستلام</a>
+            <a href="{{ route('shop') }}" class="mt-3 block text-center text-sm text-cream/70 hover:text-gold-light">ضيف منتجات تانية</a>
+        </div>
+    </template>
+</section>
+@endsection

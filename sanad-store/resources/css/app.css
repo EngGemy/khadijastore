@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+    body { @apply bg-night font-sans text-cream antialiased; }
+    [x-cloak] { display: none !important; }
+    :focus-visible { @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-night; }
+    input, select, textarea { font-size: 16px; } /* no iOS zoom on focus */
+}
+
+@layer components {
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-60; }
+    .btn-gold { @apply btn bg-gold text-night hover:bg-gold-light; }
+    .btn-leaf { @apply btn bg-leaf text-cream hover:bg-leaf-600; }
+    .btn-ghost { @apply btn border border-cream/30 text-cream hover:bg-cream/5; }
+    .btn-wa { @apply btn bg-wa text-white hover:brightness-105; }
+    .shine { @apply relative overflow-hidden; }
+    .shine::after { content: ""; @apply pointer-events-none absolute inset-0 w-2/5 animate-shine bg-gradient-to-r from-transparent via-white/40 to-transparent; }
+    .h2 { @apply font-display text-[clamp(1.6rem,3.6vw,2.6rem)] font-extrabold leading-tight; }
+    .eyebrow { @apply text-sm font-semibold text-gold-light; }
+    .panel { @apply rounded-3xl border border-cream/10 bg-cream/[.06]; }
+    .field { @apply h-13 w-full rounded-2xl border-cream/20 bg-cream/5 px-4 text-cream placeholder:text-cream/40 focus:border-gold focus:ring-gold; }
+    .field-light { @apply h-13 w-full rounded-2xl border-cream-400 bg-white px-4 text-ink focus:border-leaf focus:ring-leaf; }
+    .card-lift { @apply transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-black/40; }
+    .grain { background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px); background-size: 3px 3px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+}
+
+@layer utilities {
+    .h-13 { height: 3.25rem; }
+    .w-13 { width: 3.25rem; }
+    .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,156 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\ProductResource\Pages;
+use App\Models\Product;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Support\Str;
+
+class ProductResource extends Resource
+{
+    protected static ?string $model = Product::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-cube';
+
+    protected static ?string $navigationGroup = 'الكتالوج';
+
+    protected static ?string $modelLabel = 'منتج';
+
+    protected static ?string $pluralModelLabel = 'المنتجات';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function form(Form $form): Form
+    {
+        return $form->schema([
+            Forms\Components\Tabs::make()->columnSpanFull()->persistTabInQueryString()->tabs([
+                Forms\Components\Tabs\Tab::make('البيانات')->icon('heroicon-o-document-text')->schema([
+                    Forms\Components\Grid::make(3)->schema([
+                        Forms\Components\TextInput::make('name')->label('اسم المنتج')->required()->maxLength(120)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => $get('slug') ? null : $set('slug', Str::slug($state) ?: Str::random(8))),
+                        Forms\Components\TextInput::make('slug')->label('الرابط')->required()->unique(ignoreRecord: true)->prefix('/p/')
+                            ->helperText('بالإنجليزي من غير مسافات، مثلًا red-ginseng'),
+                        Forms\Components\Select::make('category_id')->label('القسم')->relationship('category', 'name')->searchable()->preload()
+                            ->createOptionForm([Forms\Components\TextInput::make('name')->label('الاسم')->required(), Forms\Components\TextInput::make('slug')->required()]),
+                    ]),
+                    Forms\Components\Grid::make(3)->schema([
+                        Forms\Components\TextInput::make('subtitle')->label('سطر تحت الاسم')->placeholder('جذور كاملة · 200 جرام')->columnSpan(2),
+                        Forms\Components\TextInput::make('badge')->label('شارة')->placeholder('الأكثر مبيعًا / جديد')->datalist(['الأكثر مبيعًا', 'جديد', 'كمية محدودة']),
+                    ]),
+                    Forms\Components\Textarea::make('description')->label('وصف قصير')->rows(3),
+                    Forms\Components\TagsInput::make('benefits')->label('المميزات (اكتب ميزة واضغط Enter)')
+                        ->helperText('وصف للمنتج وأصله واستخدامه. بلاش كلام علاجي أو وعود صحية علشان الإعلانات.')
+                        ->reorderable(),
+                    Forms\Components\Textarea::make('how_to_use')->label('طريقة الاستخدام')->rows(3),
+                    Forms\Components\Grid::make(3)->schema([
+                        Forms\Components\Toggle::make('is_active')->label('ظاهر في المتجر')->default(true),
+                        Forms\Components\Toggle::make('is_featured')->label('منتج الأسبوع في الرئيسية'),
+                        Forms\Components\TextInput::make('sort')->label('الترتيب')->numeric()->default(0),
+                    ]),
+                ]),
+
+                Forms\Components\Tabs\Tab::make('الصور والفيديو')->icon('heroicon-o-photo')->schema([
+                    Forms\Components\Repeater::make('images')->label('الصور (اسحب لترتيبها، الأولى هي الغلاف)')
+                        ->relationship()->orderColumn('sort')->reorderableWithDragAndDrop()->grid(3)->defaultItems(0)
+                        ->addActionLabel('أضف صورة')
+                        ->schema([
+                            Forms\Components\FileUpload::make('path')->label('')->image()->imageEditor()->imageEditorAspectRatios(['1:1', '4:5'])
+                                ->directory('products')->maxSize(4096)->required(),
+                            Forms\Components\TextInput::make('alt')->label('وصف الصورة')->placeholder('جذور جينسنج في إيد'),
+                        ]),
+                    Forms\Components\Grid::make(2)->schema([
+                        Forms\Components\FileUpload::make('video')->label('فيديو المنتج (MP4 طولي)')->directory('videos')
+                            ->acceptedFileTypes(['video/mp4', 'video/quicktime'])->maxSize(51200)
+                            ->helperText('يفضل 9:16 وأقل من 20 ميجا علشان يفتح بسرعة على الموبايل.'),
+                        Forms\Components\FileUpload::make('video_poster')->label('صورة غلاف الفيديو')->image()->directory('videos'),
+                    ]),
+                ]),
+
+                Forms\Components\Tabs\Tab::make('العروض والأسعار')->icon('heroicon-o-tag')->schema([
+                    Forms\Components\Repeater::make('variants')->label('كل اختيار هنا العميل يقدر يشتريه: حجم، باقة، أو عرض')
+                        ->relationship()->orderColumn('sort')->reorderableWithDragAndDrop()->collapsible()->cloneable()
+                        ->itemLabel(fn (array $state) => ($state['name'] ?? 'اختيار').(isset($state['price']) && $state['price'] ? ' · '.$state['price'].' ج' : ' · بدون سعر'))
+                        ->addActionLabel('أضف حجم أو عرض')->defaultItems(1)->minItems(1)
+                        ->schema([
+                            Forms\Components\Grid::make(4)->schema([
+                                Forms\Components\TextInput::make('name')->label('الاسم')->required()->placeholder('200 جرام / عرض القوة')->columnSpan(2),
+                                Forms\Components\TextInput::make('price')->label('السعر')->numeric()->suffix('ج')->minValue(1)
+                                    ->helperText('فاضي = «اسأل عن السعر» على واتساب'),
+                                Forms\Components\TextInput::make('old_price')->label('السعر قبل الخصم')->numeric()->suffix('ج')
+                                    ->gt('price')->helperText('اكتبه بس لو ده سعر حقيقي اتباع بيه قبل كده'),
+                            ]),
+                            Forms\Components\TextInput::make('note')->label('تفاصيل')->placeholder('200 جرام جنسنج + 50 جرام تونكات علي'),
+                            Forms\Components\Grid::make(4)->schema([
+                                Forms\Components\Toggle::make('is_offer')->label('يظهر في العروض')->live(),
+                                Forms\Components\Toggle::make('free_shipping')->label('شحن مجاني'),
+                                Forms\Components\Toggle::make('is_active')->label('متاح')->default(true),
+                                Forms\Components\DateTimePicker::make('offer_ends_at')->label('العرض ينتهي')->native(false)->visible(fn (Get $get) => $get('is_offer')),
+                            ]),
+                            Forms\Components\FileUpload::make('offer_image')->label('صورة العرض (اختياري)')->image()->directory('offers')->visible(fn (Get $get) => $get('is_offer')),
+                        ]),
+                ]),
+
+                Forms\Components\Tabs\Tab::make('SEO')->icon('heroicon-o-magnifying-glass')->schema([
+                    Forms\Components\TextInput::make('meta_title')->label('عنوان جوجل')->maxLength(70),
+                    Forms\Components\Textarea::make('meta_description')->label('وصف جوجل')->maxLength(160)->rows(2),
+                ]),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('sort')
+            ->reorderable('sort')
+            ->columns([
+                Tables\Columns\ImageColumn::make('images.path')->label('')->limit(1)->square()->size(52),
+                Tables\Columns\TextColumn::make('name')->label('المنتج')->searchable()->weight('bold')
+                    ->description(fn (Product $r) => $r->subtitle),
+                Tables\Columns\TextColumn::make('category.name')->label('القسم')->badge()->color('gray'),
+                Tables\Columns\TextColumn::make('variants_min_price')->label('يبدأ من')->min('variants', 'price')->suffix(' ج')->placeholder('بدون سعر')->sortable(),
+                Tables\Columns\TextColumn::make('variants_count')->label('اختيارات')->counts('variants')->alignCenter(),
+                Tables\Columns\IconColumn::make('video')->label('فيديو')->boolean()->state(fn (Product $r) => (bool) $r->video)->alignCenter(),
+                Tables\Columns\ToggleColumn::make('is_featured')->label('منتج الأسبوع'),
+                Tables\Columns\ToggleColumn::make('is_active')->label('ظاهر'),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('category')->label('القسم')->relationship('category', 'name'),
+                Tables\Filters\TernaryFilter::make('is_active')->label('ظاهر في المتجر'),
+                Tables\Filters\Filter::make('no_price')->label('منتجات من غير سعر')
+                    ->query(fn ($q) => $q->whereDoesntHave('variants', fn ($v) => $v->whereNotNull('price'))),
+            ])
+            ->actions([
+                Tables\Actions\Action::make('view')->label('افتح في المتجر')->icon('heroicon-o-arrow-top-right-on-square')->color('gray')
+                    ->url(fn (Product $r) => route('product', $r), shouldOpenInNewTab: true),
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\ReplicateAction::make()->label('نسخ')
+                    ->beforeReplicaSaved(fn (Product $replica) => $replica->fill(['slug' => $replica->slug.'-'.Str::lower(Str::random(4)), 'is_active' => false])),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\BulkAction::make('hide')->label('إخفاء')->icon('heroicon-o-eye-slash')->action(fn ($records) => $records->each->update(['is_active' => false])),
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListProducts::route('/'),
+            'create' => Pages\CreateProduct::route('/create'),
+            'edit' => Pages\EditProduct::route('/{record}/edit'),
+        ];
+    }
+}
