@@ -1,0 +1,45 @@
+<?php
+
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SalesRequestController;
+use App\Http\Controllers\SeoController;
+use App\Http\Controllers\StoreController;
+use Illuminate\Support\Facades\Route;
+
+// SEO / AI-search / PWA plumbing
+Route::controller(SeoController::class)->group(function () {
+    Route::get('/robots.txt', 'robots')->name('robots');
+    Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
+    Route::get('/llms.txt', 'llms')->name('llms');
+    Route::get('/llms-full.txt', 'llmsFull')->name('llms.full');
+    Route::get('/p/{slug}.md', 'productMarkdown')->where('slug', '[^/]+')->name('product.md');
+    Route::get('/manifest.webmanifest', 'manifest')->name('manifest');
+    Route::get('/offline', 'offline')->name('offline');
+    Route::get('/{key}.txt', 'indexNowKey')->where('key', '[a-f0-9]{32}')->name('indexnow.key');
+});
+
+Route::get('/', [StoreController::class, 'home'])->name('home');
+Route::get('/shop', [StoreController::class, 'shop'])->name('shop');
+Route::get('/offers', [StoreController::class, 'offers'])->name('offers');
+Route::get('/p/{product}', [StoreController::class, 'product'])->name('product');
+Route::get('/contact', [StoreController::class, 'contact'])->name('contact');
+Route::get('/about', [StoreController::class, 'about'])->name('about');
+
+Route::get('/cart', [CartController::class, 'show'])->name('cart');
+Route::middleware('throttle:60,1')->group(function () {
+    Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
+    Route::post('/cart/update', [CartController::class, 'update'])->name('cart.update');
+    Route::get('/cart/summary', [CartController::class, 'summary'])->name('cart.summary');
+    Route::get('/shipping', [CartController::class, 'shipping'])->name('shipping');
+});
+
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+Route::middleware('throttle:8,1')->group(function () {
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/quick-order', [CheckoutController::class, 'quick'])->name('quick');
+    Route::post('/p/{product}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::post('/sales-requests', [SalesRequestController::class, 'store'])->name('sales-requests.store');
+});
+Route::get('/order/{code}', [CheckoutController::class, 'done'])->name('order.done');

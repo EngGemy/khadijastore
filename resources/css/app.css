@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+    body { @apply bg-night font-sans text-cream antialiased; }
+    [x-cloak] { display: none !important; }
+    :focus-visible { @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-night; }
+    input, select, textarea { font-size: 16px; } /* no iOS zoom on focus */
+}
+
+@layer components {
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-60; }
+    .btn-gold { @apply btn bg-gold text-night hover:bg-gold-light; }
+    .btn-leaf { @apply btn bg-leaf text-cream hover:bg-leaf-600; }
+    .btn-ghost { @apply btn border border-cream/30 text-cream hover:bg-cream/5; }
+    .btn-wa { @apply btn bg-wa text-white hover:brightness-105; }
+    .shine { @apply relative overflow-hidden; }
+    .shine::after { content: ""; @apply pointer-events-none absolute inset-0 w-2/5 animate-shine bg-gradient-to-r from-transparent via-white/40 to-transparent; }
+    .h2 { @apply font-display text-[clamp(1.6rem,3.6vw,2.6rem)] font-extrabold leading-tight; }
+    .eyebrow { @apply text-sm font-semibold text-gold-light; }
+    .panel { @apply rounded-3xl border border-cream/10 bg-cream/[.06]; }
+    .field { @apply h-13 w-full rounded-2xl border-cream/20 bg-cream/5 px-4 text-cream placeholder:text-cream/40 focus:border-gold focus:ring-gold; }
+    .field-light { @apply h-13 w-full rounded-2xl border-cream-400 bg-white px-4 text-ink focus:border-leaf focus:ring-leaf; }
+    select.field-light { background-position: left .75rem center; padding-inline: 1rem 2.5rem; }
+    .card-lift { @apply transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-black/40; }
+    .grain { background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px); background-size: 3px 3px; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+
+    /* ---- mobile "app home" (md:hidden markup in store/home.blade.php) ---- */
+    /* skeleton shimmer behind images while they load */
+    .ah-skel { background-color: rgb(249 240 223 / .06); background-image: linear-gradient(100deg, transparent 30%, rgb(249 240 223 / .1) 50%, transparent 70%); background-size: 220% 100%; animation: ah-shimmer 1.4s linear infinite; }
+    /* swipe rails: snap, no scroll chaining into the page */
+    .ah-rail { scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scroll-padding-inline: 1rem; -webkit-overflow-scrolling: touch; }
+    .ah-rail > * { scroll-snap-align: center; }
+    .ah-rail.ah-start > * { scroll-snap-align: start; }
+    /* press feedback like a native control */
+    .ah-press { transition: transform .18s cubic-bezier(.3, .7, .4, 1.4), background-color .2s; }
+    .ah-press:active { transform: scale(.96); }
+    /* glass panel over photos */
+    .ah-glass { background: rgb(14 26 7 / .62); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgb(249 240 223 / .14); }
+    /* floating action button on cards */
+    .ah-fab { box-shadow: 0 6px 16px rgb(0 0 0 / .35); }
+    /* scroll-driven motion (Chrome / Edge / Safari 26): neighbours of the centred slide shrink, sections rise in */
+    @supports (animation-timeline: view()) {
+        .ah-slide-inner { animation: ah-slide linear both; animation-timeline: view(inline); }
+        .ah-up { animation: ah-up linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+    }
+}
+@keyframes ah-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@keyframes ah-slide { 0%, 100% { transform: scale(.9); opacity: .55; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes ah-up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+
+@layer utilities {
+    .h-13 { height: 3.25rem; }
+    .w-13 { width: 3.25rem; }
+    .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* =====================================================================
+   App-like shell (mobile / installed PWA)
+   ===================================================================== */
+
+/* notch + home-indicator aware layout (viewport-fit=cover) */
+.app-body { padding-top: env(safe-area-inset-top); overscroll-behavior-x: none; }
+@media (max-width: 767px) {
+    .app-body { padding-bottom: calc(5.5rem + max(1rem, env(safe-area-inset-bottom))); }
+}
+.statusbar-shim { position: fixed; inset: 0 0 auto 0; height: env(safe-area-inset-top); background: #0E1A07; z-index: 90; pointer-events: none; }
+
+/* app bar: sticky, hides on scroll-down (mobile) */
+.appbar { top: env(safe-area-inset-top); transition: transform .3s cubic-bezier(.2, .8, .2, 1); view-transition-name: appbar; }
+@media (max-width: 767px) {
+    .appbar-hidden { transform: translateY(calc(-100% - env(safe-area-inset-top))); }
+}
+
+/* bottom tab bar + things that float above it */
+.tabbar { transition: transform .25s ease, opacity .2s ease; view-transition-name: tabbar; }
+.buybar { bottom: calc(4.25rem + max(1rem, env(safe-area-inset-bottom))); transition: transform .25s ease, opacity .2s ease; }
+.install-banner { bottom: calc(5rem + max(1rem, env(safe-area-inset-bottom))); }
+.toast { top: calc(env(safe-area-inset-top) + 4.5rem); }
+.kb-open .tabbar, .kb-open .buybar, .kb-open .install-banner { transform: translateY(130%); opacity: 0; pointer-events: none; }
+
+/* touch feel: instant taps, no accidental text selection / callouts on controls, press feedback */
+a, button, label, select, summary, [role="button"] { touch-action: manipulation; }
+button, .btn, .tap, .card-lift, nav a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; }
+.tap { transition: transform .15s ease, background-color .15s ease; }
+.tap:active { transform: scale(.9); }
+@media (hover: none) {
+    .card-lift:active { transform: scale(.975); transition-duration: .12s; }
+}
+
+/* page-to-page loading bar (added by app-shell.js) */
+#nav-progress { position: fixed; top: env(safe-area-inset-top); inset-inline: 0; height: 3px; z-index: 100; transform: scaleX(0); transform-origin: right center; opacity: 0; pointer-events: none; background: linear-gradient(270deg, #F2CD7E, #D9A441); box-shadow: 0 0 10px rgba(217, 164, 65, .7); }
+#nav-progress.is-loading { opacity: 1; animation: navload 8s cubic-bezier(.1, .7, .2, 1) forwards; }
+@keyframes navload { to { transform: scaleX(.92); } }
+
+/* sticky category chips: sit under the app bar, slide up with it when it hides */
+.chips-sticky { position: sticky; z-index: 20; top: calc(env(safe-area-inset-top) + 4rem); transition: top .3s cubic-bezier(.2, .8, .2, 1); }
+@media (max-width: 767px) {
+    .appbar-off .chips-sticky { top: env(safe-area-inset-top); }
+}
+@media (min-width: 768px) {
+    .chips-sticky { top: calc(env(safe-area-inset-top) + 72px); }
+}
+
+/* pull to refresh (installed app only, added by app-shell.js) */
+#ptr { --pull: 0px; --turn: 0deg; position: fixed; z-index: 95; inset-inline: 0; top: calc(env(safe-area-inset-top) - 2.75rem); margin-inline: auto; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 9999px; background: #F9F0DF; color: #2C4702; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); pointer-events: none; opacity: 0; transform: translateY(var(--pull)) rotate(var(--turn)); transition: transform .25s ease, opacity .2s ease; }
+#ptr svg { width: 1.35rem; height: 1.35rem; }
+#ptr.is-pulling { opacity: 1; transition: none; }
+#ptr.is-ready { background: #D9A441; color: #0E1A07; }
+#ptr.is-refreshing { opacity: 1; animation: ptr-spin .8s linear infinite; }
+@keyframes ptr-spin { from { transform: translateY(var(--pull)) rotate(0); } to { transform: translateY(var(--pull)) rotate(360deg); } }
+@media (display-mode: standalone) {
+    html { overscroll-behavior-y: contain; }
+}
+
+/* installed app: no website-style footer clutter */
+@media (display-mode: standalone) {
+    .app-hide { display: none !important; }
+}
+html.is-standalone .app-hide { display: none !important; }
+
+/* native-feeling page transitions (Chrome / Edge / Safari 18+), header + tab bar stay put */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root) { animation: .14s ease-in both vt-out; }
+    ::view-transition-new(root) { animation: .3s cubic-bezier(.2, .8, .2, 1) both vt-in; }
+}
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }

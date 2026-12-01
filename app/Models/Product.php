@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Product extends Model
+{
+    protected $guarded = [];
+
+    protected $casts = [
+        'benefits' => 'array',
+        'is_featured' => 'boolean',
+        'is_active' => 'boolean',
+        'cost_per_gram' => 'float',
+        'price_per_gram' => 'float',
+        'discount_price_per_gram' => 'float',
+    ];
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(Variant::class)->orderBy('sort');
+    }
+
+    public function activeVariants(): HasMany
+    {
+        return $this->variants()->where('is_active', true);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function approvedReviews(): HasMany
+    {
+        return $this->reviews()->where('is_approved', true)->latest();
+    }
+
+    public function scopeActive(Builder $q): Builder
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
+
+    public function getCoverAttribute(): ?string
+    {
+        $img = $this->relationLoaded('images') ? $this->images->first() : $this->images()->first();
+
+        return $img ? media_url($img->path) : asset('seed/placeholder.jpg');
+    }
+
+    public function getVideoUrlAttribute(): ?string
+    {
+        return media_url($this->video);
+    }
+
+    public function getPosterUrlAttribute(): ?string
+    {
+        return media_url($this->video_poster) ?? $this->cover;
+    }
+
+    /** The first buyable variant, used for «اطلب سريع» on cards. */
+    public function getDefaultVariantAttribute(): ?Variant
+    {
+        $v = $this->relationLoaded('activeVariants') ? $this->activeVariants : $this->activeVariants()->get();
+
+        return $v->first();
+    }
+
+    public function getRatingAttribute(): ?float
+    {
+        $avg = $this->approvedReviews()->avg('rating');
+
+        return $avg ? round($avg, 1) : null;
+    }
+}
