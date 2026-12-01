@@ -1,7 +1,8 @@
 @php
     /** @var \App\Models\Product $p */
     $v = $p->default_variant;
-    $quick = $v && $v->buyable ? ['id' => $v->id, 'name' => $p->name, 'variant' => $v->name.($v->note ? ' · '.$v->note : ''), 'price' => $v->price, 'image' => $p->cover, 'wa' => wa_link('عايز أطلب '.$p->name.' - '.$v->name)] : null;
+    $quick = quick_item($p, $v);
+    $sizes = product_sizes_line($p);
 @endphp
 <article class="card-lift group flex flex-col overflow-hidden rounded-3xl bg-cream text-ink">
     <a href="{{ route('product', $p) }}" class="relative block aspect-[1/0.92] overflow-hidden bg-cream-200">
@@ -13,9 +14,13 @@
     <div class="flex flex-1 flex-col p-3 md:p-4">
         <h3 class="font-bold leading-snug md:text-[15px]"><a href="{{ route('product', $p) }}" class="hover:text-leaf">{{ $p->name }}</a></h3>
         <p class="mt-0.5 line-clamp-1 text-xs text-ink/60">{{ $p->subtitle }}</p>
-        <div class="mb-3 mt-2 flex items-baseline gap-1.5">
-            <b class="font-display text-lg text-leaf">{{ egp($v?->price) }}</b>
-            @if ($v?->old_price)<s class="text-xs text-ink/45">{{ number_format($v->old_price) }}</s>@endif
+        <div class="mb-3 mt-2">
+            <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                <b class="font-display text-lg text-leaf">{{ egp($v?->price) }}</b>
+                @if ($v?->name && $v->price !== null)<span class="text-xs text-ink/45">/ {{ $v->name }}</span>@endif
+                @if ($v?->old_price)<s class="text-xs text-ink/45">{{ number_format($v->old_price) }}</s>@endif
+            </div>
+            @if ($sizes)<p class="mt-1 text-[11px] leading-snug text-ink/50">{{ $sizes }}</p>@endif
         </div>
         <div class="mt-auto flex gap-1.5">
             @if ($quick)

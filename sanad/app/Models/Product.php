@@ -77,12 +77,12 @@ class Product extends Model
         return media_url($this->video_poster) ?? $this->cover;
     }
 
-    /** The first buyable variant, used for «اطلب سريع» on cards. */
+    /** First active non-offer variant (usually «100 جرام»), used for cards / default price. */
     public function getDefaultVariantAttribute(): ?Variant
     {
         $v = $this->relationLoaded('activeVariants') ? $this->activeVariants : $this->activeVariants()->get();
 
-        return $v->first();
+        return $v->first(fn (Variant $x) => ! $x->is_offer) ?? $v->first();
     }
 
     public function getRatingAttribute(): ?float

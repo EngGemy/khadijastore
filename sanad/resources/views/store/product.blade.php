@@ -37,10 +37,15 @@
 @endpush
 
 @php
-    $variants = $product->activeVariants->map(fn ($v) => [
-        'id' => $v->id, 'name' => $v->name, 'note' => $v->note, 'price' => $v->price, 'old' => $v->old_price,
+    $weights = product_weight_variants($product);
+    $liveOffers = product_live_offers($product);
+    $variants = $weights->map(fn ($v) => [
+        'id' => $v->id,
+        'name' => preg_replace('/\s*\(جملة\)\s*/u', '', $v->name) ?: $v->name,
+        'note' => $v->note, 'price' => $v->price, 'old' => $v->old_price,
         'saving' => $v->saving, 'buyable' => $v->buyable, 'free' => $v->free_shipping,
-        'quick' => ['id' => $v->id, 'name' => $product->name, 'variant' => $v->name.($v->note ? ' · '.$v->note : ''), 'price' => $v->price, 'image' => $product->cover, 'wa' => wa_link('عايز أطلب '.$product->name.' - '.$v->name)],
+        'wholesale' => variant_is_wholesale($v),
+        'quick' => quick_item($product, $v),
         'wa' => wa_link('عايز أطلب '.$product->name.' - '.$v->name),
     ])->values();
     $gallery = $product->images->isNotEmpty()
@@ -62,10 +67,9 @@
     </nav>
 
     <div class="grid gap-8 md:grid-cols-2 md:gap-12">
-        {{-- gallery: images + the product video --}}
+        {{-- a) gallery / video --}}
         <div class="md:sticky md:top-24 md:self-start">
             <div class="relative aspect-square overflow-hidden rounded-[28px] bg-black" @touchstart="$el._x = $event.touches[0].clientX" @touchend="const dx = $event.changedTouches[0].clientX - $el._x; if (Math.abs(dx) > 40) swipe(dx > 0 ? 1 : -1)">
-                {{-- images are real server-rendered <img> tags (crawlers + fast LCP); Alpine only toggles them --}}
                 @foreach ($gallery as $g)
                     <img src="{{ $g['src'] }}" alt="{{ $g['alt'] }}" width="900" height="900" decoding="async"
                          @if ($loop->first) fetchpriority="high" @else loading="lazy" x-cloak @endif
@@ -88,37 +92,40 @@
             </div>
         </div>
 
-        {{-- buy box --}}
+        {{-- b) name, subtitle, weight chips --}}
         <div>
             @if ($product->category)<p class="eyebrow">{{ $product->category->name }}</p>@endif
             <h1 class="mt-1 font-display text-3xl font-extrabold md:text-[2.75rem] md:leading-tight">{{ $product->name }}</h1>
-            <p class="mt-1 text-cream/75">{{ $product->subtitle }}</p>
+            @if ($product->subtitle)<p class="mt-1 text-cream/75">{{ $product->subtitle }}</p>@endif
             @if ($rating)
                 <a href="#reviews" class="mt-3 inline-flex items-center gap-2 text-sm"><span class="flex text-gold">@for ($i = 0; $i < 5; $i++)<x-icon name="star" class="h-4 w-4 {{ $i < round($rating) ? '' : 'opacity-25' }}"/>@endfor</span><span class="text-cream/80">{{ number_format($rating, 1) }} · {{ $reviews->count() }} تقييم</span></a>
             @endif
 
+            @if ($weights->isNotEmpty())
             <fieldset class="mt-6">
-                <legend class="mb-2.5 font-bold">اختار العرض</legend>
-                <div class="space-y-2.5">
+                <legend class="mb-2.5 font-bold">اختار الوزن</legend>
+                <div class="flex flex-wrap gap-2">
                     <template x-for="(it, i) in variants" :key="it.id">
-                        <label class="flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3.5 transition" :class="vi === i ? 'bg-gold/15 ring-2 ring-gold' : 'bg-cream/5 ring-1 ring-cream/15 hover:bg-cream/[.08]'">
-                            <input type="radio" name="variant" class="sr-only" :value="i" x-model.number="vi">
-                            <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2" :class="vi === i ? 'border-gold' : 'border-cream/40'"><span class="h-2.5 w-2.5 rounded-full bg-gold" x-show="vi === i"></span></span>
-                            <span class="flex-1">
-                                <span class="block font-bold" x-text="it.name"></span>
-                                <span class="block text-xs text-cream/70" x-text="it.note" x-show="it.note"></span>
-                            </span>
-                            <span class="text-left">
-                                <b class="block font-display text-xl" x-text="egp(it.price)"></b>
-                                <s class="block text-xs text-cream/50" x-show="it.old" x-text="it.old"></s>
-                                <span class="mt-0.5 block rounded-md bg-clay px-1.5 text-[11px] font-bold text-white" x-show="it.saving" x-text="'وفّر ' + it.saving"></span>
-                            </span>
-                        </label>
+                        <button type="button" @click="vi = i"
+                                class="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[13px] font-semibold transition"
+                                :class="vi === i ? 'bg-gold/20 text-cream ring-2 ring-gold' : 'bg-cream/5 text-cream/90 ring-1 ring-cream/15 hover:bg-cream/[.08]'"
+                                :aria-pressed="vi === i">
+                            <span x-text="it.name"></span>
+                            <span x-show="it.wholesale" class="rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-bold text-night">جملة</span>
+                            <span class="font-display text-gold-light" x-text="'— ' + egp(it.price)"></span>
+                        </button>
                     </template>
                 </div>
             </fieldset>
 
-            <template x-if="v.buyable">
+            <div class="mt-5 flex flex-wrap items-baseline gap-2" x-show="variants.length">
+                <b class="font-display text-3xl text-gold-light" x-text="egp(v.price)"></b>
+                <s class="text-sm text-cream/50" x-show="v.old" x-text="Number(v.old).toLocaleString('en-US') + ' ج'"></s>
+                <span class="rounded-md bg-clay px-1.5 py-0.5 text-[11px] font-bold text-white" x-show="v.saving" x-text="'وفّر ' + v.saving"></span>
+            </div>
+            @endif
+
+            <template x-if="v && v.buyable">
                 <div>
                     <div class="mt-5 flex items-center gap-3">
                         <div class="flex h-14 items-center rounded-2xl bg-cream/[.08]">
@@ -137,73 +144,102 @@
                     </div>
                 </div>
             </template>
-            <template x-if="!v.buyable">
+            <template x-if="v && !v.buyable">
                 <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa mt-5 h-14 w-full font-display text-lg">اسأل عن السعر واطلب واتساب</a>
             </template>
 
             @php $badges = setting_list('trust_badges'); @endphp
+            @if (count($badges))
             <ul @class(['mt-5 grid gap-2 text-center text-xs', 'grid-cols-2' => count($badges) === 2 || count($badges) === 4, 'grid-cols-3' => count($badges) === 3 || count($badges) >= 5, 'grid-cols-1' => count($badges) === 1, 'md:grid-cols-4' => count($badges) === 4])>
                 @foreach ($badges as $b)
                     <li class="rounded-2xl bg-cream/[.06] px-2 py-3"><x-icon :name="$b['icon'] ?? 'check'" class="mx-auto mb-1 text-gold-light"/>{{ $b['text'] ?? '' }}</li>
                 @endforeach
             </ul>
-
-            @if ($product->description)<p class="mt-6 leading-8 text-cream/85">{{ $product->description }}</p>@endif
+            @endif
         </div>
     </div>
 
-    {{-- benefits + how to use --}}
-    <div class="mt-12 grid gap-5 md:grid-cols-2">
-        @if ($product->benefits)
-        <section class="rounded-3xl bg-cream p-6 text-ink">
-            <h2 class="mb-3 font-display text-2xl font-bold text-leaf">ليه {{ $product->name }}؟</h2>
-            <ul class="divide-y divide-cream-300">
-                @foreach ($product->benefits as $b)<li class="flex items-start gap-3 py-3 leading-7"><span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-cream"><x-icon name="check" class="h-3.5 w-3.5"/></span>{{ $b }}</li>@endforeach
-            </ul>
-        </section>
-        @endif
-        @if ($product->how_to_use)
-        <section class="panel p-6">
+    {{-- c) عن المنتج --}}
+    @if ($product->description)
+    <section class="mt-12">
+        <h2 class="mb-3 font-display text-2xl font-bold md:text-3xl">عن المنتج</h2>
+        <p class="leading-8 text-cream/85 md:max-w-3xl">{{ $product->description }}</p>
+    </section>
+    @endif
+
+    {{-- d) الفوايد --}}
+    @if ($product->benefits)
+    <section class="mt-12">
+        <h2 class="mb-4 font-display text-2xl font-bold md:text-3xl">الفوايد</h2>
+        <ul class="grid gap-3 sm:grid-cols-2">
+            @foreach ($product->benefits as $b)
+                <li class="flex items-start gap-3 rounded-2xl bg-cream/[.06] px-4 py-3.5 leading-7">
+                    <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-cream"><x-icon name="check" class="h-3.5 w-3.5"/></span>
+                    <span>{{ $b }}</span>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+    @endif
+
+    {{-- e) طريقة الاستخدام --}}
+    @if ($product->how_to_use)
+    <section class="mt-12">
+        <div class="rounded-3xl border border-gold/25 bg-gold/10 p-5 md:p-6">
             <h2 class="mb-3 font-display text-2xl font-bold">طريقة الاستخدام</h2>
-            <p class="leading-8 text-cream/85">{{ $product->how_to_use }}</p>
+            <p class="leading-8 text-cream/90">{{ $product->how_to_use }}</p>
             <a href="{{ wa_link('عندي سؤال عن '.$product->name) }}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 font-bold text-wa"><x-icon name="wa"/>عندك سؤال؟ اسألنا واتساب</a>
-        </section>
-        @endif
-    </div>
-
-    {{-- facts + Q&A: plain server-rendered HTML (no JS needed), the same answers search engines and AI assistants quote --}}
-    <section class="mt-12 grid gap-5 md:grid-cols-2" aria-labelledby="facts-title">
-        <div class="panel p-6">
-            <h2 id="facts-title" class="mb-3 font-display text-2xl font-bold">{{ $product->name }} في سطور</h2>
-            <dl class="divide-y divide-cream/10 text-[15px]">
-                @if ($product->category)
-                    <div class="flex justify-between gap-4 py-3"><dt class="text-cream/60">القسم</dt><dd class="font-semibold"><a href="{{ route('shop', ['category' => $product->category->slug]) }}" class="hover:text-gold-light">{{ $product->category->name }}</a></dd></div>
-                @endif
-                @foreach ($product->activeVariants as $v)
-                    <div class="flex justify-between gap-4 py-3">
-                        <dt class="text-cream/60">{{ $v->name }}@if ($v->note)<span class="block text-xs text-cream/45">{{ $v->note }}</span>@endif</dt>
-                        <dd class="shrink-0 text-left font-semibold">{{ egp($v->price) }}@if ($v->old_price && $v->price) <s class="mr-1 text-xs font-normal text-cream/45">{{ number_format($v->old_price) }} ج</s>@endif</dd>
-                    </div>
-                @endforeach
-                <div class="flex justify-between gap-4 py-3"><dt class="text-cream/60">الدفع</dt><dd class="font-semibold">عند الاستلام (كاش)</dd></div>
-                <div class="flex justify-between gap-4 py-3"><dt class="text-cream/60">التوصيل</dt><dd class="font-semibold">لكل محافظات مصر</dd></div>
-            </dl>
-            @php $priceDate = collect([$product->updated_at, $product->activeVariants->max('updated_at')])->filter()->max(); @endphp
-            @if ($priceDate)<p class="mt-3 text-xs text-cream/55">الأسعار محدّثة بتاريخ <time datetime="{{ $priceDate->toDateString() }}">{{ $priceDate->locale('ar')->translatedFormat('j F Y') }}</time></p>@endif
-            <p class="mt-1 text-xs leading-6 text-cream/55">{{ site_text('disclaimer') }}</p>
-        </div>
-        <div>
-            <h2 class="mb-3 font-display text-2xl font-bold">أسئلة عن {{ $product->name }}</h2>
-            <div class="space-y-2">
-                @foreach ($faq as $f)
-                    <details class="group rounded-2xl bg-cream/[.06]">
-                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-semibold [&::-webkit-details-marker]:hidden">{{ $f['q'] }}<span class="text-xl text-gold-light transition group-open:rotate-45" aria-hidden="true">+</span></summary>
-                        <p class="px-5 pb-4 leading-8 text-cream/85">{{ $f['a'] }}</p>
-                    </details>
-                @endforeach
-            </div>
         </div>
     </section>
+    @endif
+
+    {{-- f) عروض فيها المنتج ده --}}
+    @if ($liveOffers->isNotEmpty())
+    <section class="mt-12">
+        <h2 class="mb-4 font-display text-2xl font-bold md:text-3xl">عروض فيها المنتج ده</h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+            @foreach ($liveOffers as $offer)
+                @php $oq = quick_item($product, $offer); @endphp
+                <article class="rounded-3xl border border-gold/30 bg-gradient-to-b from-leaf/40 to-cream/[.06] p-5">
+                    <h3 class="font-display text-xl font-bold">{{ $offer->name }}</h3>
+                    @if ($offer->note)<p class="mt-1.5 text-sm leading-7 text-cream/80">{{ $offer->note }}</p>@endif
+                    <div class="mt-3 flex flex-wrap items-baseline gap-2">
+                        <b class="font-display text-2xl text-gold-light">{{ egp($offer->price) }}</b>
+                        @if ($offer->old_price)<s class="text-sm text-cream/50">{{ number_format($offer->old_price) }} ج</s>@endif
+                        @if ($offer->saving)<span class="rounded-md bg-clay px-1.5 py-0.5 text-[11px] font-bold text-white">وفّر {{ number_format($offer->saving) }}</span>@endif
+                    </div>
+                    @if ($offer->offer_ends_at)
+                        <p class="mt-2 text-xs text-cream/70">العرض لحد {{ $offer->offer_ends_at->translatedFormat('j F Y') }}</p>
+                    @endif
+                    @if ($oq)
+                    <div class="mt-4 flex gap-2">
+                        <button type="button" x-data @click="$store.quick.show(@js($oq))" class="btn-gold h-11 flex-1 text-[13px]">اطلب سريع</button>
+                        <button type="button" x-data @click="$store.cart.add({{ $offer->id }})" :disabled="$store.cart.busy === {{ $offer->id }}" aria-label="أضف العرض للسلة" class="btn-ghost h-11 w-11"><x-icon name="plus"/></button>
+                    </div>
+                    @endif
+                </article>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
+    {{-- g) disclaimer --}}
+    <p class="mt-10 text-xs leading-6 text-cream/55">{{ site_text('disclaimer') }}</p>
+
+    {{-- Q&A --}}
+    @if ($faq->isNotEmpty())
+    <section class="mt-12" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="mb-3 font-display text-2xl font-bold">أسئلة عن {{ $product->name }}</h2>
+        <div class="space-y-2 md:max-w-3xl">
+            @foreach ($faq as $f)
+                <details class="group rounded-2xl bg-cream/[.06]">
+                    <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-semibold [&::-webkit-details-marker]:hidden">{{ $f['q'] }}<span class="text-xl text-gold-light transition group-open:rotate-45" aria-hidden="true">+</span></summary>
+                    <p class="px-5 pb-4 leading-8 text-cream/85">{{ $f['a'] }}</p>
+                </details>
+            @endforeach
+        </div>
+    </section>
+    @endif
 
     {{-- reviews --}}
     <section id="reviews" class="mt-12 scroll-mt-24" x-data="{ form: false }">
@@ -242,13 +278,15 @@
 
     {{-- mobile sticky buy bar --}}
     <div class="buybar fixed inset-x-0 z-30 flex gap-2 border-t border-cream/10 bg-night/95 px-3 py-2.5 backdrop-blur-xl md:hidden">
-        <template x-if="v.buyable">
+        <template x-if="v && v.buyable">
             <button type="button" @click="$store.quick.show(v.quick); $store.quick.qty = qty" class="btn-gold shine h-13 flex-1 font-display">اطلب سريع · <span x-text="egp(v.price * qty)"></span></button>
         </template>
-        <template x-if="v.buyable">
+        <template x-if="v && v.buyable">
             <button type="button" @click="$store.cart.add(v.id, qty)" class="btn-ghost h-13 w-13 px-3" aria-label="أضف للسلة"><x-icon name="cart"/></button>
         </template>
-        <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa h-13 px-4" :class="!v.buyable && 'flex-1'" aria-label="واتساب"><x-icon name="wa" class="h-6 w-6"/><span x-show="!v.buyable">اسأل عن السعر</span></a>
+        <template x-if="v">
+            <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa h-13 px-4" :class="!v.buyable && 'flex-1'" aria-label="واتساب"><x-icon name="wa" class="h-6 w-6"/><span x-show="!v.buyable">اسأل عن السعر</span></a>
+        </template>
     </div>
 </div>
 @endsection

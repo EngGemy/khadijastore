@@ -61,6 +61,11 @@ document.addEventListener('alpine:init', () => {
             fbq('track', 'InitiateCheckout', { content_ids: [String(item.id)], value: item.price, currency: 'EGP' });
             if (this.form.governorate_id) this.requote();
         },
+        pickWeight(w) {
+            if (!this.item || !w) return;
+            this.item = { ...this.item, id: w.id, price: w.price, variant: w.variant, wa: w.wa };
+            this.requote();
+        },
         close() { this.open = false; document.documentElement.classList.remove('overflow-hidden'); },
         async requote() {
             if (!this.form.governorate_id || !this.item) return;
@@ -130,9 +135,9 @@ document.addEventListener('alpine:init', () => {
 
     // ------------------------------------------------------------ product page
     Alpine.data('product', (variants, media) => ({
-        variants, media, vi: 0, qty: 1, m: 0,
-        get v() { return this.variants[this.vi]; },
-        get cur() { return this.media[this.m]; },
+        variants: variants || [], media: media || [], vi: 0, qty: 1, m: 0,
+        get v() { return this.variants[this.vi] || null; },
+        get cur() { return this.media[this.m] || {}; },
         inc() { this.qty = Math.min(20, this.qty + 1); },
         dec() { this.qty = Math.max(1, this.qty - 1); },
         swipe(dir) { this.m = (this.m + dir + this.media.length) % this.media.length; },

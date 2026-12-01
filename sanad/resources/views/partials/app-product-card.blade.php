@@ -1,7 +1,8 @@
 @php
     /** @var \App\Models\Product $p */
     $v = $p->default_variant;
-    $quick = $v && $v->buyable ? ['id' => $v->id, 'name' => $p->name, 'variant' => $v->name.($v->note ? ' · '.$v->note : ''), 'price' => $v->price, 'image' => $p->cover, 'wa' => wa_link('عايز أطلب '.$p->name.' - '.$v->name)] : null;
+    $quick = quick_item($p, $v);
+    $sizes = product_sizes_line($p);
 @endphp
 {{-- mobile app-style product tile: square photo, floating quick-order button, name + price --}}
 <article class="ah-up">
@@ -19,9 +20,11 @@
     </div>
     <div class="px-1 pt-2.5">
         <h3 class="line-clamp-1 text-[14.5px] font-bold leading-snug"><a href="{{ route('product', $p) }}">{{ $p->name }}</a></h3>
-        <div class="mt-0.5 flex items-baseline gap-1.5">
+        <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
             <b class="font-display text-[17px] text-gold-light">{{ egp($v?->price) }}</b>
+            @if ($v?->name && $v->price !== null)<span class="text-[11px] text-cream/45">/ {{ $v->name }}</span>@endif
             @if ($v?->old_price)<s class="text-[11px] text-cream/40">{{ number_format($v->old_price) }}</s>@endif
         </div>
+        @if ($sizes)<p class="mt-0.5 text-[10.5px] leading-snug text-cream/45">{{ $sizes }}</p>@endif
     </div>
 </article>

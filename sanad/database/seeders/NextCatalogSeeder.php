@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
  * Old products and categories that are not in this list are HIDDEN (is_active = false),
  * never deleted, so past orders and reviews stay intact.
  * Images are read from public/seed/next/{products,offers}/.
+ * Product copy has no medical claims, matching the site's «for awareness only» note.
  */
 class NextCatalogSeeder extends Seeder
 {
@@ -68,28 +69,73 @@ class NextCatalogSeeder extends Seeder
             // ── Products (data/products.ts) ─────────────────────────────────────
             // from = slug of the old product to copy benefits / how-to-use / video from
             $products = [
-                ['slug' => 'ginseng-fresh',    'cat' => 'ginseng',   'name' => 'جينسنج أحمر كوري فريش',   'kg' => 7500, 'img' => 'ginseng-fresh.jpg',    'from' => 'ginseng'],
-                ['slug' => 'ginseng-dry',      'cat' => 'ginseng',   'name' => 'جينسنج ناشف (على الطحن)',  'kg' => 8000, 'img' => 'ginseng-dry.jpg',      'from' => 'ginseng'],
-                ['slug' => 'ginseng-powder',   'cat' => 'ginseng',   'name' => 'جينسنج بودر بيور',         'kg' => 9000, 'img' => 'ginseng-powder.jpg',   'from' => 'ginseng'],
-                ['slug' => 'tongkat-pebbles',  'cat' => 'tongkat',   'name' => 'تونكات حصى',               'kg' => 3600, 'img' => 'tongkat-pebbles.jpg',  'from' => 'tongkat'],
-                ['slug' => 'tongkat-powder',   'cat' => 'tongkat',   'name' => 'تونكات بودر',              'kg' => 5000, 'img' => 'tongkat-powder.jpg',   'from' => 'tongkat'],
-                ['slug' => 'goat-weed-leaf',   'cat' => 'herbs',     'name' => 'عشبة العنزة ورق',          'kg' => 3900, 'img' => 'goat-weed-leaf.jpg',   'from' => 'horny-goat-weed'],
-                ['slug' => 'goat-weed-powder', 'cat' => 'herbs',     'name' => 'عشبة العنزة بودر',         'kg' => 4000, 'img' => 'goat-weed-powder.jpg', 'from' => 'horny-goat-weed'],
-                ['slug' => 'maca',             'cat' => 'superfood', 'name' => 'ماكا',                     'kg' => 3500, 'img' => 'maca.jpg',             'from' => 'maca'],
-                ['slug' => 'barberry',         'cat' => 'superfood', 'name' => 'بربرين (توت جوجي)',        'kg' => 3000, 'per100' => 500, 'img' => 'barberry.jpg', 'from' => 'goji'],
-                ['slug' => 'blue-tea',         'cat' => 'tea',       'name' => 'شاي أزرق',                 'kg' => 3600, 'img' => 'blue-tea.jpg',         'from' => 'butterfly-pea'],
-                ['slug' => 'jasmine-balls',    'cat' => 'tea',       'name' => 'ياسمين كورة',              'kg' => 3900, 'img' => 'jasmine-balls.jpg',    'from' => 'jasmine'],
-                ['slug' => 'damask-rose',      'cat' => 'tea',       'name' => 'ورد محمدي',                'kg' => 2300, 'img' => 'damask-rose.jpg',      'from' => 'rose'],
-                ['slug' => 'matcha-premium',   'cat' => 'tea',       'name' => 'ماتشا بريميوم',            'kg' => 4000, 'per100' => 400, 'img' => 'matcha.jpg', 'from' => 'matcha'],
-                ['slug' => 'hell-stone-red',   'cat' => 'stones',    'name' => 'حجر جهنم أحمر',            'request' => true, 'unit' => 'السعر بالوحدة — اسأل على واتساب', 'img' => 'hell-stone-red.jpg',   'from' => 'shilajit'],
-                ['slug' => 'hell-stone-brown', 'cat' => 'stones',    'name' => 'حجر جهنم بني',             'request' => true, 'unit' => 'السعر بالوحدة — اسأل على واتساب', 'img' => 'hell-stone-brown.jpg', 'from' => 'shilajit'],
+                ['slug' => 'ginseng-fresh', 'cat' => 'ginseng', 'name' => 'جينسنج أحمر كوري فريش', 'kg' => 7500, 'img' => 'ginseng-fresh.jpg', 'from' => 'ginseng',
+                    'desc' => 'جذور جينسنج أحمر كوري كاملة بحالتها الطبيعية، تشوفها بعينك قبل ما تستخدمها. الجينسنج الأحمر من أشهر الجذور في المطبخ والطب الكوري والصيني التقليدي، وطعمه قوي وريحته مميزة. بنبيعه قطاعي من 100 جرام، وجملة بالكيلو.',
+                    'benefits' => ['جذور كاملة مش بودرة، تشوف جودتها بعينك', 'من أشهر الجذور في الطب الكوري والصيني التقليدي', 'طعم قوي وريحة جذور طبيعية', 'متغلف نضيف ومحفوظ من الرطوبة'],
+                    'how' => 'قطّع شريحة رفيعة واغليها في كوباية مية من 5 لـ 10 دقايق واشربها زي الشاي، أو امضغ الشريحة على مهلك. احفظه في مكان ناشف وبعيد عن الشمس.'],
+                ['slug' => 'ginseng-dry', 'cat' => 'ginseng', 'name' => 'جينسنج ناشف (على الطحن)', 'kg' => 8000, 'img' => 'ginseng-dry.jpg', 'from' => 'ginseng',
+                    'desc' => 'جذور جينسنج ناشفة تمامًا وجاهزة للطحن. مناسبة لو حابب تطحن بنفسك على قد احتياجك فتفضل البودرة طازة، أو تغلي الجذور شرايح.',
+                    'benefits' => ['جذور ناشفة تمامًا وجاهزة للطحن', 'تطحن على قد احتياجك فتفضل طازة', 'تنفع للغلي أو للطحن', 'مناسبة للعطارين والكميات الكبيرة'],
+                    'how' => 'اطحن الكمية اللي هتستخدمها بس، وخد ربع لنص معلقة صغيرة على مشروب دافي أو عصير. أو اغلي قطعة صغيرة في مية 10 دقايق.'],
+                ['slug' => 'ginseng-powder', 'cat' => 'ginseng', 'name' => 'جينسنج بودر بيور', 'kg' => 9000, 'img' => 'ginseng-powder.jpg', 'from' => 'ginseng',
+                    'desc' => 'بودرة جينسنج مطحونة من الجذر بس، من غير أي إضافات أو مواد مالية. سهلة الاستخدام ومش محتاجة غلي.',
+                    'benefits' => ['جذر جينسنج مطحون 100% من غير إضافات', 'مش محتاجة غلي ولا تحضير', 'بتدوب في المشروبات الدافية والعصاير', 'سهل تقيس الكمية بالمعلقة'],
+                    'how' => 'ربع لنص معلقة صغيرة على كوباية مية دافية أو لبن أو عصير، وقلّب كويس. اقفل العبوة كويس بعد كل استخدام.'],
+                ['slug' => 'tongkat-pebbles', 'cat' => 'tongkat', 'name' => 'تونكات حصى', 'kg' => 3600, 'img' => 'tongkat-pebbles.jpg', 'from' => 'tongkat',
+                    'desc' => 'شرائح من جذر التونكات علي (Tongkat Ali)، الشجرة اللي بتطلع في غابات جنوب شرق آسيا ومعروفة باسم الجينسنج الماليزي.',
+                    'benefits' => ['شرائح من الجذر الأصلي', 'معروف باسم الجينسنج الماليزي', 'بيتغلي ويتشرب زي الشاي', 'بيتجمع مع الجينسنج في عرض القوة'],
+                    'how' => 'اغلي شريحة في كوباية مية 10 دقايق، وصفّيها واشربها. طعمه مر شوية، فممكن تزود معلقة عسل.'],
+                ['slug' => 'tongkat-powder', 'cat' => 'tongkat', 'name' => 'تونكات بودر', 'kg' => 5000, 'img' => 'tongkat-powder.jpg', 'from' => 'tongkat',
+                    'desc' => 'جذر تونكات علي مطحون ناعم. أسهل من الشرايح لأنه مش محتاج غلي، وتقدر تتحكم في الكمية بالظبط.',
+                    'benefits' => ['جذر تونكات مطحون ناعم', 'مش محتاج غلي', 'يتضاف للمشروبات والعصاير', 'تتحكم في الكمية بالظبط'],
+                    'how' => 'ربع معلقة صغيرة على مشروب دافي أو عصير. طعمه مر، فبيتظبط مع العسل أو العصير.'],
+                ['slug' => 'goat-weed-leaf', 'cat' => 'herbs', 'name' => 'عشبة العنزة ورق', 'kg' => 3900, 'img' => 'goat-weed-leaf.jpg', 'from' => 'horny-goat-weed',
+                    'desc' => 'أوراق عشبة العنزة (الإبيميديوم) مجففة طبيعي، من النباتات المعروفة في الطب الصيني التقليدي من مئات السنين، وبتتعمل شاي أعشاب.',
+                    'benefits' => ['أوراق مجففة كاملة', 'معروفة في الطب الصيني التقليدي', 'بتتعمل شاي أعشاب', 'متغلفة نضيف'],
+                    'how' => 'معلقة صغيرة ورق في كوباية مية سخنة، غطّيها 7 دقايق وصفّيها.'],
+                ['slug' => 'goat-weed-powder', 'cat' => 'herbs', 'name' => 'عشبة العنزة بودر', 'kg' => 4000, 'img' => 'goat-weed-powder.jpg', 'from' => 'horny-goat-weed',
+                    'desc' => 'ورق عشبة العنزة مطحون ناعم، أسهل في الاستخدام من الورق ومش محتاج تصفية.',
+                    'benefits' => ['ورق عشبة العنزة مطحون ناعم', 'أسهل في الاستخدام من الورق', 'يتضاف للمشروبات والسموزي', 'مش محتاج تصفية'],
+                    'how' => 'ربع لنص معلقة صغيرة على مشروب دافي أو سموزي، وقلّب كويس.'],
+                ['slug' => 'maca', 'cat' => 'superfood', 'name' => 'ماكا', 'kg' => 3500, 'img' => 'maca.jpg', 'from' => 'maca',
+                    'desc' => 'الماكا جذر بيتزرع على ارتفاعات عالية جدًا في جبال الأنديز في بيرو، ومن أشهر السوبر فود في العالم. طعمها خفيف قريب من المكسرات.',
+                    'benefits' => ['جذر من جبال الأنديز في بيرو', 'طعم خفيف قريب من المكسرات', 'بتتضاف للعصاير والسموزي والشوفان', 'من أشهر السوبر فود في العالم'],
+                    'how' => 'معلقة صغيرة على سموزي أو لبن أو شوفان الصبح.'],
+                ['slug' => 'barberry', 'cat' => 'superfood', 'name' => 'بربرين (توت جوجي)', 'kg' => 3000, 'per100' => 500, 'img' => 'barberry.jpg', 'from' => 'goji',
+                    'desc' => 'توت جوجي أحمر مجفف طبيعي، طعمه حلو خفيف. سناك سريع، أو تحطه على الفطار، أو تنقعه وتعمله مشروب.',
+                    'benefits' => ['توت أحمر مجفف طبيعي', 'سناك خفيف تاخده معاك', 'يتحط على الزبادي والشوفان', 'يتنقع ويتعمل مشروب'],
+                    'how' => 'معلقة كبيرة في اليوم، سناك أو على الفطار، أو انقعها في مية دافية 10 دقايق.'],
+                ['slug' => 'blue-tea', 'cat' => 'tea', 'name' => 'شاي أزرق', 'kg' => 3600, 'img' => 'blue-tea.jpg', 'from' => 'butterfly-pea',
+                    'desc' => 'زهور الفراشة الزرقاء (Butterfly Pea) مجففة. بتدي المشروب لون أزرق طبيعي، ولو زودت نقطة ليمون اللون يقلب بنفسجي.',
+                    'benefits' => ['لون أزرق طبيعي من غير أي ألوان صناعية', 'نقطة ليمون واللون يقلب بنفسجي', 'طعم خفيف', 'يتشرب سخن أو ساقع'],
+                    'how' => '5 زهرات في كوباية مية سخنة 5 دقايق. للمشروب الساقع: اعمله مركّز وزوّد تلج، وجرّب نقطة ليمون.'],
+                ['slug' => 'jasmine-balls', 'cat' => 'tea', 'name' => 'ياسمين كورة', 'kg' => 3900, 'img' => 'jasmine-balls.jpg', 'from' => 'jasmine',
+                    'desc' => 'كور ياسمين ملفوفة باليد، بتتفتح في المية السخنة وتطلع ريحة ياسمين طبيعية. مشروب هادي وهدية شيك.',
+                    'benefits' => ['الكورة بتتفتح في الكوباية', 'ريحة ياسمين طبيعية', 'الكورة تتعمل أكتر من مرة', 'هدية شيك لحد بتحبه'],
+                    'how' => '2 لـ 3 كور في كوباية مية سخنة (مش مغلية) 3 دقايق. تقدر تعيد عليها مية تاني.'],
+                ['slug' => 'damask-rose', 'cat' => 'tea', 'name' => 'ورد محمدي', 'kg' => 2300, 'img' => 'damask-rose.jpg', 'from' => 'rose',
+                    'desc' => 'براعم ورد محمدي (الورد الدمشقي) مجففة كاملة، ريحتها قوية وطبيعية. تتشرب لوحدها أو مع الشاي.',
+                    'benefits' => ['براعم ورد كاملة مجففة طبيعي', 'ريحة ورد قوية', 'تتشرب لوحدها أو مع الشاي', 'شكلها حلو في الكوباية'],
+                    'how' => 'معلقة صغيرة براعم في مية سخنة 5 دقايق. ممكن تزود عسل أو تحطها مع الشاي الأخضر.'],
+                ['slug' => 'matcha-premium', 'cat' => 'tea', 'name' => 'ماتشا بريميوم', 'kg' => 4000, 'per100' => 400, 'img' => 'matcha.jpg', 'from' => 'matcha',
+                    'desc' => 'ماتشا بريميوم: أوراق شاي أخضر مطحونة ناعم جدًا، لونها أخضر زاهي وطعمها ناعم. الكيس 100 جرام بيعمل حوالي 50 كوباية.',
+                    'benefits' => ['لون أخضر زاهي وطعم ناعم', 'الكيس 100 جرام بيعمل حوالي 50 كوباية', 'تتعمل لاتيه سخن أو ساقع', 'تدخل في الحلويات والعصاير'],
+                    'how' => 'نص معلقة صغيرة (حوالي 2 جرام) على شوية مية سخنة مش مغلية، اخفقها كويس، وكمّل بلبن أو مية.'],
+                ['slug' => 'hell-stone-red', 'cat' => 'stones', 'name' => 'حجر جهنم أحمر', 'request' => true, 'unit' => 'السعر بالوحدة — اسأل على واتساب', 'img' => 'hell-stone-red.jpg', 'from' => 'shilajit',
+                    'desc' => 'قطع حجر جهنم أحمر طبيعية. السعر بالقطعة وبيختلف حسب الحجم، ابعتلنا على واتساب ونبعتلك صور القطع المتاحة وأسعارها.',
+                    'benefits' => ['قطع طبيعية', 'السعر بالقطعة حسب الحجم', 'متغلف ومحفوظ', 'نبعتلك صور القطع المتاحة على واتساب'],
+                    'how' => 'اسألنا على واتساب عن طريقة الاستخدام والكمية المناسبة.'],
+                ['slug' => 'hell-stone-brown', 'cat' => 'stones', 'name' => 'حجر جهنم بني', 'request' => true, 'unit' => 'السعر بالوحدة — اسأل على واتساب', 'img' => 'hell-stone-brown.jpg', 'from' => 'shilajit',
+                    'desc' => 'قطع حجر جهنم بني طبيعية. السعر بالقطعة وبيختلف حسب الحجم، ابعتلنا على واتساب ونبعتلك صور القطع المتاحة وأسعارها.',
+                    'benefits' => ['قطع طبيعية', 'السعر بالقطعة حسب الحجم', 'متغلف ومحفوظ', 'نبعتلك صور القطع المتاحة على واتساب'],
+                    'how' => 'اسألنا على واتساب عن طريقة الاستخدام والكمية المناسبة.'],
             ];
 
             $byslug = [];
             foreach ($products as $i => $p) {
-                // read the old product BEFORE updating (maca keeps the same slug)
+                // reuse the old product's video (read BEFORE updating: maca keeps the same slug)
                 $src = Product::where('slug', $p['from'])->first();
-                $src = $src ? $src->only(['benefits', 'how_to_use', 'description', 'video', 'video_poster']) : [];
+                $src = $src ? $src->only(['video', 'video_poster']) : [];
 
                 // retail per 100 g = pricePerKg / 10, unless retailPer100g is set (lib/pricing.ts)
                 $per100 = ! empty($p['request']) ? null : ($p['per100'] ?? intdiv($p['kg'], 10));
@@ -97,11 +143,13 @@ class NextCatalogSeeder extends Seeder
                 $product = Product::updateOrCreate(['slug' => $p['slug']], [
                     'category_id' => $cats[$p['cat']]->id,
                     'name' => $p['name'],
-                    'subtitle' => $per100 ? 'قطاعي وجملة' : ($p['unit'] ?? null),
+                    'subtitle' => $per100 ? 'السعر لـ 100 جرام · قطاعي وجملة' : ($p['unit'] ?? null),
                     'badge' => null,
-                    'benefits' => $src['benefits'] ?? null,
-                    'how_to_use' => $src['how_to_use'] ?? null,
-                    'description' => $src['description'] ?? null,
+                    'description' => $p['desc'],
+                    'benefits' => $p['benefits'],
+                    'how_to_use' => $p['how'],
+                    'meta_title' => $p['name'].' | سند',
+                    'meta_description' => mb_substr($p['desc'], 0, 155),
                     'video' => $src['video'] ?? null,
                     'video_poster' => $src['video_poster'] ?? null,
                     'price_per_gram' => $per100 ? $per100 / 100 : null,
