@@ -98,3 +98,102 @@ if (! function_exists('wa_link')) {
         return 'https://wa.me/'.setting('whatsapp').'?text='.rawurlencode($text);
     }
 }
+
+if (! function_exists('variant_is_wholesale')) {
+    function variant_is_wholesale(\App\Models\Variant $v): bool
+    {
+        return str_contains($v->name, 'كيلو') || str_contains($v->name, 'جملة');
+    }
+}
+
+if (! function_exists('product_weight_variants')) {
+    /** Active non-offer variants (the weight chips / default card price). */
+    function product_weight_variants(\App\Models\Product $p): \Illuminate\Support\Collection
+    {
+        return $p->activeVariants->where('is_offer', false)->values();
+    }
+}
+
+if (! function_exists('product_live_offers')) {
+    /** Active offer variants that haven't ended yet. */
+    function product_live_offers(\App\Models\Product $p): \Illuminate\Support\Collection
+    {
+        return $p->activeVariants
+            ->filter(fn ($v) => $v->is_offer && (! $v->offer_ends_at || $v->offer_ends_at->isFuture()))
+            ->values();
+    }
+}
+
+if (! function_exists('product_sizes_line')) {
+    /** e.g. «متاح: 100 · 250 · 500 جرام · كيلو» — null when there's only one weight. */
+    function product_sizes_line(\App\Models\Product $p): ?string
+    {
+        $weights = product_weight_variants($p);
+        if ($weights->count() <= 1) {
+            return null;
+        }
+
+        $grams = [];
+        $kilo = false;
+        $other = [];
+        foreach ($weights as $w) {
+            if (preg_match('/^(\d+)\s*جرام$/u', trim($w->name), $m)) {
+                $grams[] = $m[1];
+            } elseif (preg_match('/كيلو/u', $w->name)) {
+                $kilo = true;
+            } else {
+                $other[] = $w->name;
+            }
+        }
+
+        $parts = [];
+        if ($grams) {
+            $parts[] = implode(' · ', $grams).' جرام';
+        }
+        if ($kilo) {
+            $parts[] = 'كيلو';
+        }
+        $parts = array_merge($parts, $other);
+
+        return $parts ? 'متاح: '.implode(' · ', $parts) : null;
+    }
+}
+
+if (! function_exists('quick_item')) {
+    /**
+     * Payload for the «اطلب سريع» sheet.
+     * Weight variants get a `weights` list so the customer can switch size in the sheet.
+     */
+    function quick_item(\App\Models\Product $p, ?\App\Models\Variant $v = null): ?array
+    {
+        $v = $v ?? $p->default_variant;
+        if (! $v || ! $v->buyable) {
+            return null;
+        }
+
+        $item = [
+            'id' => $v->id,
+            'name' => $p->name,
+            'variant' => $v->name.($v->note ? ' · '.$v->note : ''),
+            'price' => $v->price,
+            'image' => $v->is_offer ? ($v->image_url ?: $p->cover) : $p->cover,
+            'wa' => wa_link('عايز أطلب '.$p->name.' - '.$v->name),
+        ];
+
+        if (! $v->is_offer) {
+            $weights = product_weight_variants($p)->filter(fn ($w) => $w->buyable)->values();
+            if ($weights->count() > 1) {
+                $item['weights'] = $weights->map(fn ($w) => [
+                    'id' => $w->id,
+                    'name' => preg_replace('/\s*\(جملة\)\s*/u', '', $w->name) ?: $w->name,
+                    'price' => $w->price,
+                    'variant' => $w->name.($w->note ? ' · '.$w->note : ''),
+                    'wa' => wa_link('عايز أطلب '.$p->name.' - '.$w->name),
+                    'wholesale' => variant_is_wholesale($w),
+                ])->all();
+            }
+        }
+
+        return $item;
+    }
+}

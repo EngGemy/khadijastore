@@ -1,6 +1,6 @@
 @php
     /** @var \App\Models\Variant $d */
-    $quick = ['id' => $d->id, 'name' => $d->product->name, 'variant' => $d->name.($d->note ? ' · '.$d->note : ''), 'price' => $d->price, 'image' => $d->image_url, 'wa' => wa_link('عايز أطلب '.$d->label)];
+    $quick = quick_item($d->product, $d);
 @endphp
 <article class="card-lift {{ ($grid ?? false) ? 'w-full' : 'w-[82%] shrink-0 snap-center md:w-auto' }} overflow-hidden rounded-[26px] border {{ ($flat ?? false) ? 'border-cream/15 bg-night-700' : 'border-gold/40 bg-gradient-to-b from-leaf to-night-800' }}">
     <a href="{{ route('product', $d->product) }}" class="relative block h-52 overflow-hidden md:h-56">
