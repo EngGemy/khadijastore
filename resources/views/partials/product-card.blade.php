@@ -25,8 +25,24 @@
         <div class="mt-auto flex gap-1.5">
             @if ($quick)
                 <button type="button" x-data @click="$store.quick.show(@js($quick))" class="btn-leaf h-11 flex-1 text-[13px]">اطلب سريع</button>
-                <button type="button" x-data @click="$store.cart.add({{ $v->id }})" :disabled="$store.cart.busy === {{ $v->id }}" aria-label="أضف {{ $p->name }} للسلة" class="btn h-11 w-11 border border-cream-400 text-leaf hover:bg-cream-200">
-                    <x-icon name="plus" class="h-5 w-5"/>
+                <button type="button"
+                    x-data="{
+                        added: false, t: null,
+                        async add() {
+                            if ($store.cart.busy === {{ $v->id }}) return;
+                            const ok = await $store.cart.add({{ $v->id }});
+                            if (!ok) return;
+                            this.added = true;
+                            clearTimeout(this.t);
+                            this.t = setTimeout(() => { this.added = false; }, 1500);
+                        }
+                    }"
+                    @click="add()"
+                    :disabled="$store.cart.busy === {{ $v->id }}"
+                    aria-label="أضف للسلة"
+                    class="btn grid h-11 w-11 shrink-0 place-items-center border border-cream-400 text-leaf hover:bg-cream-200">
+                    <x-icon name="cart-plus" class="h-5 w-5" x-show="!added"/>
+                    <x-icon name="check" class="h-5 w-5 text-leaf" x-cloak x-show="added"/>
                 </button>
             @else
                 <a href="{{ wa_link('عايز أعرف سعر '.$p->name) }}" target="_blank" rel="noopener" class="btn-wa h-11 flex-1 text-[13px]">اسأل عن السعر</a>

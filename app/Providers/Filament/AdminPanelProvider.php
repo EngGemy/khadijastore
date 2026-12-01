@@ -30,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('seed/logo.jpg'))
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('seed/logo.jpg'))
-            ->font('IBM Plex Sans Arabic')
+            ->font('Cairo')
             ->colors([
                 'primary' => Color::hex('#2F4A10'),
                 'warning' => Color::hex('#E8A33D'),
