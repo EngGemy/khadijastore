@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sanad-green: #1f4d3a;
+  --sanad-leaf: #6fa35b;
+  --sanad-gold: #c9a24a;
+  /* Darker gold used for price TEXT so it passes WCAG AA on cream/white. */
+  --sanad-gold-deep: #8a6612;
+  --sanad-cream: #f7f3ea;
+  --sanad-ink: #1b1b1b;
+
+  --offer-energy: #e8a33d;
+  --offer-power: #b23a2e;
+  --offer-balance: #3c6fb0;
+  --offer-groom: #22313f;
+  --offer-bride: #d98ba6;
+  --offer-matcha: #7ba05b;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--sanad-cream);
+  color: var(--sanad-ink);
+  font-family: var(--font-tajawal), system-ui, sans-serif;
+  line-height: 1.7;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-cairo), system-ui, sans-serif;
+  line-height: 1.35;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sanad-gold);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 font-cairo text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-sanad-green text-white shadow-soft hover:bg-[#173c2d];
+  }
+  .btn-whatsapp {
+    @apply border-2 border-sanad-green bg-white text-sanad-green hover:bg-sanad-green/5;
+  }
+  .container-x {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+  .field {
+    @apply w-full rounded-xl border border-sanad-green/25 bg-white px-4 py-3 text-base text-sanad-ink placeholder:text-sanad-ink/45 focus:border-sanad-green focus:outline-none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
