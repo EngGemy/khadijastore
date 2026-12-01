@@ -87,6 +87,76 @@ class Order extends Model
         return 'https://wa.me/'.$this->phone_intl.'?text='.rawurlencode($this->whatsappMessage());
     }
 
+    public function sourceLabel(): string
+    {
+        return match ($this->source) {
+            'quick' => 'طلب سريع',
+            'manual' => 'طلب يدوي',
+            default => 'السلة',
+        };
+    }
+
+    public function itemsSummary(int $limit = 1): string
+    {
+        $this->loadMissing('items');
+        $items = $this->items;
+        if ($items->isEmpty()) {
+            return '—';
+        }
+        $first = $items->first();
+        $head = trim($first->product_name.' '.$first->variant_name);
+        $extra = $items->count() - 1;
+
+        return $extra > 0 ? $head.' + '.$extra.' تاني' : $head;
+    }
+
+    public function firstItemImage(): ?string
+    {
+        $this->loadMissing(['items.variant.product.images']);
+        $variant = $this->items->first()?->variant;
+        if (! $variant) {
+            return null;
+        }
+
+        return $variant->image_url ?: $variant->product?->cover;
+    }
+
+    /** Stats for the same phone (excluding this order). */
+    public function customerHistory(): array
+    {
+        $orders = static::query()
+            ->where('phone', $this->phone)
+            ->when($this->exists, fn ($q) => $q->whereKeyNot($this->id))
+            ->get(['id', 'status', 'total']);
+
+        $delivered = $orders->where('status', OrderStatus::Delivered)->count();
+        $cancelled = $orders->where('status', OrderStatus::Cancelled)->count();
+        $returned = $orders->where('status', OrderStatus::Returned)->count();
+
+        return [
+            'count' => $orders->count(),
+            'delivered' => $delivered,
+            'cancelled' => $cancelled,
+            'returned' => $returned,
+            'spent' => (int) $orders
+                ->filter(fn (self $o) => in_array($o->status->value, OrderStatus::counted(), true))
+                ->sum('total'),
+            'repeat' => $delivered >= 2,
+            'refused' => $returned > 0,
+        ];
+    }
+
+    public function statusTimestamp(OrderStatus $status): ?\Illuminate\Support\Carbon
+    {
+        return match ($status) {
+            OrderStatus::New => $this->created_at,
+            OrderStatus::Confirmed => $this->confirmed_at,
+            OrderStatus::Shipped => $this->shipped_at,
+            OrderStatus::Delivered => $this->delivered_at,
+            default => null,
+        };
+    }
+
     /** Data used to draw the order card image in the browser. */
     public function whatsappCardData(): array
     {
