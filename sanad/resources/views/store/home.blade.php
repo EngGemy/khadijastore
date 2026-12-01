@@ -27,20 +27,54 @@
 {{-- 1) Hero slider from live offers --}}
 <section aria-label="عروض سند" class="relative overflow-hidden bg-night"
     x-data="{
-        i: 0, n: {{ max(1, $heroDeals->count()) }}, t: null,
-        init() { if (this.n > 1 && ! matchMedia('(prefers-reduced-motion: reduce)').matches) this.play(); },
-        play() { this.stop(); this.t = setInterval(() => this.go((this.i + 1) % this.n), 5200); },
-        stop() { clearInterval(this.t); },
-        go(k) { this.i = k; const el = this.$refs.rail?.children[k]; if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); },
-        sync() { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => {
-            const r = this.$refs.rail; if (!r) return;
-            const c = r.getBoundingClientRect(), rtl = getComputedStyle(r).direction === 'rtl'; let best = 0, d = 1e9;
-            [...r.children].forEach((el, k) => { const b = el.getBoundingClientRect(), x = rtl ? Math.abs(b.right - c.right) : Math.abs(b.left - c.left); if (x < d) { d = x; best = k; } });
-            this.i = best;
-        }); }
+        i: 0, n: {{ max(1, $heroDeals->count()) }}, t: null, raf: null, io: null,
+        visible: false, paused: false, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        init() {
+            if (this.n <= 1 || this.reduce) return;
+            this.io = new IntersectionObserver(([e]) => {
+                this.visible = !!(e?.isIntersecting && e.intersectionRatio >= 0.35);
+                this.visible ? this.play() : this.stop();
+            }, { threshold: [0, 0.35, 0.6] });
+            this.io.observe(this.$el);
+            const onVis = () => { document.hidden ? this.stop() : this.play(); };
+            document.addEventListener('visibilitychange', onVis);
+            return () => { this.stop(); this.io?.disconnect(); document.removeEventListener('visibilitychange', onVis); };
+        },
+        play() {
+            if (this.reduce || this.n <= 1 || !this.visible || this.paused || document.hidden) return;
+            this.stop();
+            this.t = setInterval(() => this.go((this.i + 1) % this.n), 5200);
+        },
+        stop() { clearInterval(this.t); this.t = null; },
+        go(k) {
+            this.i = ((k % this.n) + this.n) % this.n;
+            const r = this.$refs.rail, el = r?.children[this.i];
+            if (!r || !el) return;
+            // Scroll the track only (never the window — that yanks the page while reading).
+            const delta = el.getBoundingClientRect().left - r.getBoundingClientRect().left;
+            r.scrollTo({ left: r.scrollLeft + delta, behavior: this.reduce ? 'auto' : 'smooth' });
+        },
+        sync() {
+            cancelAnimationFrame(this.raf);
+            this.raf = requestAnimationFrame(() => {
+                const r = this.$refs.rail; if (!r) return;
+                const c = r.getBoundingClientRect();
+                const rtl = getComputedStyle(r).direction === 'rtl';
+                let best = 0, d = 1e9;
+                [...r.children].forEach((el, k) => {
+                    const b = el.getBoundingClientRect();
+                    const x = rtl ? Math.abs(b.right - c.right) : Math.abs(b.left - c.left);
+                    if (x < d) { d = x; best = k; }
+                });
+                this.i = best;
+            });
+        },
+        pause() { this.paused = true; this.stop(); },
+        resume() { this.paused = false; this.play(); },
     }"
-    @pointerdown="stop()" @pointerup.debounce.4000ms="play()">
-    <div x-ref="rail" @scroll.passive="sync()" class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto">
+    @pointerdown="pause()" @pointerup="resume()" @pointercancel="resume()"
+    @mouseenter="pause()" @mouseleave="resume()">
+    <div x-ref="rail" @scroll.passive="sync()" class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
         @forelse ($heroDeals as $d)
             @php $accent = offer_accent($d); $q = quick_item($d->product, $d); @endphp
             <article class="relative min-w-full shrink-0 snap-center" style="background: linear-gradient(135deg, {{ $accent }}33 0%, #0E1A07 70%)">
@@ -151,7 +185,7 @@
         </div>
         <a href="{{ route('offers') }}" class="text-[15px] font-semibold text-gold-light hover:underline">كل العروض</a>
     </div>
-    <div class="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:container md:grid md:grid-cols-3 md:overflow-visible md:px-4 lg:px-6">
+    <div class="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 md:container md:grid md:grid-cols-3 md:overflow-visible md:px-4 lg:px-6">
         @foreach ($deals as $d)
             @include('partials.deal-card', ['d' => $d, 'carousel' => true])
         @endforeach

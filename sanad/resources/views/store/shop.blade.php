@@ -37,8 +37,13 @@
         </form>
     </div>
 
-    <nav class="chips-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto bg-night/90 px-4 py-2.5 backdrop-blur-xl md:mx-0 md:px-0" aria-label="الأقسام"
-         x-data x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })">
+    <nav class="chips-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto overscroll-x-contain bg-night/90 px-4 py-2.5 backdrop-blur-xl md:mx-0 md:px-0" aria-label="الأقسام"
+         x-data x-init="
+            const cur = $el.querySelector('[aria-current]');
+            if (!cur) return;
+            const delta = cur.getBoundingClientRect().left - $el.getBoundingClientRect().left - ($el.clientWidth - cur.clientWidth) / 2;
+            $el.scrollTo({ left: $el.scrollLeft + delta, behavior: 'auto' });
+         ">
         <a href="{{ route('shop') }}" data-haptic @class(['tap shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold', 'bg-gold text-night' => ! $category, 'border border-cream/30' => $category]) @unless ($category) aria-current="page" @endunless>الكل</a>
         @foreach ($categories as $c)
             <a href="{{ route('shop', ['category' => $c->slug]) }}" data-haptic @class(['tap shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold', 'bg-gold text-night' => $category?->id === $c->id, 'border border-cream/30 hover:bg-cream/5' => $category?->id !== $c->id]) @if ($category?->id === $c->id) aria-current="page" @endif>{{ $c->name }}</a>

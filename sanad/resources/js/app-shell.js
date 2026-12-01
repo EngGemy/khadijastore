@@ -20,12 +20,18 @@ document.addEventListener('alpine:init', () => {
 
     Alpine.store('search', {
         open: false,
+        _scrollY: 0,
         show() {
+            this._scrollY = window.scrollY;
             this.open = true;
             document.documentElement.classList.add('overflow-hidden');
-            setTimeout(() => document.getElementById('q-mobile')?.focus(), 120);
+            setTimeout(() => document.getElementById('q-mobile')?.focus({ preventScroll: true }), 120);
         },
-        hide() { this.open = false; document.documentElement.classList.remove('overflow-hidden'); },
+        hide() {
+            this.open = false;
+            document.documentElement.classList.remove('overflow-hidden');
+            window.scrollTo({ top: this._scrollY || 0, left: 0, behavior: 'auto' });
+        },
     });
 
     Alpine.store('pwa', {

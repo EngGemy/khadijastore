@@ -32,8 +32,10 @@ document.addEventListener('alpine:init', () => {
                 Alpine.store('toast').show(data.message, { action: 'السلة', href: '/cart' });
                 if (navigator.vibrate) navigator.vibrate(12);
                 fbq('track', 'AddToCart', data.pixel);
+                return true;
             } catch (e) {
                 Alpine.store('toast').show(e.response?.data?.message || 'حصلت مشكلة، جرّب تاني', { error: true });
+                return false;
             } finally {
                 this.busy = null;
             }
@@ -55,6 +57,7 @@ document.addEventListener('alpine:init', () => {
         form: { name: '', phone: '', governorate_id: '', address: '', website: '' },
         show(item) {
             this.item = item; this.qty = 1; this.errors = {}; this.quote = null; this.open = true;
+            this._scrollY = window.scrollY;
             const saved = JSON.parse(localStorage.getItem('sanad_customer') || '{}');
             Object.assign(this.form, saved);
             document.documentElement.classList.add('overflow-hidden');
@@ -66,7 +69,11 @@ document.addEventListener('alpine:init', () => {
             this.item = { ...this.item, id: w.id, price: w.price, variant: w.variant, wa: w.wa };
             this.requote();
         },
-        close() { this.open = false; document.documentElement.classList.remove('overflow-hidden'); },
+        close() {
+            this.open = false;
+            document.documentElement.classList.remove('overflow-hidden');
+            if (typeof this._scrollY === 'number') window.scrollTo({ top: this._scrollY, left: 0, behavior: 'auto' });
+        },
         async requote() {
             if (!this.form.governorate_id || !this.item) return;
             const { data } = await axios.get('/shipping', { params: { governorate_id: this.form.governorate_id, variant_id: this.item.id, qty: this.qty } });
