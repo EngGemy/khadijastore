@@ -21,10 +21,161 @@ if (! function_exists('media_url')) {
     }
 }
 
+if (! function_exists('money')) {
+    /** One currency format everywhere: «1,499 ج» (or «اسأل عن السعر»). */
+    function money(?int $amount): string
+    {
+        return $amount === null ? 'اسأل عن السعر' : number_format($amount).' ج';
+    }
+}
+
 if (! function_exists('egp')) {
     function egp(?int $amount): string
     {
-        return $amount === null ? 'اسأل عن السعر' : number_format($amount).' ج';
+        return money($amount);
+    }
+}
+
+if (! function_exists('title_limit')) {
+    /** Truncate on a word boundary (never mid-word) for titles / OG tags. */
+    function title_limit(string $text, int $limit = 60): string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        if (mb_strlen($text) <= $limit) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, $limit);
+        if (preg_match('/^(.+)\s+\S*$/u', $cut, $m)) {
+            $cut = rtrim($m[1], " \t,،·\-–—");
+        }
+
+        return $cut.'…';
+    }
+}
+
+if (! function_exists('offer_accent')) {
+    function offer_accent(\App\Models\Variant|string $offer): string
+    {
+        $name = $offer instanceof \App\Models\Variant ? $offer->name : $offer;
+        $map = config('sanad.offer_accents', []);
+        foreach ($map as $key => $hex) {
+            if (str_contains($name, $key)) {
+                return $hex;
+            }
+        }
+
+        return (string) config('sanad.offer_accent_fallback', '#E8A33D');
+    }
+}
+
+if (! function_exists('offer_days_left')) {
+    function offer_days_left(\App\Models\Variant $v): ?int
+    {
+        if (! $v->offer_ends_at || $v->offer_ends_at->isPast()) {
+            return null;
+        }
+
+        return max(1, (int) now()->diffInDays($v->offer_ends_at, false));
+    }
+}
+
+if (! function_exists('offer_note_items')) {
+    /**
+     * Split an offer note into chips.
+     * «200 جرام جينسنج + 50 جرام تونكات + هدية: 20 جرام شاي أزرق»
+     *
+     * @return list<array{text: string, gift: bool}>
+     */
+    function offer_note_items(?string $note): array
+    {
+        $note = trim((string) $note);
+        if ($note === '') {
+            return [];
+        }
+
+        $giftChunk = null;
+        if (preg_match('/^(.*?)\s*\+?\s*هدية\s*:\s*(.+)$/u', $note, $m)) {
+            $note = trim($m[1], " \t+");
+            $giftChunk = trim($m[2]);
+        }
+
+        $items = [];
+        foreach (preg_split('/\s*\+\s*/u', $note) ?: [] as $part) {
+            $part = trim($part);
+            if ($part !== '') {
+                $items[] = ['text' => $part, 'gift' => false];
+            }
+        }
+        if ($giftChunk) {
+            foreach (preg_split('/\s*\+\s*/u', $giftChunk) ?: [] as $part) {
+                $part = trim($part);
+                if ($part !== '') {
+                    $items[] = ['text' => $part, 'gift' => true];
+                }
+            }
+        }
+
+        return $items;
+    }
+}
+
+if (! function_exists('offer_tier_line')) {
+    /** Matcha كيسين tier line, e.g. «الكيسين بـ 600 ج بدل 700 ج». */
+    function offer_tier_line(\App\Models\Variant $v): ?string
+    {
+        if (! str_contains($v->name, 'كيسين') || $v->price === null) {
+            return null;
+        }
+        $compare = $v->old_price ?: 700;
+
+        return 'الكيسين بـ '.money($v->price).' بدل '.money($compare);
+    }
+}
+
+if (! function_exists('how_to_steps')) {
+    /**
+     * Split how_to_use into 2–4 numbered steps.
+     *
+     * @return list<string>
+     */
+    function how_to_steps(?string $text): array
+    {
+        $text = trim((string) $text);
+        if ($text === '') {
+            return [];
+        }
+
+        $parts = preg_split('/(?:،\s*أو|\.\s+|؛\s*)/u', $text) ?: [];
+        $parts = array_values(array_filter(array_map(fn ($p) => trim($p, " \t.،؛"), $parts)));
+        if (count($parts) < 2) {
+            return [$text];
+        }
+
+        return array_slice($parts, 0, 4);
+    }
+}
+
+if (! function_exists('benefit_icon')) {
+    /** Map a benefit line to an icon name for the product page grid. */
+    function benefit_icon(string $benefit): string
+    {
+        $b = mb_strtolower($benefit);
+        $map = [
+            'جذر' => 'root', 'جذور' => 'root',
+            'شاي' => 'cup', 'غلي' => 'cup', 'كوباية' => 'cup',
+            'طبيعي' => 'leaf', 'نبات' => 'leaf',
+            'متغلف' => 'box', 'محفوظ' => 'box', 'تغليف' => 'box',
+            'بودر' => 'spoon', 'مطحون' => 'spoon', 'بودرة' => 'spoon',
+            'ريحة' => 'flower', 'ورد' => 'flower', 'ياسمين' => 'flower',
+            'لون' => 'drop', 'أزرق' => 'drop',
+        ];
+        foreach ($map as $needle => $icon) {
+            if (str_contains($b, $needle)) {
+                return $icon;
+            }
+        }
+
+        return 'leaf';
     }
 }
 

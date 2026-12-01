@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Variant;
 use App\Services\Cart;
 use App\Support\IndexNow;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -22,18 +23,32 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Flush storefront caches when catalogue data changes (social proof, etc.).
+        $flushCatalogue = function () {
+            Cache::forget('social_proof_products');
+        };
+
         // Instant re-crawl (IndexNow) whenever something customers and answer engines see changes.
-        $product = fn (Product $p) => IndexNow::queue(route('product', $p), route('shop'), url('/'), url('/llms.txt'),
-            ...($p->category ? [route('shop', ['category' => $p->category->slug])] : []));
+        $product = function (Product $p) use ($flushCatalogue) {
+            $flushCatalogue();
+            IndexNow::queue(route('product', $p), route('shop'), url('/'), url('/llms.txt'),
+                ...($p->category ? [route('shop', ['category' => $p->category->slug])] : []));
+        };
         Product::saved($product);
         Product::deleted($product);
-        Variant::saved(function (Variant $v) use ($product) {
+        Variant::saved(function (Variant $v) use ($product, $flushCatalogue) {
+            $flushCatalogue();
             if ($v->product) {
                 $product($v->product);
                 IndexNow::queue(route('offers'));
             }
         });
-        Category::saved(fn (Category $c) => IndexNow::queue(route('shop', ['category' => $c->slug]), route('about')));
+        Variant::deleted($flushCatalogue);
+        Category::saved(function (Category $c) use ($flushCatalogue) {
+            $flushCatalogue();
+            IndexNow::queue(route('shop', ['category' => $c->slug]), route('about'));
+        });
+        Category::deleted($flushCatalogue);
 
         View::composer('layouts.store', function ($view) {
             $view->with([

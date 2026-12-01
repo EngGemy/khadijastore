@@ -24,12 +24,12 @@ class Seo
         return new HtmlString('<script type="application/ld+json">'.$json.'</script>');
     }
 
-    /** Plain single-line text, safe for meta tags and JSON-LD. */
+    /** Plain single-line text, safe for meta tags and JSON-LD (word-boundary truncate). */
     public static function plain(?string $text, int $limit = 160): string
     {
-        $text = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $text)));
+        $text = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $text)) ?? '');
 
-        return Str::limit($text, $limit, '…');
+        return title_limit($text, $limit);
     }
 
     public static function orgId(): string

@@ -23,10 +23,10 @@
          class="pb-safe relative w-full rounded-t-[28px] bg-cream px-5 pt-3 text-ink">
         <div class="mx-auto mb-4 h-1.5 w-11 rounded-full bg-cream-400"></div>
         <h2 id="ios-install-title" class="font-display text-xl font-bold text-leaf">ثبّت {{ setting('store_name') }} على الآيفون</h2>
-        <ol class="mt-4 space-y-3 text-[15px] leading-7">
-            <li class="flex items-center gap-3"><b class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-leaf font-display text-cream">1</b><span>افتح الموقع من متصفح <b>Safari</b> واضغط على زر المشاركة <x-icon name="share" class="inline h-5 w-5 align-text-bottom text-leaf"/></span></li>
-            <li class="flex items-center gap-3"><b class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-leaf font-display text-cream">2</b><span>اختار <b>«إضافة إلى الشاشة الرئيسية»</b></span></li>
-            <li class="flex items-center gap-3"><b class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-leaf font-display text-cream">3</b><span>اضغط <b>«إضافة»</b> وهتلاقي أيقونة سند على شاشتك</span></li>
+        <ol class="mt-4 list-none space-y-3 text-[15px] leading-7">
+            <li class="flex items-start gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-leaf font-display text-sm text-cream" aria-hidden="true">1</span><span>افتح الموقع من متصفح <b>Safari</b> واضغط على زر المشاركة <x-icon name="share" class="inline h-5 w-5 align-text-bottom text-leaf"/></span></li>
+            <li class="flex items-start gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-leaf font-display text-sm text-cream" aria-hidden="true">2</span><span>اختار <b>«إضافة إلى الشاشة الرئيسية»</b></span></li>
+            <li class="flex items-start gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-leaf font-display text-sm text-cream" aria-hidden="true">3</span><span>اضغط <b>«إضافة»</b> وهتلاقي أيقونة سند على شاشتك</span></li>
         </ol>
         <button type="button" @click="$store.pwa.iosHelp = false" class="btn-leaf mb-4 mt-5 h-13 w-full font-display">تمام</button>
     </div>

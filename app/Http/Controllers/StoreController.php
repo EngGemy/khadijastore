@@ -21,8 +21,8 @@ class StoreController extends Controller
 
         return view('store.home', [
             'categories' => Category::active()->get(),
-            'deals' => Variant::offers()->with('product.images')->take(6)->get(),
-            'featured' => Product::active()->with(self::WITH)->where('is_featured', true)->first(),
+            'deals' => Variant::offers()->with('product.images')->take(8)->get(),
+            'featured' => Product::active()->with(self::WITH)->where('is_featured', true)->latest('updated_at')->first(),
             'top' => Product::active()->with(self::WITH)->take(8)->get(),
             'reviews' => Review::visible()->where('is_featured', true)->with('product')->take(8)->get(),
         ]);

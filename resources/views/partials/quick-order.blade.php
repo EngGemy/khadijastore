@@ -72,15 +72,18 @@
                     <button type="button" class="grid h-10 w-10 place-items-center" aria-label="زود" @click="$store.quick.qty = Math.min(20, $store.quick.qty + 1); $store.quick.requote()"><x-icon name="plus" class="h-4 w-4"/></button>
                 </div>
             </div>
-            <div class="flex justify-between"><span>المنتج</span><span x-text="egp($store.quick.item?.price * $store.quick.qty)"></span></div>
-            <div class="flex justify-between"><span>الشحن</span><span x-text="$store.quick.quote ? ($store.quick.quote.shipping ? egp($store.quick.quote.shipping) : 'مجاني') : 'اختار المحافظة'"></span></div>
-            <div class="flex justify-between border-t border-cream-300 pt-2 font-display text-base font-bold text-leaf"><span>الإجمالي</span><span x-text="egp(($store.quick.item?.price || 0) * $store.quick.qty + ($store.quick.quote?.shipping || 0))"></span></div>
+            <div class="flex justify-between"><span>المنتج</span><span x-text="egp(($store.quick.item?.price || 0) * $store.quick.qty)"></span></div>
+            <div class="flex justify-between"><span>الشحن</span><span x-text="$store.quick.quote ? (($store.quick.quote.shipping ?? 0) > 0 ? egp($store.quick.quote.shipping) : 'مجاني') : 'اختار المحافظة'"></span></div>
+            <div class="flex justify-between border-t border-cream-300 pt-2 font-display text-base font-bold text-leaf">
+                <span>الإجمالي</span>
+                <span x-text="$store.quick.quote ? egp(($store.quick.item?.price || 0) * $store.quick.qty + ($store.quick.quote.shipping || 0)) : '—'"></span>
+            </div>
             <p class="text-xs text-ink/60" x-show="$store.quick.quote?.delivery_time" x-text="'التوصيل خلال ' + $store.quick.quote?.delivery_time"></p>
         </div>
 
-        <button type="submit" class="btn-leaf shine mt-4 h-14 w-full font-display text-base" :disabled="$store.quick.sending">
+        <button type="submit" class="btn-leaf shine mt-4 h-14 w-full font-display text-base" :disabled="$store.quick.sending || !$store.quick.item">
             <span x-show="!$store.quick.sending">أكّد الطلب · الدفع عند الاستلام</span>
-            <span x-show="$store.quick.sending" class="inline-flex items-center gap-2"><span class="h-4 w-4 animate-spin rounded-full border-2 border-cream/40 border-t-cream"></span>بنسجل طلبك…</span>
+            <span x-show="$store.quick.sending" x-cloak class="inline-flex items-center gap-2"><span class="h-4 w-4 animate-spin rounded-full border-2 border-cream/40 border-t-cream"></span>بنسجل طلبك…</span>
         </button>
         <div class="mt-2.5 flex gap-2 pb-4 md:pb-0">
             <a :href="$store.quick.item?.wa" target="_blank" rel="noopener" class="btn-wa h-12 flex-1">أو اطلب واتساب</a>

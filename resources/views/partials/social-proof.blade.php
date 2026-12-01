@@ -24,7 +24,7 @@
                 <a :href="cur.url" class="flex min-w-0 flex-1 items-center gap-3">
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold font-display text-base font-extrabold text-night" x-text="cur.name.charAt(0)"></span>
                     <span class="min-w-0 flex-1 text-[13px] leading-snug text-cream">
-                        <span class="block truncate"><b x-text="cur.name"></b> <span class="text-cream/70">من</span> <span x-text="cur.city"></span> <span x-text="cur.verb"></span> الآن</span>
+                        <span class="block truncate whitespace-nowrap"><b x-text="cur.name"></b> <span class="text-cream/70" x-text="'من ' + cur.city"></span> <span x-text="cur.verb"></span></span>
                         <span class="block truncate font-bold text-gold-light" x-text="cur.product"></span>
                         <span class="block text-[11px] text-cream/60" x-text="cur.ago"></span>
                     </span>
@@ -52,7 +52,7 @@
                                     const name = rnd(names), mins = 1 + Math.floor(Math.random() * 14);
                                     this.cur = {
                                         name, city: rnd(cities), url: products[i].url, product: products[i].name,
-                                        verb: people[name] === 'أنثى' ? 'اشترت' : 'اشترى',
+                                        verb: people[name] === 'أنثى' ? 'اشترت دلوقتي' : 'اشترى دلوقتي',
                                         ago: mins <= 2 ? 'من دقيقة' : 'من ' + mins + ' دقيقة',
                                     };
                                     this.open = true;

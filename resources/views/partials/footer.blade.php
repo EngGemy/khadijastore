@@ -43,10 +43,6 @@
                 @endforeach
             </div>
         @endif
-        <button type="button" x-data x-cloak x-show="$store.pwa.canInstall" @click="$store.pwa.install()" class="ah-press flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-gold/50 text-[14px] font-bold text-gold-light">
-            <x-icon name="download" class="h-5 w-5"/>ثبّت تطبيق {{ setting('store_name') }} على موبايلك
-        </button>
-
         <p class="border-t border-cream/10 pt-4 text-center text-[11px] leading-6 text-cream/40">© {{ date('Y') }} {{ setting('store_name') }}<br>{{ site_text('disclaimer') }}</p>
     </div>
 
