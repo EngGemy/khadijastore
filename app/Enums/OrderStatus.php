@@ -32,9 +32,10 @@ enum OrderStatus: string implements HasColor, HasIcon, HasLabel
         return match ($this) {
             self::New => 'warning',
             self::Confirmed => 'info',
-            self::Shipped => 'primary',
+            self::Shipped => 'indigo',
             self::Delivered => 'success',
-            self::Cancelled, self::Returned => 'danger',
+            self::Cancelled => 'gray',
+            self::Returned => 'danger',
         };
     }
 
@@ -47,6 +48,59 @@ enum OrderStatus: string implements HasColor, HasIcon, HasLabel
             self::Delivered => 'heroicon-o-check-badge',
             self::Cancelled => 'heroicon-o-x-circle',
             self::Returned => 'heroicon-o-arrow-uturn-left',
+        };
+    }
+
+    /** Aliases used across the admin UI. */
+    public function label(): string
+    {
+        return $this->getLabel();
+    }
+
+    public function color(): string
+    {
+        return $this->getColor();
+    }
+
+    public function icon(): string
+    {
+        return $this->getIcon();
+    }
+
+    /** Happy-path pipeline: جديد → متأكد → اتشحن → اتسلّم */
+    public static function pipeline(): array
+    {
+        return [self::New, self::Confirmed, self::Shipped, self::Delivered];
+    }
+
+    public function next(): ?self
+    {
+        return match ($this) {
+            self::New => self::Confirmed,
+            self::Confirmed => self::Shipped,
+            self::Shipped => self::Delivered,
+            default => null,
+        };
+    }
+
+    public function isTerminal(): bool
+    {
+        return in_array($this, [self::Delivered, self::Cancelled, self::Returned], true);
+    }
+
+    public function isFailure(): bool
+    {
+        return in_array($this, [self::Cancelled, self::Returned], true);
+    }
+
+    /** Timestamp column filled when entering this status. */
+    public function timestampColumn(): ?string
+    {
+        return match ($this) {
+            self::Confirmed => 'confirmed_at',
+            self::Shipped => 'shipped_at',
+            self::Delivered => 'delivered_at',
+            default => null,
         };
     }
 

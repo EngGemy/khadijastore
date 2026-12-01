@@ -1,3 +1,151 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 
 @config 'tailwind.config.js';
+
+/* ── Sanad order admin theme ─────────────────────────────────────────── */
+
+.fi-sanad-price input,
+.fi-sanad-price .fi-input {
+    min-width: 7rem !important;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+.fi-sanad-qty input,
+.fi-sanad-qty .fi-input {
+    min-width: 4.5rem !important;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-sanad-totals {
+    border-radius: 1rem;
+    overflow: hidden;
+    border: 1px solid rgba(47, 74, 16, 0.12);
+}
+
+.fi-sanad-totals-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-sanad-totals-grand {
+    background: #2F4A10;
+    color: #FBF4E6;
+    font-size: 1.75rem;
+    font-weight: 800;
+    padding: 1rem 1.25rem;
+}
+
+.fi-sanad-stepper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: stretch;
+}
+
+.fi-sanad-step {
+    flex: 1 1 7rem;
+    min-width: 6.5rem;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 0.65rem 0.75rem;
+    text-align: center;
+    background: #fff;
+    font: inherit;
+    color: inherit;
+    cursor: default;
+}
+
+button.fi-sanad-step:not(:disabled) {
+    cursor: pointer;
+}
+
+button.fi-sanad-step:disabled {
+    opacity: 1;
+}
+
+.dark .fi-sanad-step {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.fi-sanad-step.is-done {
+    border-color: rgba(47, 74, 16, 0.35);
+    background: rgba(47, 74, 16, 0.08);
+}
+
+.fi-sanad-step.is-current {
+    border-color: #E8A33D;
+    box-shadow: 0 0 0 2px rgba(232, 163, 61, 0.35);
+}
+
+.fi-sanad-step.is-fail {
+    border-color: #B23A2E;
+    background: rgba(178, 58, 46, 0.08);
+}
+
+.fi-sanad-notes-warn {
+    border-radius: 0.9rem;
+    border: 1px solid rgba(232, 163, 61, 0.45);
+    background: rgba(232, 163, 61, 0.12);
+    padding: 0.85rem 1rem;
+}
+
+.fi-sanad-item-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 0.75rem;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #FBF4E6;
+}
+
+.fi-ta-record-stale-new {
+    background-color: rgba(232, 163, 61, 0.12) !important;
+}
+
+.dark .fi-ta-record-stale-new {
+    background-color: rgba(232, 163, 61, 0.08) !important;
+}
+
+@media (max-width: 640px) {
+    .fi-sanad-stepper {
+        flex-direction: column;
+    }
+
+    .fi-sanad-totals-grand {
+        font-size: 1.4rem;
+    }
+
+    /* Orders list: stack rows into readable cards on phone width */
+    .fi-resource-orders .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-orders .fi-ta-row {
+        display: block;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 1rem;
+        margin-bottom: 0.75rem;
+        padding: 0.75rem;
+        background: #fff;
+    }
+
+    .dark .fi-resource-orders .fi-ta-row {
+        background: rgba(255, 255, 255, 0.03);
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .fi-resource-orders .fi-ta-cell {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        width: 100% !important;
+        padding: 0.35rem 0 !important;
+        border: 0 !important;
+    }
+}

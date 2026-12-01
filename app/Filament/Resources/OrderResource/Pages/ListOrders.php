@@ -4,6 +4,7 @@ namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource;
+use App\Filament\Resources\OrderResource\Widgets\OrderStatsOverview;
 use App\Models\Order;
 use Filament\Actions;
 use Filament\Resources\Components\Tab;
@@ -19,13 +20,23 @@ class ListOrders extends ListRecords
         return [Actions\CreateAction::make()->label('طلب يدوي (من واتساب/تليفون)')];
     }
 
+    protected function getHeaderWidgets(): array
+    {
+        return [OrderStatsOverview::class];
+    }
+
     public function getTabs(): array
     {
         $counts = Order::selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
-        $tabs = ['all' => Tab::make('الكل')->badge(array_sum($counts->all()) ?: null)];
+        $tabs = [
+            'all' => Tab::make('الكل')->badge($counts->sum() ?: null),
+        ];
+
         foreach (OrderStatus::cases() as $s) {
-            $tabs[$s->value] = Tab::make($s->getLabel())->icon($s->getIcon())
-                ->badge($counts[$s->value] ?? null)->badgeColor($s->getColor())
+            $tabs[$s->value] = Tab::make($s->label())
+                ->icon($s->icon())
+                ->badge($counts[$s->value] ?? null)
+                ->badgeColor($s->color())
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $s));
         }
 
@@ -34,6 +45,6 @@ class ListOrders extends ListRecords
 
     public function getDefaultActiveTab(): string|int|null
     {
-        return Order::where('status', OrderStatus::New)->exists() ? 'new' : 'all';
+        return 'new';
     }
 }

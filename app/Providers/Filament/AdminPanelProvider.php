@@ -32,11 +32,15 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('seed/logo.jpg'))
             ->font('IBM Plex Sans Arabic')
             ->colors([
-                'primary' => Color::hex('#2C4702'),
-                'warning' => Color::hex('#D9A441'),
-                'danger' => Color::hex('#8B2E1F'),
+                'primary' => Color::hex('#2F4A10'),
+                'warning' => Color::hex('#E8A33D'),
+                'info' => Color::hex('#3B82F6'),
+                'indigo' => Color::Indigo,
+                'success' => Color::hex('#16A34A'),
+                'danger' => Color::hex('#B23A2E'),
                 'gray' => Color::Stone,
             ])
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
@@ -49,6 +53,12 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([\Filament\Pages\Dashboard::class])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
+            ->authenticatedRoutes(function () {
+                \Illuminate\Support\Facades\Route::get('/orders/invoices', [\App\Http\Controllers\Admin\OrderInvoiceController::class, 'bulk'])
+                    ->name('orders.invoices');
+                \Illuminate\Support\Facades\Route::get('/orders/{order}/invoice', [\App\Http\Controllers\Admin\OrderInvoiceController::class, 'show'])
+                    ->name('orders.invoice');
+            })
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

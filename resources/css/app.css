@@ -89,13 +89,13 @@
 .statusbar-shim { position: fixed; inset: 0 0 auto 0; height: env(safe-area-inset-top); background: #0E1A07; z-index: 90; pointer-events: none; }
 
 /* app bar: sticky, hides on scroll-down (mobile) */
-.appbar { top: env(safe-area-inset-top); transition: transform .3s cubic-bezier(.2, .8, .2, 1); view-transition-name: appbar; }
+.appbar { top: env(safe-area-inset-top); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
 @media (max-width: 767px) {
     .appbar-hidden { transform: translateY(calc(-100% - env(safe-area-inset-top))); }
 }
 
 /* bottom tab bar + things that float above it */
-.tabbar { transition: transform .25s ease, opacity .2s ease; view-transition-name: tabbar; }
+.tabbar { transition: transform .25s ease, opacity .2s ease; }
 .buybar { bottom: calc(4.75rem + max(1rem, env(safe-area-inset-bottom))); transition: transform .25s ease, opacity .2s ease; }
 @media (max-width: 767px) {
     .app-body:has(.buybar) { padding-bottom: calc(9.5rem + max(1rem, env(safe-area-inset-bottom))); }
@@ -145,11 +145,5 @@ img { -webkit-user-drag: none; }
 }
 html.is-standalone .app-hide { display: none !important; }
 
-/* native-feeling page transitions (Chrome / Edge / Safari 18+), header + tab bar stay put */
-@media (prefers-reduced-motion: no-preference) {
-    @view-transition { navigation: auto; }
-    ::view-transition-old(root) { animation: .14s ease-in both vt-out; }
-    ::view-transition-new(root) { animation: .3s cubic-bezier(.2, .8, .2, 1) both vt-in; }
-}
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+/* Cross-document View Transitions (@view-transition navigation:auto) were removed:
+   Chromium aborts them with InvalidStateError in embedded browsers / fast navigations. */
