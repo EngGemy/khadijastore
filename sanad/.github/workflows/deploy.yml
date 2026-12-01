@@ -1,0 +1,449 @@
+# =============================================================================
+# 🚀 Deploy — Sanad Store (Laravel 11 + Filament) → Enhance (LiteSpeed)
+# =============================================================================
+# Panel:    Enhance (NOT cPanel)  ·  Web server: LiteSpeed  ·  PHP 8.4
+# SSH:      65.181.116.2:22  ·  user sanadnat1  ·  key auth (no passphrase)
+#
+# ── Server layout ──────────────────────────────────────────────────────────────
+#
+#   /var/www/.../laravel_app_deploy/
+#     releases/<timestamp-sha>/   ← fresh tarball each deploy (staging)
+#     shared/.env                 ← production env (NEVER in git)
+#     shared/storage/             ← uploads, logs, cache (persistent)
+#     current/                    ← REAL directory (NOT a symlink)
+#                                 LiteSpeed on Enhance refuses to serve static
+#                                 files through symlinks — cutover uses rsync.
+#
+#   Enhance Document Root:
+#     .../laravel_app_deploy/current/public
+#
+# ── Uploads ──────────────────────────────────────────────────────────────────
+#   The `public` disk root is public_path('storage') (config/filesystems.php),
+#   so dashboard uploads land directly in current/public/storage — a real dir
+#   that the cutover rsync excludes from --delete. No symlink needed.
+#
+# ── Cutover strategy ─────────────────────────────────────────────────────────
+#   1. Extract release → releases/<id>/
+#   2. migrate --force in staging release (before cutover)
+#   3. rsync staging → current/ (real dir), preserve storage + .env
+#   4. artisan cache + filament:assets inside current/ (live path)
+#   5. Post-deploy: route:clear → route:cache → cache:clear → view:clear → view:cache
+#
+# ── GitHub Secrets ───────────────────────────────────────────────────────────
+#   SSH_HOST, SSH_PORT, SSH_USERNAME, SSH_PRIVATE_KEY
+#   DEPLOY_BASE=/var/www/77fb2042-b362-46a6-bf46-d8fe02da24eb/laravel_app_deploy
+#   PHP_BIN=php
+# =============================================================================
+
+name: Deploy (Zero-Downtime → Enhance)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: '8.4'
+  KEEP_RELEASES: 3
+
+jobs:
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 1: Build — composer + vite on GitHub runner, pack release tarball
+  # ───────────────────────────────────────────────────────────────────────────
+  build:
+    name: Build release
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # No .env / DB on the runner: keep artisan commands (package:discover,
+    # filament:upgrade → optimize:clear) off the database.
+    env:
+      APP_ENV: production
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ env.PHP_VERSION }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, bcmath, ctype, json, tokenizer, xml, pdo, mysql, fileinfo, curl, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-
+
+      - name: Install PHP dependencies (production)
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Set up Node.js (cached)
+        if: hashFiles('package-lock.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Node.js (no lockfile)
+        if: hashFiles('package.json') != '' && hashFiles('package-lock.json') == ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install npm dependencies & build assets
+        if: hashFiles('package.json') != ''
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+          npm run build
+
+      - name: Verify frontend build output
+        if: hashFiles('package.json') != ''
+        run: test -d public/build || (echo "❌ public/build missing — vite build failed" && exit 1)
+
+      - name: Verify Laravel bootstrap
+        run: |
+          test -f artisan || (echo "❌ artisan not found" && exit 1)
+          test -d vendor   || (echo "❌ vendor/ not found" && exit 1)
+          php artisan --version
+
+      - name: Publish Filament assets (CI)
+        run: php artisan filament:assets
+
+      - name: Verify Filament assets
+        run: test -f public/js/filament/filament/app.js || (echo "❌ Filament assets missing" && exit 1)
+
+      - name: Build deploy bundle
+        run: |
+          set -euo pipefail
+          mkdir -p deploy-bundle
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='storage' \
+            --exclude='public/storage' \
+            --exclude='public/hot' \
+            --exclude='database/*.sqlite' \
+            --exclude='*.zip' \
+            --exclude='README.md' \
+            --exclude='.gitignore' \
+            --exclude='.gitattributes' \
+            --exclude='.editorconfig' \
+            --exclude='phpunit.xml' \
+            --exclude='phpunit.xml.dist' \
+            --exclude='.phpunit.result.cache' \
+            --exclude='.idea' \
+            --exclude='.vscode' \
+            --exclude='docker-compose*.yml' \
+            --exclude='Dockerfile' \
+            --exclude='deploy-bundle' \
+            ./ deploy-bundle/
+          echo "Bundle size:"
+          du -sh deploy-bundle
+
+      - name: Archive release tarball
+        run: tar -czf release.tar.gz -C deploy-bundle .
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: laravel-release
+          path: release.tar.gz
+          retention-days: 1
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 2: Deploy — scp + rsync cutover into real current/ directory
+  # ───────────────────────────────────────────────────────────────────────────
+  deploy:
+    name: Deploy to Enhance
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 20
+
+    steps:
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: laravel-release
+
+      - name: Load SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Validate key parses (catches bad secret formatting early)
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null
+          ssh-keyscan -p "${{ secrets.SSH_PORT }}" -T 10 "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Validate deploy secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USERNAME }}
+          DEPLOY_BASE: ${{ secrets.DEPLOY_BASE }}
+          PHP_BIN: ${{ secrets.PHP_BIN }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for var in SSH_HOST SSH_PORT SSH_USER DEPLOY_BASE; do
+            if [ -z "${!var:-}" ]; then
+              echo "❌ GitHub secret missing or empty: ${var}" >&2
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "→ Set secrets under Settings → Secrets → Actions" >&2
+            exit 1
+          fi
+          echo "✅ Secrets present"
+          echo "   Host: ${SSH_HOST}:${SSH_PORT}"
+          echo "   User: ${SSH_USER}"
+          echo "   Deploy base: ${DEPLOY_BASE}"
+          echo "   PHP: ${PHP_BIN:-php}"
+
+      - name: SSH connectivity check (with retries)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USERNAME }}
+        run: |
+          set -euo pipefail
+          REMOTE="${SSH_USER}@${SSH_HOST}"
+          SSH_OPTS=(
+            -p "${SSH_PORT}"
+            -i ~/.ssh/deploy_key
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=accept-new
+            -o ConnectTimeout=20
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=4
+            -o TCPKeepAlive=yes
+          )
+          for attempt in 1 2 3 4 5; do
+            echo "→ SSH attempt ${attempt}/5…"
+            if ssh "${SSH_OPTS[@]}" "${REMOTE}" 'echo ok' 2>&1; then
+              echo "✅ SSH reachable"
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              wait=$((attempt * 15))
+              echo "⚠️  SSH failed — retry in ${wait}s (server may rate-limit GitHub IPs)"
+              sleep "$wait"
+            fi
+          done
+          echo "" >&2
+          echo "❌ SSH unreachable after 5 attempts." >&2
+          echo "   Common causes on Enhance/LiteSpeed:" >&2
+          echo "   • fail2ban / firewall blocked GitHub Actions IP" >&2
+          echo "   • SSH allowlist — whitelist GitHub IP ranges in hosting panel" >&2
+          echo "   • sshd MaxStartups / connection limit — wait and re-run workflow" >&2
+          echo "   • Wrong SSH_PORT or SSH_HOST secret" >&2
+          echo "   GitHub IPs: https://api.github.com/meta (actions key)" >&2
+          exit 1
+
+      - name: Upload bundle & activate release
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USERNAME }}
+          DEPLOY_BASE: ${{ secrets.DEPLOY_BASE }}
+          PHP_BIN: ${{ secrets.PHP_BIN }}
+          GITHUB_SHA: ${{ github.sha }}
+          KEEP: ${{ env.KEEP_RELEASES }}
+        run: |
+          set -euo pipefail
+
+          RELEASE_ID="$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA:0:7}"
+          REMOTE="${SSH_USER}@${SSH_HOST}"
+          SSH_OPTS=(
+            -P "${SSH_PORT}"
+            -i ~/.ssh/deploy_key
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=accept-new
+            -o ConnectTimeout=60
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=8
+            -o TCPKeepAlive=yes
+          )
+
+          echo "📦 Release ID: ${RELEASE_ID}"
+          echo "📂 Deploy base: ${DEPLOY_BASE}"
+
+          upload_ok=0
+          for attempt in 1 2 3; do
+            echo "→ scp attempt ${attempt}/3…"
+            if scp "${SSH_OPTS[@]}" release.tar.gz "${REMOTE}:/tmp/release-${RELEASE_ID}.tar.gz"; then
+              upload_ok=1
+              break
+            fi
+            [ "$attempt" -lt 3 ] && sleep 20
+          done
+          if [ "$upload_ok" -ne 1 ]; then
+            echo "❌ scp failed after 3 attempts" >&2
+            exit 1
+          fi
+
+          ssh -p "${SSH_PORT}" -i ~/.ssh/deploy_key \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=60 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=8 \
+            -o TCPKeepAlive=yes \
+            "${REMOTE}" \
+            "DEPLOY_BASE='${DEPLOY_BASE}' RELEASE_ID='${RELEASE_ID}' PHP_BIN='${PHP_BIN}' KEEP='${KEEP}' bash -s" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          DEPLOY_BASE="${DEPLOY_BASE:-/var/www/77fb2042-b362-46a6-bf46-d8fe02da24eb/laravel_app_deploy}"
+          RELEASES_DIR="${DEPLOY_BASE}/releases"
+          SHARED_DIR="${DEPLOY_BASE}/shared"
+          CURRENT_DIR="${DEPLOY_BASE}/current"
+          NEW_RELEASE="${RELEASES_DIR}/${RELEASE_ID}"
+          PHP="${PHP_BIN:-php}"
+          KEEP="${KEEP:-3}"
+
+          echo "─── Deploy: ${RELEASE_ID} ───"
+
+          mkdir -p "${RELEASES_DIR}" \
+            "${CURRENT_DIR}" \
+            "${SHARED_DIR}/storage/app/public" \
+            "${SHARED_DIR}/storage/framework/cache/data" \
+            "${SHARED_DIR}/storage/framework/sessions" \
+            "${SHARED_DIR}/storage/framework/views" \
+            "${SHARED_DIR}/storage/framework/testing" \
+            "${SHARED_DIR}/storage/logs"
+
+          if [ ! -f "${SHARED_DIR}/.env" ]; then
+            echo "❌ ERROR: ${SHARED_DIR}/.env not found. Run first-time setup." >&2
+            exit 1
+          fi
+          if ! grep -q '^APP_KEY=base64:' "${SHARED_DIR}/.env"; then
+            echo "❌ ERROR: APP_KEY missing/empty in ${SHARED_DIR}/.env" >&2
+            exit 1
+          fi
+
+          # ── Step 1: Extract staging release ────────────────────────────────
+          mkdir -p "${NEW_RELEASE}"
+          tar -xzf "/tmp/release-${RELEASE_ID}.tar.gz" -C "${NEW_RELEASE}"
+          rm -f "/tmp/release-${RELEASE_ID}.tar.gz"
+
+          # ── Step 2: Wire shared paths into staging (for migrate only) ─────
+          rm -rf "${NEW_RELEASE}/storage"
+          ln -sfn "${SHARED_DIR}/storage" "${NEW_RELEASE}/storage"
+          ln -sfn "${SHARED_DIR}/.env"     "${NEW_RELEASE}/.env"
+
+          # ── Step 3: Migrate in staging BEFORE cutover ─────────────────────
+          cd "${NEW_RELEASE}"
+          echo "→ optimize:clear (staging)"
+          "${PHP}" artisan optimize:clear
+          echo "→ migrate --force (staging)"
+          "${PHP}" artisan migrate --force
+
+          # ── Step 4: Cutover — rsync into real current/ (LiteSpeed-safe) ───
+          # LiteSpeed on Enhance will NOT serve static assets through symlinks.
+          # `current` MUST be a real directory; do NOT use ln -sfn here.
+          echo "→ rsync cutover: ${NEW_RELEASE}/ → ${CURRENT_DIR}/"
+          mkdir -p "${CURRENT_DIR}"
+          rsync -a --delete \
+            --exclude='storage' \
+            --exclude='public/storage' \
+            "${NEW_RELEASE}/" "${CURRENT_DIR}/"
+          cp "${SHARED_DIR}/.env" "${CURRENT_DIR}/.env" 2>/dev/null || true
+          rm -rf "${CURRENT_DIR}/storage"
+          ln -sfn "${SHARED_DIR}/storage" "${CURRENT_DIR}/storage"
+          # public/storage is a REAL dir (the `public` disk writes straight into it)
+          mkdir -p "${CURRENT_DIR}/public/storage"
+          rsync -a "${SHARED_DIR}/storage/app/public/" "${CURRENT_DIR}/public/storage/" 2>/dev/null || true
+          chmod -R a+rX "${CURRENT_DIR}/public"
+          echo "✅ Cutover complete: ${CURRENT_DIR}/"
+
+          # ── Step 5: Cache + Filament assets in LIVE current/ ─────────────
+          cd "${CURRENT_DIR}"
+          if [ -f "${CURRENT_DIR}/public/js/filament/filament/app.js" ]; then
+            echo "✅ Filament assets present from CI build (skipping filament:assets)"
+          else
+            echo "→ filament:assets (live — fallback when CI assets missing)"
+            chmod -R u+rwX "${CURRENT_DIR}/public"
+            "${PHP}" artisan filament:assets
+          fi
+          echo "→ config:cache (live)"
+          "${PHP}" artisan config:cache
+          echo "→ route:clear (live — drop stale route cache before rebuild)"
+          "${PHP}" artisan route:clear
+          echo "→ route:cache (live)"
+          "${PHP}" artisan route:cache
+          echo "→ cache:clear (live — settings caches)"
+          "${PHP}" artisan cache:clear
+          echo "→ view:clear (live — drop stale compiled Blade from shared storage)"
+          "${PHP}" artisan view:clear
+          echo "→ view:cache (live)"
+          "${PHP}" artisan view:cache
+          echo "→ smoke test: /up health route"
+          UP_STATUS="$("${PHP}" artisan tinker --execute='echo app(\Illuminate\Contracts\Http\Kernel::class)->handle(\Illuminate\Http\Request::create("/up"))->getStatusCode();' 2>&1 | tail -1)"
+          if [ "${UP_STATUS}" != "200" ]; then
+            echo "❌ health smoke test failed (HTTP ${UP_STATUS})" >&2
+            echo "── last 30 lines of laravel.log ──" >&2
+            tail -30 "${SHARED_DIR}/storage/logs/laravel.log" >&2 || true
+            exit 1
+          fi
+          echo "✅ health smoke test passed (HTTP 200)"
+          echo "→ queue:restart"
+          "${PHP}" artisan queue:restart 2>/dev/null || true
+
+          # ── Step 6: Prune old staging releases ─────────────────────────────
+          cd "${RELEASES_DIR}"
+          ls -1dt */ 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do
+            echo "🗑  Pruning old release: ${old}"
+            rm -rf "${old}"
+          done
+
+          echo ""
+          echo "════════════════════════════════════════════════════════════"
+          echo "✅ Deploy complete: ${RELEASE_ID}"
+          echo "   Live path: ${CURRENT_DIR}/public"
+          echo "════════════════════════════════════════════════════════════"
+          REMOTE_SCRIPT
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
+
+# =============================================================================
+# 📋 ONE-TIME SERVER SETUP (reference)
+# =============================================================================
+#   DEPLOY_BASE=/var/www/77fb2042-b362-46a6-bf46-d8fe02da24eb/laravel_app_deploy
+#   mkdir -p "${DEPLOY_BASE}"/{releases,current,shared/storage/{app/public,framework/{cache/data,sessions,views,testing},logs}}
+#   nano "${DEPLOY_BASE}/shared/.env"
+#   chmod -R 775 "${DEPLOY_BASE}/shared/storage"
+#
+#   Enhance Document Root: ${DEPLOY_BASE}/current/public
+#   NOTE: current/ must be a REAL directory — not a symlink.
+#
+#   First deploy of a NEW app onto an old DB: migrate will fail on existing
+#   tables — use a fresh DB (or wipe) and run `php artisan db:seed --force` once.
+# =============================================================================
