@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سند — مقارنة التصميم مع المواقع العالمية</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Alexandria:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0E1A07;--leaf:#2C4702;--cream:#F9F0DF;--gold:#D9A441;--ink:#1A1A14;--line:#d9d0bc;--bad:#8B2E1F}
+*{box-sizing:border-box}
+body{margin:0;background:#f3ecdc;color:var(--ink);font:16px/1.8 "IBM Plex Sans Arabic",sans-serif}
+header.top{background:var(--night);color:var(--cream);padding:48px 24px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:Alexandria,sans-serif;line-height:1.3;margin:0}
+h1{font-size:34px}
+h2{font-size:26px;margin-bottom:6px}
+h3{font-size:18px}
+.sub{color:#cfc7b3;margin-top:10px;max-width:720px}
+section{padding:48px 0;border-bottom:1px solid var(--line)}
+.lead{color:#5b5a4c;margin:0 0 24px;max-width:760px}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){.g2,.g3,.g4{grid-template-columns:1fr}}
+figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:14px 16px;font-size:14px}
+figcaption b{display:block;font-size:16px;margin-bottom:2px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 10px;border-radius:99px;background:var(--night);color:var(--cream);margin-inline-start:6px}
+ul.clean{margin:0;padding:0;list-style:none}
+ul.clean li{padding:9px 0;border-top:1px solid var(--line)}
+ul.clean li:first-child{border-top:0}
+.x{color:var(--bad);font-weight:700}
+.ok{color:var(--leaf);font-weight:700}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:14px}
+th,td{padding:11px 12px;text-align:right;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--night);color:var(--cream);font-weight:600;white-space:nowrap}
+td:first-child{font-weight:700;background:#faf5e8;white-space:nowrap}
+tr.me td{background:#fbeae4}
+tr.me td:first-child{background:#f5d9d0}
+.opt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.opt.rec{border:2px solid var(--leaf)}
+.opt .badge{align-self:flex-start;background:var(--leaf);color:#fff;font-size:12px;font-weight:700;padding:2px 12px;border-radius:99px}
+.wire{border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:6px;background:#faf6ea}
+.wire div{border-radius:4px;font-size:11px;display:flex;align-items:center;justify-content:center;color:#fff;min-height:26px}
+.sw{display:flex;gap:6px}
+.sw i{flex:1;height:26px;border-radius:4px;border:1px solid rgba(0,0,0,.1)}
+.risk{font-size:13px;color:#5b5a4c}
+footer{padding:36px 0;color:#6b6a5b;font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <h1>تصميم صفحة سند الرئيسية — مقارنة مع المواقع العالمية</h1>
+  <p class="sub">رجّعت الموقع لشكله القديم بالظبط (نفس ملفات الـ CSS والـ Blade). الصفحة دي بتوضح: إيه اللي بيخلي الشكل الحالي "شبه الـ AI"، الناس الكبيرة بتعمل إيه، وتلات اتجاهات تختار منهم قبل ما المس أي حاجة تاني.</p>
+</div></header>
+
+<section><div class="wrap">
+  <h2>1) الشكل الحالي — إيه اللي بيعمل إحساس الـ "slop"؟</h2>
+  <p class="lead">مش المشكلة في الألوان نفسها (الأخضر الغامق والدهبي مناسبين لمتجر أعشاب). المشكلة في مجموعة تأثيرات بتتكرر في أي موقع اتعمل بـ AI:</p>
+  <div class="grid g2">
+    <figure><img src="sanad-current.png" alt="الشكل الحالي"><figcaption><b>الصفحة الحالية (بعد الإرجاع)</b>نفس اللي كان موجود قبل ما أعدّل.</figcaption></figure>
+    <div>
+      <ul class="clean">
+        <li><span class="x">1.</span> صورة الهيرو شفافة 50% ومتحركة (Ken Burns) فوق تدرج دائري وحبيبات نقط — بتخلي الصورة "مغبّشة" ومش واضح المنتج.</li>
+        <li><span class="x">2.</span> دواير الأقسام بإطار دهبي متدرج + توهّج + لمعة بتعدي عند الـ hover.</li>
+        <li><span class="x">3.</span> كل زرار دهبي عليه لمعة بتتحرك دايمًا (shine) — حركة مستمرة بتشتت من غير فايدة.</li>
+        <li><span class="x">4.</span> كروت العروض بتدرج أخضر + إطار دهبي، وموبايل وهمي حوالين الفيديو.</li>
+        <li><span class="x">5.</span> كل حاجة <code>rounded-3xl</code> بنفس الشكل: بادجات، كروت، أسئلة — مفيش تدرّج في الأهمية.</li>
+        <li><span class="x">6.</span> لون واحد (دهبي على أخضر) على كل حاجة، فمفيش حاجة بتبان أهم من التانية.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>2) المواقع المرجعية — إيه اللي بتعمله؟</h2>
+  <p class="lead">اخترت أربعة مواقع بتغطي زوايا مختلفة: عضوي/أعشاب (Pukka)، فخامة بسيطة (Aesop)، مكملات وثقة (iHerb)، وتوقعات المشتري المصري (noon). لقطات حقيقية من المواقع النهارده.</p>
+  <div class="grid g2">
+    <figure><img src="pukka.png" alt="Pukka"><figcaption><b>Pukka Herbs <span class="tag">أعشاب عضوية</span></b>هيرو واحد قوي: عنوان قصير، علب المنتج نفسها في المنتصف، زرارين بس. صور حقيقية للمنتج مش خلفية معتمة. حركة قليلة وهادفة.</figcaption></figure>
+    <figure><img src="aesop.png" alt="Aesop"><figcaption><b>Aesop <span class="tag">فخامة هادية</span></b>الطباعة هي التصميم: خط واحد واضح، خطوط رفيعة بدل الكروت، خلفية محايدة، صور منتجات موحّدة. صفر توهج وصفر تدرجات.</figcaption></figure>
+    <figure><img src="iherb.png" alt="iHerb"><figcaption><b>iHerb <span class="tag">ثقة وتحويل</span></b>البحث أول حاجة، قوائم أقسام نصية، بنرات عروض واضحة، شريط "ضمان الجودة" وإرجاع سهل. كل حاجة بتخدم الشراء.</figcaption></figure>
+    <figure><img src="noon.png" alt="noon"><figcaption><b>noon مصر <span class="tag">توقعات المشتري المصري</span></b>RTL حقيقي، بحث + أقسام نصية سريعة، بنرات عروض بنسب خصم كبيرة وواضحة، تحميل سريع. ده اللي عميلك متعود عليه على الموبايل.</figcaption></figure>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>3) مقارنة مباشرة</h2>
+  <p class="lead">الصف الأحمر هو سند الحالي.</p>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th></th><th>Pukka</th><th>Aesop</th><th>iHerb</th><th>noon مصر</th><th>سند الحالي</th></tr></thead>
+    <tbody>
+      <tr><td>الهيرو</td><td>صورة منتج واضحة + عنوان قصير</td><td>طباعة كبيرة، صورة هادية</td><td>بنرات عروض متعددة</td><td>بنرات عروض بنسب خصم</td><td class="x">صورة معتّمة 50% بتتحرك + موبايل وهمي</td></tr>
+      <tr><td>الألوان</td><td>ألوان علب المنتجات هي الألوان</td><td>محايد (كريمي/أسود)</td><td>أخضر + أبيض</td><td>أصفر + أبيض</td><td class="x">دهبي على أخضر غامق في كل مكان</td></tr>
+      <tr><td>الحركة</td><td>قليلة، في الهيرو بس</td><td>شبه معدومة</td><td>كاروسيل بس</td><td>كاروسيل بس</td><td class="x">Ken Burns + لمعة زراير + توهج + ring</td></tr>
+      <tr><td>الكروت</td><td>صورة + اسم، بدون إطارات</td><td>خطوط رفيعة، بدون خلفيات</td><td>صورة + سعر + خصم + تقييم</td><td>صورة + سعر + خصم + توصيل</td><td class="x">كلها rounded-3xl بنفس الشكل</td></tr>
+      <tr><td>الثقة</td><td>قصة وشهادات</td><td>قصة وخامات</td><td>شريط "ضمان الجودة" + إرجاع</td><td>شحن + دفع عند الاستلام</td><td class="ok">موجودة (دفع عند الاستلام، آراء، FAQ) — تتعرض أوضح</td></tr>
+      <tr><td>الطباعة</td><td>خط واحد مميز</td><td>خط واحد راقي</td><td>خط نظام واضح</td><td>خط عربي واضح</td><td>Alexandria + IBM Plex (كويس، لكن بدون تدرّج في المقاسات)</td></tr>
+      <tr><td>أول شاشة موبايل</td><td>هيرو + CTA</td><td>هيرو</td><td>بحث + عرض</td><td>بحث + أقسام + عرض</td><td class="x">هيرو طويل، الأقسام والمنتجات تحت الطي</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>4) تلات اتجاهات مقترحة</h2>
+  <p class="lead">كلها تحافظ على هوية سند (الأخضر + الدهبي + اللوجو) وعلى كل المحتوى والوظايف (اطلب سريع، السلة، واتساب). الفرق في مقدار التغيير.</p>
+  <div class="grid g3">
+
+    <div class="opt rec">
+      <span class="badge">موصى بيه للبداية</span>
+      <h3>أ) نفس شكلك القديم — تنضيف الـ slop بس</h3>
+      <div class="wire">
+        <div style="background:#2C4702">هيرو: صورة بوضوح كامل + عنوان</div>
+        <div style="background:#13210A;color:#F2CD7E">أقسام (صور مربعة بإطار رفيع)</div>
+        <div style="background:#16260C">عروض (كروت مسطحة)</div>
+        <div style="background:#D8CFBA;color:#1A1A14">الأكثر طلبًا</div>
+      </div>
+      <div class="sw"><i style="background:#0E1A07"></i><i style="background:#2C4702"></i><i style="background:#F9F0DF"></i><i style="background:#D9A441"></i></div>
+      <ul class="clean">
+        <li>نفس الترتيب ونفس الخطوط والألوان</li>
+        <li>شيل Ken Burns واللمعة والتوهج والتدرجات</li>
+        <li>الصورة في الهيرو تظهر واضحة (مش 50%)</li>
+        <li>بادجات وكروت بأحجام زوايا مختلفة حسب الأهمية</li>
+      </ul>
+      <p class="risk">المخاطرة: قليلة جدًا — الموقع هيفضل يبان نفس الموقع لكن أنضف.</p>
+    </div>
+
+    <div class="opt">
+      <h3>ب) متجر عملي — على طريقة noon / iHerb</h3>
+      <div class="wire">
+        <div style="background:#2C4702">بحث كبير + أقسام نصية</div>
+        <div style="background:#D9A441;color:#0E1A07">بنر العرض الأساسي (سعر + خصم)</div>
+        <div style="background:#8B2E1F">عروض النهارده + عدّاد</div>
+        <div style="background:#D8CFBA;color:#1A1A14">شبكة منتجات (سعر/خصم/تقييم)</div>
+      </div>
+      <div class="sw"><i style="background:#0E1A07"></i><i style="background:#2C4702"></i><i style="background:#FFFBF3"></i><i style="background:#D9A441"></i></div>
+      <ul class="clean">
+        <li>المنتجات والعروض فوق الطي على الموبايل</li>
+        <li>خلفية فاتحة لمناطق المنتجات (أوضح للصور)</li>
+        <li>شريط ثقة: دفع عند الاستلام، توصيل، آراء حقيقية</li>
+        <li>أنسب للإعلانات والبيع السريع</li>
+      </ul>
+      <p class="risk">المخاطرة: متوسطة — ترتيب الصفحة بيتغير.</p>
+    </div>
+
+    <div class="opt">
+      <h3>ج) كتالوج راقي — على طريقة Pukka / Aesop</h3>
+      <div class="wire">
+        <div style="background:#2C4702">هيرو: عنوان كبير + صورة بإطار قوسي</div>
+        <div style="background:#13210A;color:#F2CD7E">أقسام بصور قوسية</div>
+        <div style="background:#F9F0DF;color:#1A1A14">منتجات على خلفية كريمي</div>
+        <div style="background:#16260C">خطوات الطلب بأرقام كبيرة</div>
+      </div>
+      <div class="sw"><i style="background:#0E1A07"></i><i style="background:#2C4702"></i><i style="background:#F9F0DF"></i><i style="background:#D9A441"></i></div>
+      <ul class="clean">
+        <li>ده قريب من اللي جربته قبل كده (خط جديد + إطارات قوسية)</li>
+        <li>الأفخم شكلًا، لكن الأبعد عن شكلك القديم</li>
+        <li>محتاج صور منتجات بجودة وخلفيات موحّدة عشان يطلع صح</li>
+      </ul>
+      <p class="risk">المخاطرة: عالية — ده اللي ماعجبكش على الأغلب.</p>
+    </div>
+
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  لقطات المواقع المرجعية اتصورت النهارده من المتصفح، وبعض الأجزاء (noon وAesop وiHerb) فيها نوافذ منبثقة أو تحميل جزئي وقت اللقطة. لسه ماغيّرتش أي حاجة في الموقع الحي غير إنّي رجّعته لأصله — هستنى اختيارك قبل التنفيذ.
+</div></footer>
+</body>
+</html>

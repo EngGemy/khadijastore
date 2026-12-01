@@ -1,0 +1,12 @@
+﻿_backup_old_site/
+*.log
+*.bak
+*.sql
+*.sql.gz
+*.tar.gz
+.env
+.env.*
+!.env.example
+node_modules/
+vendor/
+.next/
