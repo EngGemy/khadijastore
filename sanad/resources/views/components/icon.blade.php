@@ -23,6 +23,11 @@ $paths = [
     'share' => '<path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>',
     'download' => '<path d="M12 4v11"/><path d="m8 11 4 4 4-4"/><path d="M5 20h14"/>',
     'shield' => '<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    'root' => '<path d="M12 3v8"/><path d="M12 11c-3 2-5 5-5 8"/><path d="M12 11c3 2 5 5 5 8"/><path d="M9 14c-2 .5-3.5 2-4 4"/><path d="M15 14c2 .5 3.5 2 4 4"/>',
+    'cup' => '<path d="M6 8h10v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V8Z"/><path d="M16 9h2.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 20h6"/>',
+    'spoon' => '<path d="M12 8a3 3 0 1 0-3 3c.8 0 1.5-.3 2-.8L14 20"/><path d="M14 20h2"/>',
+    'flower' => '<circle cx="12" cy="12" r="2"/><path d="M12 4c1.5 2.5 1.5 5 0 7-1.5-2-1.5-4.5 0-7Z"/><path d="M12 13c1.5 2.5 1.5 5 0 7-1.5-2-1.5-4.5 0-7Z"/><path d="M4 12c2.5-1.5 5-1.5 7 0-2 1.5-4.5 1.5-7 0Z"/><path d="M13 12c2.5-1.5 5-1.5 7 0-2 1.5-4.5 1.5-7 0Z"/>',
+    'drop' => '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/>',
 ];
 @endphp
 <svg {{ $attributes->merge(['class' => 'h-5 w-5']) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $paths[$name] ?? '' !!}</svg>

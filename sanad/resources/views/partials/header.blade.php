@@ -38,7 +38,7 @@
                 <x-icon name="cart"/>
                 <span x-cloak x-show="$store.cart.count" x-text="$store.cart.count" class="absolute -left-1 -top-1 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-gold px-1 text-[11px] font-extrabold leading-none text-night"></span>
             </a>
-            <a href="{{ route('offers') }}" class="btn-gold hidden h-11 shrink-0 whitespace-nowrap px-5 text-sm md:inline-flex">اطلب دلوقتي</a>
+            <a x-data :href="$store.cart.count ? '{{ route('cart') }}' : '{{ route('shop') }}'" class="btn-gold hidden h-11 shrink-0 whitespace-nowrap px-5 text-sm md:inline-flex">اطلب دلوقتي</a>
         </div>
     </div>
 </header>

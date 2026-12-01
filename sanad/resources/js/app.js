@@ -9,7 +9,7 @@ axios.defaults.headers.common['X-CSRF-TOKEN'] = document.querySelector('meta[nam
 const fbq = (...args) => window.fbq && window.fbq(...args);
 
 // Must be defined before Alpine.start(): x-text expressions call it during init.
-window.egp = (n) => (n == null ? 'اسأل عن السعر' : Number(n).toLocaleString('en-US') + ' ج');
+window.money = window.egp = (n) => (n == null || Number.isNaN(n) ? 'اسأل عن السعر' : Number(n).toLocaleString('en-US') + ' ج');
 
 document.addEventListener('alpine:init', () => {
     // ------------------------------------------------------------ cart + toast (global)

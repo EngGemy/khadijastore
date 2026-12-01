@@ -6,7 +6,7 @@
         <form action="{{ route('shop') }}" role="search" class="flex items-center gap-2">
             <label for="q-mobile" class="sr-only">دوّر على منتج</label>
             <div class="relative flex-1">
-                <input id="q-mobile" name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="دوّر على منتج: جينسنج، بروبوليس، ماتشا…"
+                <input id="q-mobile" name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="دوّر على منتج: جينسنج، ماتشا، ماكا…"
                        class="h-13 w-full rounded-2xl border-cream/20 bg-cream/5 pe-12 text-cream placeholder:text-cream/40 focus:border-gold focus:ring-gold">
                 <button type="submit" aria-label="ابحث" class="absolute left-1.5 top-1.5 grid h-10 w-10 place-items-center rounded-xl bg-gold text-night"><x-icon name="search"/></button>
             </div>

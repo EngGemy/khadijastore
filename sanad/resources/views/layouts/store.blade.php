@@ -1,12 +1,13 @@
 @use('App\Support\Seo')
 @use('App\Support\Splash')
 @php
-    $pageTitle = trim($__env->yieldContent('title')) ?: setting('store_name').' | '.setting('tagline');
-    $pageDesc = trim($__env->yieldContent('description')) ?: seo_text('seo_description');
+    $pageTitle = title_limit(trim($__env->yieldContent('title')) ?: setting('store_name').' | '.setting('tagline'), 60);
+    $pageDesc = title_limit(trim($__env->yieldContent('description')) ?: seo_text('seo_description'), 160);
     $pageImage = abs_url(trim($__env->yieldContent('og_image')) ?: asset('seed/products/hero.jpg'));
     $canonical = trim($__env->yieldContent('canonical')) ?: url()->current();
     $robots = trim($__env->yieldContent('robots')) ?: 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
     $ogType = trim($__env->yieldContent('og_type')) ?: 'website';
+    $ogAlt = title_limit(trim($__env->yieldContent('og_image_alt')) ?: $pageTitle, 90);
     $fonts = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
 @endphp
 <!doctype html>
@@ -43,7 +44,7 @@
     <meta property="og:description" content="{{ $pageDesc }}">
     <meta property="og:url" content="{{ $canonical }}">
     <meta property="og:image" content="{{ $pageImage }}">
-    <meta property="og:image:alt" content="{{ $pageTitle }}">
+    <meta property="og:image:alt" content="{{ $ogAlt }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $pageTitle }}">
     <meta name="twitter:description" content="{{ $pageDesc }}">
