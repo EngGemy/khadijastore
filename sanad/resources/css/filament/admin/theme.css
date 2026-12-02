@@ -6,7 +6,7 @@
 
 .fi-sanad-price input,
 .fi-sanad-price .fi-input {
-    min-width: 8.5rem !important;
+    min-width: 0 !important;
     width: 100%;
     font-size: 1rem !important;
     font-variant-numeric: tabular-nums;
@@ -15,11 +15,81 @@
 
 .fi-sanad-qty input,
 .fi-sanad-qty .fi-input {
-    min-width: 6.5rem !important;
+    min-width: 0 !important;
     width: 100%;
     text-align: center;
     font-size: 1rem !important;
     font-variant-numeric: tabular-nums;
+}
+
+/* Order create/edit: clearer item cards + mobile stack */
+.fi-sanad-order-items .fi-fo-repeater-item {
+    border-radius: 1rem;
+    border: 1px solid rgba(47, 74, 16, 0.14);
+    background: rgba(251, 244, 230, 0.35);
+    padding: 0.85rem 1rem 1rem;
+    margin-block: 0.65rem;
+}
+
+.dark .fi-sanad-order-items .fi-fo-repeater-item {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.fi-sanad-order-items .fi-fo-repeater-item-header {
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed rgba(47, 74, 16, 0.15);
+}
+
+.fi-sanad-kind-toggle .fi-bt-group,
+.fi-sanad-kind-toggle .fi-btn-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+}
+
+.fi-sanad-kind-toggle button {
+    justify-content: center;
+    min-height: 2.75rem;
+}
+
+.fi-sanad-gram-hint .fi-fo-field-wrp-helper-text,
+.fi-sanad-gram-hint .fi-fo-helper-text {
+    margin-top: 0.4rem;
+    font-size: 0.875rem !important;
+    font-weight: 700;
+    color: #2F4A10 !important;
+}
+
+.dark .fi-sanad-gram-hint .fi-fo-field-wrp-helper-text,
+.dark .fi-sanad-gram-hint .fi-fo-helper-text {
+    color: #E8A33D !important;
+}
+
+.fi-sanad-line-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    border-radius: 0.85rem;
+    background: #2F4A10;
+    color: #FBF4E6;
+    padding: 0.65rem 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-sanad-line-total span {
+    color: rgba(251, 244, 230, 0.85);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.fi-sanad-line-total strong {
+    font-size: 1.25rem;
+    font-weight: 800;
 }
 
 .fi-sanad-totals {
@@ -123,6 +193,32 @@ button.fi-sanad-step:disabled {
 
     .fi-sanad-totals-grand {
         font-size: 1.4rem;
+    }
+
+    .fi-sanad-order-items .fi-fo-repeater-item {
+        padding: 0.75rem;
+    }
+
+    .fi-sanad-order-items .fi-input,
+    .fi-sanad-order-items .fi-select-input,
+    .fi-sanad-order-items select,
+    .fi-sanad-order-items input {
+        min-height: 2.75rem;
+        font-size: 16px !important; /* no iOS zoom */
+    }
+
+    .fi-sanad-line-total {
+        font-size: 1.15rem;
+        min-height: 3rem;
+    }
+
+    /* Status chips: wrap cleanly on phone */
+    .fi-resource-orders .fi-fo-toggle-buttons .fi-bt-group,
+    .fi-resource-orders .fi-fo-toggle-buttons .fi-btn-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+        width: 100%;
     }
 
     /* Orders list: stack rows into readable cards on phone width */
