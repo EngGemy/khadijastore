@@ -53,8 +53,8 @@ class NextCatalogSeeder extends Seeder
                 ['tongkat',   'تونكات',        'tongkat-pebbles.jpg'],
                 ['herbs',     'أعشاب',         'goat-weed-leaf.jpg'],
                 ['tea',       'شاي ومشروبات',  'blue-tea.jpg'],
-                ['superfood', 'سوبر فود',      'maca.jpg'],
-                ['stones',    'أحجار',         'hell-stone-red.jpg'],
+                ['superfood', 'ماكا',          'maca.jpg'],
+                ['stones',    'حجر جهنم',      'hell-stone-red.jpg'],
             ];
             $cats = [];
             foreach ($categories as $i => [$slug, $name, $img]) {
