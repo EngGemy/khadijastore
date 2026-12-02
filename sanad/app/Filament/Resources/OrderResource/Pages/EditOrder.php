@@ -26,34 +26,43 @@ class EditOrder extends EditRecord
 
     protected function getHeaderActions(): array
     {
+        $this->record->loadMissing(['items', 'usagePlans']);
+
         return [
             Actions\Action::make('invoice')
                 ->label('الفاتورة')
                 ->icon('heroicon-o-printer')
                 ->color('gray')
                 ->url(fn () => route('filament.admin.orders.invoice', $this->record), shouldOpenInNewTab: true),
+
             Actions\Action::make('usage_schedule')
-                ->label('خطة الأعشاب')
+                ->label('خطة الاعشاب')
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
-                ->modalHeading('استبيان سريع → جرعات وخلطات')
-                ->modalDescription('اسأل العميل الأسئلة دي، والـ AI هيحلّل ويطلع جرعات وخلطات من أصناف الطلب + جدول للطباعة/PDF.')
-                ->modalSubmitActionLabel('حلّل وطلع الخطة')
-                ->fillForm(fn (): array => [
-                    'start' => now()->toDateString(),
-                    'use_ai' => true,
-                    'goals' => ['sexual_power'],
-                    'erection' => 'prefer_not',
-                    'activity' => 'weekly',
-                    'medications' => ['none'],
-                    'competitor' => 'none',
-                    'taste' => 'honey',
-                    'focus_item_id' => $this->record->items->first()?->id,
-                ])
+                ->modalHeading('استبيان سريع - جرعات وخلطات')
+                ->modalDescription('اسال العميل الاسئلة، والـ AI يطلع جرعات وخلطات ويحفظ الخطة على الطلب.')
+                ->modalSubmitActionLabel('حلل واحفظ الخطة')
+                ->fillForm(function (): array {
+                    $this->record->loadMissing('items');
+
+                    return [
+                        'start' => now()->toDateString(),
+                        'use_ai' => true,
+                        'goals' => ['sexual_power'],
+                        'erection' => 'prefer_not',
+                        'activity' => 'weekly',
+                        'medications' => ['none'],
+                        'competitor' => 'none',
+                        'taste' => 'honey',
+                        'focus_item_id' => $this->record->items->first()?->id
+                            ? (string) $this->record->items->first()->id
+                            : null,
+                    ];
+                })
                 ->form([
-                    Forms\Components\Section::make('١) الهدف')->compact()->schema([
+                    Forms\Components\Section::make('1) الهدف')->compact()->schema([
                         Forms\Components\CheckboxList::make('goals')
-                            ->label('عاوز إيه من الأعشاب؟ (ممكن أكتر من اختيار)')
+                            ->label('عاوز ايه من الاعشاب؟ (ممكن اكتر من اختيار)')
                             ->options(CustomerIntakeQuestions::goals())
                             ->columns(2)
                             ->required(),
@@ -61,73 +70,81 @@ class EditOrder extends EditRecord
                             Forms\Components\Select::make('erection')
                                 ->label('الانتصاب')
                                 ->options(CustomerIntakeQuestions::erectionLevels())
-                                ->native(false),
+                                ->native(),
                             Forms\Components\Select::make('activity')
                                 ->label('النشاط الجنسي')
                                 ->options(CustomerIntakeQuestions::activityLevels())
-                                ->native(false),
+                                ->native(),
                             Forms\Components\Select::make('age_range')
                                 ->label('العمر')
                                 ->options(CustomerIntakeQuestions::ageRanges())
-                                ->native(false),
+                                ->native(),
                         ]),
                     ]),
 
-                    Forms\Components\Section::make('٢) أمان · أدوية')->compact()->schema([
+                    Forms\Components\Section::make('2) امان - ادوية')->compact()->schema([
                         Forms\Components\CheckboxList::make('medications')
-                            ->label('بياخد أدوية أو عنده إيه؟')
+                            ->label('بياخد ادوية او عنده ايه؟')
                             ->options(CustomerIntakeQuestions::medications())
                             ->columns(3)
                             ->required(),
                         Forms\Components\TextInput::make('medication_notes')
-                            ->label('تفاصيل الأدوية (لو قال)')
-                            ->placeholder('مثال: سياليس حسب الحاجة · دواء ضغط صباحي'),
+                            ->label('تفاصيل الادوية (لو قال)')
+                            ->placeholder('مثال: سياليس حسب الحاجة - دواء ضغط صباحي'),
                     ]),
 
-                    Forms\Components\Section::make('٣) أسلوب حياة + منافسين')->compact()->schema([
+                    Forms\Components\Section::make('3) اسلوب حياة + منافسين')->compact()->schema([
                         Forms\Components\Grid::make(3)->schema([
                             Forms\Components\Select::make('sleep')
                                 ->label('النوم')
                                 ->options(CustomerIntakeQuestions::sleepQuality())
-                                ->native(false),
+                                ->native(),
                             Forms\Components\Select::make('smoking')
                                 ->label('التدخين')
                                 ->options(CustomerIntakeQuestions::smoking())
-                                ->native(false),
+                                ->native(),
                             Forms\Components\Select::make('taste')
                                 ->label('تفضيل التحضير')
                                 ->options(CustomerIntakeQuestions::tastePreference())
-                                ->native(false),
+                                ->native(),
                         ]),
                         Forms\Components\Select::make('competitor')
-                            ->label('جرّب عند محل تاني؟')
+                            ->label('جرب عند محل تاني؟')
                             ->options(CustomerIntakeQuestions::competitorExperience())
-                            ->native(false),
+                            ->native(),
                         Forms\Components\TextInput::make('competitor_notes')
-                            ->label('إيه اللي جرّبه؟ والنتيجة؟')
-                            ->placeholder('مثال: جينسنج من عطارة تانية أسبوعين ومفيش فرق'),
+                            ->label('ايه اللي جربه؟ والنتيجة؟')
+                            ->placeholder('مثال: جينسنج من عطارة تانية اسبوعين ومفيش فرق'),
                         Forms\Components\Textarea::make('notes')
                             ->label('ملاحظات داخلية من المكالمة')
                             ->rows(2),
                         Forms\Components\Textarea::make('customer_notes')
                             ->label('ملاحظات تظهر للعميل على الخطة / PDF')
                             ->rows(3)
-                            ->placeholder('مثال: ابدأ من أول مساء بعد الاستلام · لو حسيت بثقل قلّل الجرعة وكلمنا'),
+                            ->placeholder('مثال: ابدا من اول مساء بعد الاستلام - لو حسيت بثقل قلل الجرعة وكلمنا'),
                     ]),
 
-                    Forms\Components\Section::make('٤) الطلب والجدول')->compact()->schema([
+                    Forms\Components\Section::make('4) الطلب والجدول')->compact()->schema([
                         Forms\Components\Placeholder::make('items_preview')
-                            ->label('أصناف الطلب (الـ AI هيشتغل عليها كلها)')
-                            ->content(fn () => $this->record->items->map(
-                                fn (OrderItem $i) => '• '.$i->product_name.' — '.$i->variant_name
-                            )->implode("\n") ?: 'مفيش أصناف'),
+                            ->label('اصناف الطلب')
+                            ->content(function (): string {
+                                $lines = $this->record->items->map(
+                                    fn (OrderItem $i) => '- '.$i->product_name.' / '.$i->variant_name
+                                )->all();
+
+                                return $lines === [] ? 'مفيش اصناف' : implode(' | ', $lines);
+                            }),
                         Forms\Components\Select::make('focus_item_id')
-                            ->label('المنتج الأساسي لجدول الأيام')
-                            ->options(fn () => $this->record->items->mapWithKeys(
-                                fn (OrderItem $i) => [$i->id => $i->product_name.' — '.$i->variant_name]
-                            )->all())
-                            ->native(false)
-                            ->helperText('الباقي يظهر في الجرعات والخلطات. ده بس لإيقاع التقويم.'),
+                            ->label('المنتج الاساسي لجدول الايام')
+                            ->options(function (): array {
+                                return $this->record->items
+                                    ->mapWithKeys(fn (OrderItem $i) => [
+                                        (string) $i->id => $i->product_name.' / '.$i->variant_name,
+                                    ])
+                                    ->all();
+                            })
+                            ->native()
+                            ->helperText('الباقي يظهر في الجرعات والخلطات. ده بس لايقاع التقويم.'),
                         Forms\Components\Grid::make(2)->schema([
                             Forms\Components\DatePicker::make('start')
                                 ->label('تاريخ البداية')
@@ -138,7 +155,7 @@ class EditOrder extends EditRecord
                                 ->label('تحليل Gemini (جرعات + خلطات)')
                                 ->helperText(fn () => app(GeminiUsageCoach::class)->enabled()
                                     ? 'المفتاح شغال.'
-                                    : 'مفيش مفتاح — هنستخدم قواعد سند الجاهزة.')
+                                    : 'مفيش مفتاح - هنستخدم قواعد سند الجاهزة.')
                                 ->default(true)
                                 ->inline(false),
                         ]),
@@ -146,7 +163,7 @@ class EditOrder extends EditRecord
                 ])
                 ->action(function (array $data) {
                     if ($this->record->items->isEmpty()) {
-                        Notification::make()->title('مفيش أصناف في الطلب')->warning()->send();
+                        Notification::make()->title('مفيش اصناف في الطلب')->warning()->send();
 
                         return;
                     }
@@ -156,7 +173,7 @@ class EditOrder extends EditRecord
                     } catch (Throwable $e) {
                         report($e);
                         Notification::make()
-                            ->title('مقدرناش نولّد الخطة')
+                            ->title('مقدرناش نولد الخطة')
                             ->body($e->getMessage() ?: 'حاول تاني.')
                             ->danger()
                             ->send();
@@ -164,13 +181,15 @@ class EditOrder extends EditRecord
                         return;
                     }
 
+                    $this->record->unsetRelation('usagePlans');
+
                     $source = $result['plan']['coach']['source'] ?? 'fallback';
                     Notification::make()
-                        ->title('الخطة جاهزة للطباعة / PDF')
+                        ->title('تم حفظ الخطة')
                         ->body(match ($source) {
-                            'gemini' => 'Gemini حلّل الإجابات وطلع جرعات وخلطات.',
-                            'manual' => 'اتبنيت بالقيم اليدوية.',
-                            default => 'اتبنيت بقواعد سند (fallback).',
+                            'gemini' => 'Gemini حلل الإجابات والخطة محفوظة على الطلب.',
+                            'manual' => 'اتبنيت بالقيم اليدوية واتحفظت.',
+                            default => 'اتبنيت بقواعد سند واتحفظت على الطلب.',
                         })
                         ->success()
                         ->send();
@@ -178,12 +197,25 @@ class EditOrder extends EditRecord
                     $url = route('filament.admin.orders.usage-schedule', $this->record).'?token='.urlencode($result['token']);
                     $this->js('window.open('.json_encode($url).', "_blank")');
                 }),
+
+            Actions\Action::make('saved_usage_plans')
+                ->label('الخطط المحفوظة')
+                ->icon('heroicon-o-archive-box')
+                ->color('gray')
+                ->badge(fn () => $this->record->usagePlans()->count() ?: null)
+                ->modalHeading('خطط الاعشاب المحفوظة')
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel('اغلاق')
+                ->modalContent(fn () => view('filament.orders.saved-usage-plans', [
+                    'order' => $this->record->load('usagePlans'),
+                ])),
+
             Actions\Action::make('wa_card')->label('واتساب + صورة')->icon('heroicon-o-photo')->color('success')
                 ->modalHeading('رسالة واتساب للعميل')
-                ->modalDescription('الرسالة بتتغيّر حسب حالة الطلب الحالية')
+                ->modalDescription('الرسالة بتتغير حسب حالة الطلب الحالية')
                 ->modalContent(fn () => view('filament.orders.wa-card', ['order' => $this->record]))
                 ->modalSubmitAction(false)
-                ->modalCancelActionLabel('إغلاق'),
+                ->modalCancelActionLabel('اغلاق'),
             Actions\Action::make('wa')->label('واتساب نص')->icon('heroicon-o-chat-bubble-left-right')->color('gray')
                 ->url(fn () => $this->record->whatsapp_url, shouldOpenInNewTab: true),
             Actions\Action::make('call')->label('اتصال')->icon('heroicon-o-phone')->color('gray')->url(fn () => 'tel:'.$this->record->phone),
