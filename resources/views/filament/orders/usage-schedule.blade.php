@@ -337,6 +337,14 @@
                                     @if (!empty($dose['note']))
                                         <div class="meta">{{ $dose['note'] }}</div>
                                     @endif
+                                    @php
+                                        $fromOffer = collect($plan['items'] ?? [])->first(
+                                            fn ($item) => ($item['name'] ?? null) === ($dose['name'] ?? null) && ! empty($item['from_offer'])
+                                        );
+                                    @endphp
+                                    @if (! empty($fromOffer['from_offer']))
+                                        <div class="meta">من العرض: {{ $fromOffer['from_offer'] }}</div>
+                                    @endif
                                 </td>
                                 <td>{{ $fmt($dose['grams_total']) }} ج</td>
                                 <td>{{ $fmt($dose['dose_grams']) }} ج</td>
