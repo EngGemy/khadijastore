@@ -66,7 +66,15 @@ document.addEventListener('alpine:init', () => {
         },
         pickWeight(w) {
             if (!this.item || !w) return;
-            this.item = { ...this.item, id: w.id, price: w.price, variant: w.variant, wa: w.wa };
+            this.item = {
+                ...this.item,
+                id: w.id,
+                price: w.price,
+                variant: w.variant,
+                wa: w.wa,
+                image: w.image || this.item.image,
+                is_offer: !!w.is_offer,
+            };
             this.requote();
         },
         close() {

@@ -310,10 +310,35 @@ if (! function_exists('product_sizes_line')) {
     }
 }
 
+if (! function_exists('variant_chip_label')) {
+    /** Short label for a weight/offer chip (strips «(جملة)»). */
+    function variant_chip_label(\App\Models\Variant $v): string
+    {
+        return preg_replace('/\s*\(جملة\)\s*/u', '', $v->name) ?: $v->name;
+    }
+}
+
+if (! function_exists('product_buy_options')) {
+    /**
+     * All buyable sizes for a product: weight packs first, then live offers.
+     * Used on deal/product cards and in the quick-order sheet.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Models\Variant>
+     */
+    function product_buy_options(\App\Models\Product $p): \Illuminate\Support\Collection
+    {
+        return product_weight_variants($p)
+            ->filter(fn ($w) => $w->buyable)
+            ->concat(product_live_offers($p)->filter(fn ($w) => $w->buyable))
+            ->values();
+    }
+}
+
 if (! function_exists('quick_item')) {
     /**
      * Payload for the «اطلب سريع» sheet.
-     * Weight variants get a `weights` list so the customer can switch size in the sheet.
+     * Includes every buyable weight/offer so the customer can switch size in the sheet
+     * (from a deal card or from the product).
      */
     function quick_item(\App\Models\Product $p, ?\App\Models\Variant $v = null): ?array
     {
@@ -329,20 +354,21 @@ if (! function_exists('quick_item')) {
             'price' => $v->price,
             'image' => $v->is_offer ? ($v->image_url ?: $p->cover) : $p->cover,
             'wa' => wa_link('عايز أطلب '.$p->name.' - '.$v->name),
+            'is_offer' => (bool) $v->is_offer,
         ];
 
-        if (! $v->is_offer) {
-            $weights = product_weight_variants($p)->filter(fn ($w) => $w->buyable)->values();
-            if ($weights->count() > 1) {
-                $item['weights'] = $weights->map(fn ($w) => [
-                    'id' => $w->id,
-                    'name' => preg_replace('/\s*\(جملة\)\s*/u', '', $w->name) ?: $w->name,
-                    'price' => $w->price,
-                    'variant' => $w->name.($w->note ? ' · '.$w->note : ''),
-                    'wa' => wa_link('عايز أطلب '.$p->name.' - '.$w->name),
-                    'wholesale' => variant_is_wholesale($w),
-                ])->all();
-            }
+        $options = product_buy_options($p);
+        if ($options->count() > 1) {
+            $item['weights'] = $options->map(fn ($w) => [
+                'id' => $w->id,
+                'name' => variant_chip_label($w),
+                'price' => $w->price,
+                'variant' => $w->name.($w->note ? ' · '.$w->note : ''),
+                'wa' => wa_link('عايز أطلب '.$p->name.' - '.$w->name),
+                'wholesale' => variant_is_wholesale($w),
+                'is_offer' => (bool) $w->is_offer,
+                'image' => $w->is_offer ? ($w->image_url ?: $p->cover) : $p->cover,
+            ])->all();
         }
 
         return $item;

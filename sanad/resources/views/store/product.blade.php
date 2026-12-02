@@ -44,12 +44,15 @@
 @php
     $weights = product_weight_variants($product);
     $liveOffers = product_live_offers($product);
-    $variants = $weights->map(fn ($v) => [
+    $buyOptions = product_buy_options($product);
+    $variants = $buyOptions->map(fn ($v) => [
         'id' => $v->id,
-        'name' => preg_replace('/\s*\(جملة\)\s*/u', '', $v->name) ?: $v->name,
+        'name' => variant_chip_label($v),
         'note' => $v->note, 'price' => $v->price, 'old' => $v->old_price,
         'saving' => $v->saving, 'buyable' => $v->buyable, 'free' => $v->free_shipping,
         'wholesale' => variant_is_wholesale($v),
+        'is_offer' => (bool) $v->is_offer,
+        'items' => offer_note_items($v->note),
         'quick' => quick_item($product, $v),
         'wa' => wa_link('عايز أطلب '.$product->name.' - '.$v->name),
     ])->values();
@@ -111,18 +114,20 @@
                 <a href="#reviews" class="mt-3 inline-flex items-center gap-2 text-sm"><span class="flex text-gold">@for ($i = 0; $i < 5; $i++)<x-icon name="star" class="h-4 w-4 {{ $i < round($rating) ? '' : 'opacity-25' }}"/>@endfor</span><span class="text-cream/80">{{ number_format($rating, 1) }} · {{ $reviews->count() }} تقييم</span></a>
             @endif
 
-            @if ($weights->isNotEmpty())
+            @if ($buyOptions->isNotEmpty())
             <fieldset class="mt-6">
-                <legend class="mb-2.5 text-[15px] font-bold">اختار الوزن</legend>
+                <legend class="mb-2.5 text-[15px] font-bold">اختار الوزن أو العرض</legend>
                 <div class="no-scrollbar flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
-                    @foreach ($weights as $i => $w)
+                    @foreach ($buyOptions as $i => $w)
                         @php
-                            $label = preg_replace('/\s*\(جملة\)\s*/u', '', $w->name) ?: $w->name;
+                            $label = variant_chip_label($w);
                             $ws = variant_is_wholesale($w);
                         @endphp
                         <button type="button" @click="vi = {{ $i }}"
                                 class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2.5 text-[14px] font-semibold transition"
-                                :class="vi === {{ $i }} ? 'bg-leaf text-cream ring-2 ring-leaf' : 'bg-cream/5 text-cream/90 ring-1 ring-cream/15 hover:bg-cream/[.08]'"
+                                :class="vi === {{ $i }}
+                                    ? 'bg-leaf text-cream ring-2 ring-leaf'
+                                    : ({{ $w->is_offer ? 'true' : 'false' }} ? 'bg-gold/15 text-cream ring-1 ring-gold/40 hover:bg-gold/25' : 'bg-cream/5 text-cream/90 ring-1 ring-cream/15 hover:bg-cream/[.08]')"
                                 :aria-pressed="vi === {{ $i }}">
                             <span>{{ $label }}</span>
                             @if ($ws)<span class="rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-bold text-night">جملة</span>@endif
@@ -136,6 +141,14 @@
                 <b class="font-display text-3xl text-gold-light" x-text="egp(v?.price)"></b>
                 <s class="text-sm text-cream/50" x-show="v?.old" x-text="egp(v?.old)"></s>
             </div>
+            <ul class="mt-3 flex flex-wrap gap-2" x-show="v?.items?.length" x-cloak aria-label="محتويات العرض">
+                <template x-for="(it, i) in (v?.items || [])" :key="i">
+                    <li class="rounded-full px-3 py-1 text-[13px] font-medium leading-snug"
+                        :class="it.gift ? 'border border-gold/40 bg-gold/15 text-cream' : 'border border-cream/20 bg-cream/5 text-cream/90'">
+                        <span x-text="it.text"></span><span x-show="it.gift" aria-hidden="true"> 🎁</span>
+                    </li>
+                </template>
+            </ul>
             @endif
 
             <template x-if="v && v.buyable">
@@ -151,7 +164,7 @@
                         </button>
                     </div>
                     <div class="mt-3 hidden gap-2.5 md:flex">
-                        <button type="button" @click="$store.quick.show(v.quick); $store.quick.qty = qty" class="btn-gold shine h-12 flex-1 font-display text-lg">اطلب سريع · الدفع عند الاستلام</button>
+                        <button type="button" @click="$store.quick.show(v.quick); $store.quick.qty = qty" class="btn-gold shine h-12 flex-1 font-display text-lg" x-text="v?.is_offer ? 'اطلب العرض · الدفع عند الاستلام' : 'اطلب سريع · الدفع عند الاستلام'"></button>
                         <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa btn-icon" aria-label="اطلب واتساب"><x-icon name="wa" class="h-6 w-6"/></a>
                     </div>
                 </div>
@@ -295,7 +308,7 @@
                 <button type="button" @click="$store.cart.add(v.id, qty)" class="btn-ghost h-12 flex-1 text-[14px]"><x-icon name="cart"/>أضف للسلة</button>
             </template>
             <template x-if="v && v.buyable">
-                <button type="button" @click="$store.quick.show(v.quick); $store.quick.qty = qty" class="btn-gold shine h-12 flex-1 font-display text-[14px]">اطلب سريع</button>
+                <button type="button" @click="$store.quick.show(v.quick); $store.quick.qty = qty" class="btn-gold shine h-12 flex-1 font-display text-[14px]" x-text="v?.is_offer ? 'اطلب العرض' : 'اطلب سريع'"></button>
             </template>
             <template x-if="v && !v.buyable">
                 <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa h-12 flex-1">اسأل عن السعر</a>

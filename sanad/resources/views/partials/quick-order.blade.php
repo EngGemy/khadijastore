@@ -20,12 +20,14 @@
         </template>
 
         <div class="mt-4" x-show="$store.quick.item?.weights?.length > 1">
-            <p class="mb-2 text-sm font-semibold">اختار الوزن</p>
+            <p class="mb-2 text-sm font-semibold">اختار الوزن أو العرض</p>
             <div class="flex flex-wrap gap-2">
                 <template x-for="w in ($store.quick.item?.weights || [])" :key="w.id">
                     <button type="button" @click="$store.quick.pickWeight(w)"
                             class="inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-[13px] font-semibold transition"
-                            :class="$store.quick.item?.id === w.id ? 'bg-leaf text-cream ring-2 ring-leaf' : 'bg-white text-ink ring-1 ring-cream-400 hover:bg-cream-200'">
+                            :class="$store.quick.item?.id === w.id
+                                ? 'bg-leaf text-cream ring-2 ring-leaf'
+                                : (w.is_offer ? 'bg-gold/15 text-ink ring-1 ring-gold/40 hover:bg-gold/25' : 'bg-white text-ink ring-1 ring-cream-400 hover:bg-cream-200')">
                         <span x-text="w.name"></span>
                         <span x-show="w.wholesale" class="rounded-md bg-gold/90 px-1.5 py-0.5 text-[10px] font-bold text-night" :class="$store.quick.item?.id === w.id && 'bg-gold'">جملة</span>
                         <span class="font-display opacity-80" x-text="'— ' + egp(w.price)"></span>
