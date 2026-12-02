@@ -66,13 +66,13 @@ class OrderResource extends Resource
 
     public static function form(Form $form): Form
     {
-        return $form->columns(3)->schema([
+        return $form->columns(['default' => 1, 'lg' => 3])->schema([
             Forms\Components\View::make('filament.orders.header')
                 ->viewData(fn (?Order $record): array => ['order' => $record])
                 ->columnSpanFull()
                 ->visible(fn (?Order $record) => filled($record)),
 
-            Forms\Components\Group::make()->columnSpan(2)->schema([
+            Forms\Components\Group::make()->columnSpan(['default' => 1, 'lg' => 2])->schema([
                 Forms\Components\Section::make('أصناف الطلب')
                     ->description('منتج أو عرض → اختَر الوزن أو اكتب بالجرام/الكيلو → السعر يتملّا لوحده.')
                     ->schema([
@@ -83,12 +83,13 @@ class OrderResource extends Resource
                             ->defaultItems(1)
                             ->collapsible(false)
                             ->cloneable()
+                            ->extraAttributes(['class' => 'fi-sanad-order-items'])
                             ->itemLabel(fn (array $state): ?string => trim(($state['product_name'] ?? '').' — '.($state['variant_name'] ?? '')) ?: 'صنف جديد')
                             ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): array => static::sanitizeItemData($data))
                             ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => static::sanitizeItemData($data))
                             ->schema([
                                 Forms\Components\ToggleButtons::make('kind')
-                                    ->label('')
+                                    ->label('نوع الصنف')
                                     ->options([
                                         'product' => 'منتج',
                                         'offer' => 'عرض',
@@ -100,6 +101,7 @@ class OrderResource extends Resource
                                     ->default('product')
                                     ->inline()
                                     ->live()
+                                    ->extraAttributes(['class' => 'fi-sanad-kind-toggle'])
                                     ->afterStateHydrated(fn (Set $set, Get $get) => static::hydrateItemUiState($set, $get))
                                     ->afterStateUpdated(function (Set $set) {
                                         $set('product_id', null);
@@ -115,177 +117,178 @@ class OrderResource extends Resource
                                         $set('line_total', 0);
                                     }),
 
-                                Forms\Components\Grid::make(12)->schema([
-                                    Forms\Components\Select::make('product_id')
-                                        ->label('المنتج')
-                                        ->placeholder('دور باسم المنتج…')
-                                        ->searchable()
-                                        ->preload()
-                                        ->options(fn () => Product::query()
-                                            ->where('is_active', true)
-                                            ->orderBy('name')
-                                            ->pluck('name', 'id')
-                                            ->all())
-                                        ->required(fn (Get $get) => ($get('kind') ?? 'product') === 'product')
-                                        ->visible(fn (Get $get) => ($get('kind') ?? 'product') === 'product')
-                                        ->live()
-                                        ->columnSpan(7)
-                                        ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
-                                            $set('weight_pick', null);
-                                            $set('custom_qty', null);
-                                            $set('grams', null);
-                                            $set('variant_id', null);
-                                            $set('variant_name', null);
-                                            $set('price', null);
-                                            $set('line_total', 0);
-                                            if ($p = Product::with('activeVariants')->find($state)) {
-                                                $set('product_name', $p->name);
-                                                $default = $p->default_variant;
-                                                if ($default?->buyable) {
-                                                    $set('weight_pick', (string) $default->id);
-                                                    static::applyPackVariant($set, $default, max(1, (int) $get('qty')));
-                                                }
+                                Forms\Components\Select::make('product_id')
+                                    ->label('المنتج')
+                                    ->placeholder('دور باسم المنتج…')
+                                    ->searchable()
+                                    ->preload()
+                                    ->options(fn () => Product::query()
+                                        ->where('is_active', true)
+                                        ->orderBy('name')
+                                        ->pluck('name', 'id')
+                                        ->all())
+                                    ->required(fn (Get $get) => ($get('kind') ?? 'product') === 'product')
+                                    ->visible(fn (Get $get) => ($get('kind') ?? 'product') === 'product')
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
+                                        $set('weight_pick', null);
+                                        $set('custom_qty', null);
+                                        $set('grams', null);
+                                        $set('variant_id', null);
+                                        $set('variant_name', null);
+                                        $set('price', null);
+                                        $set('line_total', 0);
+                                        if ($p = Product::with('activeVariants')->find($state)) {
+                                            $set('product_name', $p->name);
+                                            $default = $p->default_variant;
+                                            if ($default?->buyable) {
+                                                $set('weight_pick', (string) $default->id);
+                                                static::applyPackVariant($set, $default, max(1, (int) $get('qty')));
                                             }
-                                        }),
+                                        }
+                                    }),
 
-                                    Forms\Components\Select::make('weight_pick')
-                                        ->label('الكمية / الوزن')
-                                        ->placeholder('اختَر…')
-                                        ->visible(fn (Get $get) => ($get('kind') ?? 'product') === 'product' && filled($get('product_id')))
-                                        ->required(fn (Get $get) => ($get('kind') ?? 'product') === 'product' && filled($get('product_id')))
-                                        ->options(function (Get $get, Forms\Components\Select $component) {
-                                            $get('product_id');
-                                            $productId = static::itemState($component)['product_id'] ?? null;
+                                Forms\Components\Select::make('weight_pick')
+                                    ->label('الكمية / الوزن')
+                                    ->placeholder('اختَر…')
+                                    ->visible(fn (Get $get) => ($get('kind') ?? 'product') === 'product' && filled($get('product_id')))
+                                    ->required(fn (Get $get) => ($get('kind') ?? 'product') === 'product' && filled($get('product_id')))
+                                    ->options(function (Get $get, Forms\Components\Select $component) {
+                                        $get('product_id');
+                                        $productId = static::itemState($component)['product_id'] ?? null;
 
-                                            return blank($productId) ? [] : static::weightPickOptions((int) $productId);
-                                        })
-                                        ->selectablePlaceholder(false)
-                                        ->live()
-                                        ->columnSpan(5)
-                                        ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
-                                            if (! $state) {
-                                                return;
-                                            }
-                                            if (in_array($state, ['g', 'kg', 'custom'], true)) {
-                                                $mode = $state === 'kg' ? 'kg' : 'g';
-                                                $set('weight_pick', $mode);
-                                                $set('custom_qty', $mode === 'kg'
-                                                    ? (float) ($get('custom_qty') ?: 1)
-                                                    : (float) ($get('custom_qty') ?: 100));
-                                                static::applyCustomAmount($set, $get);
+                                        return blank($productId) ? [] : static::weightPickOptions((int) $productId);
+                                    })
+                                    ->selectablePlaceholder(false)
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
+                                        if (! $state) {
+                                            return;
+                                        }
+                                        if (in_array($state, ['g', 'kg', 'custom'], true)) {
+                                            $mode = $state === 'kg' ? 'kg' : 'g';
+                                            $set('weight_pick', $mode);
+                                            $set('custom_qty', $mode === 'kg'
+                                                ? (float) ($get('custom_qty') ?: 1)
+                                                : (float) ($get('custom_qty') ?: 100));
+                                            static::applyCustomAmount($set, $get);
 
-                                                return;
-                                            }
-                                            if ($v = Variant::with('product')->find($state)) {
-                                                static::applyPackVariant($set, $v, max(1, (int) $get('qty')));
-                                            }
-                                        }),
+                                            return;
+                                        }
+                                        if ($v = Variant::with('product')->find($state)) {
+                                            static::applyPackVariant($set, $v, max(1, (int) $get('qty')));
+                                        }
+                                    }),
 
-                                    Forms\Components\Select::make('offer_pick')
-                                        ->label('العرض')
-                                        ->placeholder('دور باسم العرض…')
-                                        ->searchable()
-                                        ->preload()
-                                        ->options(fn () => Variant::query()
-                                            ->offers()
-                                            ->whereNotNull('price')
-                                            ->with('product')
-                                            ->get()
-                                            ->mapWithKeys(fn (Variant $v) => [
-                                                $v->id => $v->label.' — '.money($v->price),
-                                            ])
-                                            ->all())
-                                        ->required(fn (Get $get) => $get('kind') === 'offer')
-                                        ->visible(fn (Get $get) => $get('kind') === 'offer')
-                                        ->live()
-                                        ->columnSpan(12)
-                                        ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
-                                            if ($v = Variant::with('product')->find($state)) {
-                                                static::applyPackVariant($set, $v, max(1, (int) $get('qty')));
-                                            }
-                                        }),
-                                ]),
+                                Forms\Components\Select::make('offer_pick')
+                                    ->label('العرض')
+                                    ->placeholder('دور باسم العرض…')
+                                    ->searchable()
+                                    ->preload()
+                                    ->options(fn () => Variant::query()
+                                        ->offers()
+                                        ->whereNotNull('price')
+                                        ->with('product')
+                                        ->get()
+                                        ->mapWithKeys(fn (Variant $v) => [
+                                            $v->id => $v->label.' — '.money($v->price),
+                                        ])
+                                        ->all())
+                                    ->required(fn (Get $get) => $get('kind') === 'offer')
+                                    ->visible(fn (Get $get) => $get('kind') === 'offer')
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
+                                        if ($v = Variant::with('product')->find($state)) {
+                                            static::applyPackVariant($set, $v, max(1, (int) $get('qty')));
+                                        }
+                                    }),
 
                                 Forms\Components\Hidden::make('variant_id')->required(),
 
-                                Forms\Components\Grid::make(12)->schema([
-                                    Forms\Components\TextInput::make('custom_qty')
-                                        ->label(fn (Get $get) => ($get('weight_pick') === 'kg') ? 'الكمية بالكيلو' : 'الكمية بالجرام')
-                                        ->numeric()
-                                        ->minValue(0.001)
-                                        ->step(0.001)
-                                        ->suffix(fn (Get $get) => ($get('weight_pick') === 'kg') ? 'كيلو' : 'جرام')
-                                        ->visible(fn (Get $get) => ($get('kind') ?? 'product') === 'product' && in_array($get('weight_pick'), ['g', 'kg', 'custom'], true))
-                                        ->live(debounce: 250)
-                                        ->helperText(function (Get $get, Forms\Components\TextInput $component) {
-                                            $get('product_id');
-                                            $get('weight_pick');
-                                            $state = static::itemState($component);
-                                            $ppg = static::gramUnitPrice(Product::find($state['product_id'] ?? null));
-                                            if (! $ppg) {
-                                                return null;
-                                            }
-                                            $line = 'سعر الجرام: '.number_format($ppg, 2).' ج';
-                                            if (($state['weight_pick'] ?? null) === 'kg') {
-                                                $line .= ' · سعر الكيلو: '.money((int) round($ppg * 1000));
-                                            }
+                                Forms\Components\Grid::make(['default' => 1, 'sm' => 2, 'lg' => 12])
+                                    ->schema([
+                                        Forms\Components\TextInput::make('custom_qty')
+                                            ->label(fn (Get $get) => ($get('weight_pick') === 'kg') ? 'الكمية بالكيلو' : 'الكمية بالجرام')
+                                            ->numeric()
+                                            ->minValue(0.001)
+                                            ->step(0.001)
+                                            ->suffix(fn (Get $get) => ($get('weight_pick') === 'kg') ? 'كيلو' : 'جرام')
+                                            ->visible(fn (Get $get) => ($get('kind') ?? 'product') === 'product' && in_array($get('weight_pick'), ['g', 'kg', 'custom'], true))
+                                            ->live(debounce: 250)
+                                            ->helperText(function (Get $get, Forms\Components\TextInput $component) {
+                                                $get('product_id');
+                                                $get('weight_pick');
+                                                $state = static::itemState($component);
+                                                $ppg = static::gramUnitPrice(Product::find($state['product_id'] ?? null));
+                                                if (! $ppg) {
+                                                    return null;
+                                                }
+                                                $line = 'سعر الجرام: '.number_format($ppg, 2).' ج';
+                                                if (($state['weight_pick'] ?? null) === 'kg') {
+                                                    $line .= ' · سعر الكيلو: '.money((int) round($ppg * 1000));
+                                                }
 
-                                            return $line;
-                                        })
-                                        ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
-                                        ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
-                                        ->columnSpan(4)
-                                        ->dehydrated(false)
-                                        ->afterStateUpdated(fn (Set $set, Get $get) => static::applyCustomAmount($set, $get)),
+                                                return $line;
+                                            })
+                                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price fi-sanad-gram-hint'])
+                                            ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
+                                            ->columnSpan(['default' => 1, 'sm' => 2, 'lg' => 4])
+                                            ->dehydrated(false)
+                                            ->afterStateUpdated(fn (Set $set, Get $get) => static::applyCustomAmount($set, $get)),
 
-                                    Forms\Components\TextInput::make('qty')
-                                        ->label('عدد العبوات')
-                                        ->numeric()
-                                        ->default(1)
-                                        ->minValue(1)
-                                        ->required()
-                                        ->live(debounce: 200)
-                                        ->helperText(function (Get $get, Forms\Components\TextInput $component) {
-                                            $get('product_id');
-                                            $state = static::itemState($component);
-                                            $ppg = static::gramUnitPrice(Product::find($state['product_id'] ?? null));
+                                        Forms\Components\TextInput::make('qty')
+                                            ->label('عدد العبوات')
+                                            ->numeric()
+                                            ->default(1)
+                                            ->minValue(1)
+                                            ->required()
+                                            ->live(debounce: 200)
+                                            ->helperText(function (Get $get, Forms\Components\TextInput $component) {
+                                                $get('product_id');
+                                                $state = static::itemState($component);
+                                                $ppg = static::gramUnitPrice(Product::find($state['product_id'] ?? null));
 
-                                            return $ppg ? 'سعر الجرام: '.number_format($ppg, 2).' ج' : null;
-                                        })
-                                        ->extraFieldWrapperAttributes(['class' => 'fi-sanad-qty'])
-                                        ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'numeric'])
-                                        ->columnSpan(3)
-                                        ->visible(fn (Get $get) => ! in_array($get('weight_pick'), ['g', 'kg', 'custom'], true))
-                                        ->dehydratedWhenHidden()
-                                        ->afterStateUpdated(fn (Set $set, Get $get) => static::recalcLine($set, $get)),
+                                                return $ppg ? 'سعر الجرام: '.number_format($ppg, 2).' ج' : null;
+                                            })
+                                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-qty fi-sanad-gram-hint'])
+                                            ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'numeric'])
+                                            ->columnSpan(['default' => 1, 'sm' => 1, 'lg' => 3])
+                                            ->visible(fn (Get $get) => ! in_array($get('weight_pick'), ['g', 'kg', 'custom'], true))
+                                            ->dehydratedWhenHidden()
+                                            ->afterStateUpdated(fn (Set $set, Get $get) => static::recalcLine($set, $get)),
 
-                                    Forms\Components\TextInput::make('price')
-                                        ->label(fn (Get $get) => in_array($get('weight_pick'), ['g', 'kg', 'custom'], true) ? 'إجمالي السطر' : 'سعر الوحدة')
-                                        ->numeric()
-                                        ->required()
-                                        ->suffix('ج')
-                                        ->minValue(0)
-                                        ->live(debounce: 250)
-                                        ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
-                                        ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
-                                        ->columnSpan(3)
-                                        ->afterStateUpdated(fn (Set $set, Get $get) => static::recalcLine($set, $get)),
+                                        Forms\Components\TextInput::make('price')
+                                            ->label(fn (Get $get) => in_array($get('weight_pick'), ['g', 'kg', 'custom'], true) ? 'إجمالي السطر' : 'سعر الوحدة')
+                                            ->numeric()
+                                            ->required()
+                                            ->suffix('ج')
+                                            ->minValue(0)
+                                            ->live(debounce: 250)
+                                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
+                                            ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
+                                            ->columnSpan(fn (Get $get) => in_array($get('weight_pick'), ['g', 'kg', 'custom'], true)
+                                                ? ['default' => 1, 'sm' => 2, 'lg' => 8]
+                                                : ['default' => 1, 'sm' => 1, 'lg' => 5])
+                                            ->afterStateUpdated(fn (Set $set, Get $get) => static::recalcLine($set, $get)),
 
-                                    Forms\Components\Placeholder::make('line_preview')
-                                        ->label('الإجمالي')
-                                        ->content(function (Get $get, Forms\Components\Placeholder $component) {
-                                            $get('price');
-                                            $get('qty');
-                                            $get('weight_pick');
-                                            $state = static::itemState($component);
-                                            $custom = in_array($state['weight_pick'] ?? null, ['g', 'kg', 'custom'], true);
-                                            $qty = $custom ? 1 : max(1, (int) ($state['qty'] ?? 1));
+                                        Forms\Components\Placeholder::make('line_preview')
+                                            ->label('')
+                                            ->content(function (Get $get, Forms\Components\Placeholder $component) {
+                                                $get('price');
+                                                $get('qty');
+                                                $get('weight_pick');
+                                                $state = static::itemState($component);
+                                                $custom = in_array($state['weight_pick'] ?? null, ['g', 'kg', 'custom'], true);
+                                                $qty = $custom ? 1 : max(1, (int) ($state['qty'] ?? 1));
+                                                $total = money((int) ($state['price'] ?? 0) * $qty);
 
-                                            return money((int) ($state['price'] ?? 0) * $qty);
-                                        })
-                                        ->extraAttributes(['class' => 'font-bold text-lg tabular-nums'])
-                                        ->columnSpan(2),
-                                ]),
+                                                return new HtmlString(
+                                                    '<div class="fi-sanad-line-total"><span>إجمالي الصنف</span><strong>'.e($total).'</strong></div>'
+                                                );
+                                            })
+                                            ->visible(fn (Get $get) => ! in_array($get('weight_pick'), ['g', 'kg', 'custom'], true))
+                                            ->columnSpan(['default' => 1, 'sm' => 2, 'lg' => 4]),
+                                    ]),
 
                                 Forms\Components\Hidden::make('grams'),
                                 Forms\Components\Hidden::make('product_name'),
@@ -293,27 +296,29 @@ class OrderResource extends Resource
                                 Forms\Components\Hidden::make('line_total'),
                             ]),
 
-                        Forms\Components\TextInput::make('shipping_fee')
-                            ->label('الشحن')
-                            ->numeric()
-                            ->suffix('ج')
-                            ->default(0)
-                            ->live(debounce: 300)
-                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
-                            ->helperText('بيتملّا من المحافظة، وتقدر تعدّله'),
+                        Forms\Components\Grid::make(['default' => 1, 'md' => 2])->schema([
+                            Forms\Components\TextInput::make('shipping_fee')
+                                ->label('الشحن')
+                                ->numeric()
+                                ->suffix('ج')
+                                ->default(0)
+                                ->live(debounce: 300)
+                                ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
+                                ->helperText('بيتملّا من المحافظة، وتقدر تعدّله'),
 
-                        Forms\Components\ViewField::make('totals_box')
-                            ->label('')
-                            ->view('filament.orders.totals')
-                            ->viewData(fn (Get $get): array => [
-                                'items' => $get('items') ?? [],
-                                'shipping_fee' => (int) ($get('shipping_fee') ?? 0),
-                            ])
-                            ->dehydrated(false),
+                            Forms\Components\ViewField::make('totals_box')
+                                ->label('')
+                                ->view('filament.orders.totals')
+                                ->viewData(fn (Get $get): array => [
+                                    'items' => $get('items') ?? [],
+                                    'shipping_fee' => (int) ($get('shipping_fee') ?? 0),
+                                ])
+                                ->dehydrated(false),
+                        ]),
                     ]),
 
                 Forms\Components\Section::make('بيانات العميل')
-                    ->columns(2)
+                    ->columns(['default' => 1, 'md' => 2])
                     ->schema([
                         Forms\Components\TextInput::make('customer_name')->label('الاسم')->required(),
                         Forms\Components\TextInput::make('phone')
