@@ -36,6 +36,65 @@ if (! function_exists('egp')) {
     }
 }
 
+if (! function_exists('normalize_eg_phone')) {
+    /**
+     * Egyptian mobile → international storage form «00201xxxxxxxxx».
+     * Accepts 01… / 201… / +201… / 00201…
+     */
+    function normalize_eg_phone(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D+/', '', strtr((string) $phone, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        ])) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+
+        if (preg_match('/^01[0125]\d{8}$/', $digits)) {
+            return '0020'.substr($digits, 1); // 010… → 002010…
+        }
+
+        if (preg_match('/^1[0125]\d{8}$/', $digits)) {
+            return '0020'.$digits;
+        }
+
+        if (preg_match('/^201[0125]\d{8}$/', $digits)) {
+            return '00'.$digits;
+        }
+
+        return null;
+    }
+}
+
+if (! function_exists('eg_phone_local')) {
+    /** «00201xxxxxxxxx» or any accepted form → local «01xxxxxxxxx». */
+    function eg_phone_local(?string $phone): ?string
+    {
+        $normalized = normalize_eg_phone($phone);
+        if (! $normalized || ! str_starts_with($normalized, '0020')) {
+            return null;
+        }
+
+        return '0'.substr($normalized, 4); // 002010… → 010…
+    }
+}
+
+if (! function_exists('eg_phone_wa')) {
+    /** Digits for wa.me / E.164 without +: «2010xxxxxxxxx». */
+    function eg_phone_wa(?string $phone): ?string
+    {
+        $normalized = normalize_eg_phone($phone);
+
+        return $normalized ? ltrim($normalized, '0') : null;
+    }
+}
+
 if (! function_exists('title_limit')) {
     /** Truncate on a word boundary (never mid-word) for titles / OG tags. */
     function title_limit(string $text, int $limit = 60): string
