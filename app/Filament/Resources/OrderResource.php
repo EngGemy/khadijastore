@@ -319,33 +319,54 @@ class OrderResource extends Resource
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
                         Forms\Components\TextInput::make('customer_name')->label('الاسم')->required(),
+                        Forms\Components\Select::make('country_code')
+                            ->label('الدولة')
+                            ->options(fn () => country_options())
+                            ->default('EG')
+                            ->required()
+                            ->searchable()
+                            ->live()
+                            ->helperText('الأساس مصر — غيّرها للعميل الدولي'),
                         Forms\Components\TextInput::make('phone')
                             ->label('الموبايل')
                             ->key('order-phone')
                             ->tel()
                             ->required()
-                            ->prefix('002')
-                            ->placeholder('010xxxxxxxx')
-                            ->helperText('رقم مصر الدولي: يتسجل 00201… ولو العميل موجود بنملّا بياناته')
+                            ->prefix(fn (Get $get) => '00'.(country_dial($get('country_code') ?: 'EG') ?: ''))
+                            ->placeholder(fn (Get $get) => ($get('country_code') ?: 'EG') === 'EG' ? '010xxxxxxxx' : 'رقم الموبايل')
+                            ->helperText(fn (Get $get) => ($get('country_code') ?: 'EG') === 'EG'
+                                ? 'رقم مصر: يتسجل 00201… ولو العميل موجود بنملّا بياناته'
+                                : 'رقم دولي حسب الدولة — ولو العميل موجود بنملّا بياناته')
                             ->live(onBlur: true)
-                            ->rule(fn () => function (string $attribute, $value, $fail) {
-                                if (! normalize_eg_phone((string) $value)) {
-                                    $fail('رقم الموبايل لازم يكون مصري صحيح (010/011/012/015)');
+                            ->rule(fn (Get $get) => function (string $attribute, $value, $fail) use ($get) {
+                                $country = $get('country_code') ?: 'EG';
+                                if (! normalize_phone((string) $value, $country)) {
+                                    $fail($country === 'EG'
+                                        ? 'رقم الموبايل لازم يكون مصري صحيح (010/011/012/015)'
+                                        : 'رقم الموبايل غير صالح');
                                 }
                             })
-                            ->dehydrateStateUsing(fn (?string $state) => normalize_eg_phone($state) ?? $state)
-                            ->formatStateUsing(fn (?string $state) => eg_phone_local($state) ?? $state)
-                            ->afterStateUpdated(function (Set $set, ?string $state) {
-                                $phone = normalize_eg_phone($state);
+                            ->dehydrateStateUsing(fn (?string $state, Get $get) => normalize_phone($state, $get('country_code') ?: 'EG') ?? $state)
+                            ->formatStateUsing(fn (?string $state, Get $get) => phone_display_local($state, $get('country_code') ?: 'EG') ?? $state)
+                            ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
+                                $country = $get('country_code') ?: 'EG';
+                                $phone = normalize_phone($state, $country);
                                 if (! $phone) {
                                     return;
                                 }
-                                $set('phone', eg_phone_local($phone));
-                                $customer = \App\Models\Customer::findByPhone($phone);
+                                $set('phone', phone_display_local($phone, $country));
+                                $customer = \App\Models\Customer::findByPhone($phone, $country);
                                 if (! $customer) {
                                     return;
                                 }
                                 $set('customer_name', $customer->name);
+                                $set('country_code', $customer->country_code ?: $country);
+                                if (filled($customer->phone_alt)) {
+                                    $set('phone_alt', phone_display_local($customer->phone_alt, $customer->country_code ?: $country));
+                                }
+                                if (filled($customer->whatsapp)) {
+                                    $set('whatsapp', phone_display_local($customer->whatsapp, $customer->country_code ?: $country));
+                                }
                                 if ($customer->governorate_id) {
                                     $set('governorate_id', $customer->governorate_id);
                                 }
@@ -366,29 +387,59 @@ class OrderResource extends Resource
                                     ->icon('heroicon-m-clipboard')
                                     ->tooltip('نسخ')
                                     ->action(function (Get $get) {
-                                        $phone = normalize_eg_phone($get('phone')) ?? $get('phone');
+                                        $phone = normalize_phone($get('phone'), $get('country_code') ?: 'EG') ?? $get('phone');
                                         Notification::make()->title('اتنسخ: '.$phone)->success()->send();
                                     })
                                     ->extraAttributes(fn (Get $get) => [
-                                        'x-on:click' => 'window.navigator.clipboard.writeText('.json_encode((string) (normalize_eg_phone($get('phone')) ?? $get('phone'))).')',
+                                        'x-on:click' => 'window.navigator.clipboard.writeText('.json_encode((string) (normalize_phone($get('phone'), $get('country_code') ?: 'EG') ?? $get('phone'))).')',
                                     ]),
                                 Forms\Components\Actions\Action::make('call_phone')
                                     ->icon('heroicon-m-phone')
                                     ->tooltip('اتصال')
-                                    ->url(fn (Get $get) => ($local = eg_phone_local($get('phone'))) ? 'tel:'.$local : null),
+                                    ->url(fn (Get $get) => ($local = phone_display_local($get('phone'), $get('country_code') ?: 'EG'))
+                                        ? 'tel:'.$local
+                                        : null),
                                 Forms\Components\Actions\Action::make('wa_phone')
                                     ->icon('heroicon-m-chat-bubble-left-right')
                                     ->tooltip('واتساب')
-                                    ->url(fn (Get $get) => ($wa = eg_phone_wa($get('phone')))
-                                        ? 'https://wa.me/'.$wa
-                                        : null, shouldOpenInNewTab: true),
+                                    ->url(function (Get $get) {
+                                        $country = $get('country_code') ?: 'EG';
+                                        $source = filled($get('whatsapp')) ? $get('whatsapp') : $get('phone');
+                                        $wa = phone_wa($source, $country);
+
+                                        return $wa ? 'https://wa.me/'.$wa : null;
+                                    }, shouldOpenInNewTab: true),
                             ]),
+                        Forms\Components\TextInput::make('phone_alt')
+                            ->label('رقم آخر')
+                            ->tel()
+                            ->prefix(fn (Get $get) => '00'.(country_dial($get('country_code') ?: 'EG') ?: ''))
+                            ->placeholder('اختياري')
+                            ->dehydrateStateUsing(fn (?string $state, Get $get) => filled($state)
+                                ? (normalize_phone($state, $get('country_code') ?: 'EG') ?? $state)
+                                : null)
+                            ->formatStateUsing(fn (?string $state, Get $get) => filled($state)
+                                ? (phone_display_local($state, $get('country_code') ?: 'EG') ?? $state)
+                                : null),
+                        Forms\Components\TextInput::make('whatsapp')
+                            ->label('واتساب')
+                            ->tel()
+                            ->prefix(fn (Get $get) => '00'.(country_dial($get('country_code') ?: 'EG') ?: ''))
+                            ->placeholder('اختياري — لو مختلف عن الموبايل')
+                            ->helperText('لو فاضي بنستخدم رقم الموبايل')
+                            ->dehydrateStateUsing(fn (?string $state, Get $get) => filled($state)
+                                ? (normalize_phone($state, $get('country_code') ?: 'EG') ?? $state)
+                                : null)
+                            ->formatStateUsing(fn (?string $state, Get $get) => filled($state)
+                                ? (phone_display_local($state, $get('country_code') ?: 'EG') ?? $state)
+                                : null),
                         Forms\Components\Select::make('governorate_id')
                             ->label('المحافظة')
                             ->relationship('governorate', 'name')
                             ->searchable()
                             ->preload()
                             ->live()
+                            ->visible(fn (Get $get) => ($get('country_code') ?: 'EG') === 'EG')
                             ->afterStateUpdated(fn (Set $set, ?string $state) => $set(
                                 'shipping_fee',
                                 Governorate::find($state)?->shipping_fee ?? 0
@@ -483,7 +534,7 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('customer_name')
                     ->label('العميل')
                     ->searchable(['customer_name', 'phone'])
-                    ->description(fn (Order $r) => $r->phone.(eg_phone_local($r->phone) ? ' · '.eg_phone_local($r->phone) : '')),
+                    ->description(fn (Order $r) => $r->phone.(($local = phone_display_local($r->phone, $r->country_code ?: 'EG')) ? ' · '.$local : '')),
                 Tables\Columns\TextColumn::make('governorate.name')
                     ->label('المحافظة')
                     ->toggleable(),

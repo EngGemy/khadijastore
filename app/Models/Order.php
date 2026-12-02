@@ -26,14 +26,29 @@ class Order extends Model
     {
         static::creating(function (Order $o) {
             $o->code ??= 'SND-'.strtoupper(Str::random(6));
-            if ($normalized = normalize_eg_phone($o->phone)) {
+            $o->country_code = $o->country_code ?: 'EG';
+            $country = $o->country_code;
+            if ($normalized = normalize_phone($o->phone, $country)) {
                 $o->phone = $normalized;
+            }
+            if (filled($o->phone_alt) && ($n = normalize_phone($o->phone_alt, $country))) {
+                $o->phone_alt = $n;
+            }
+            if (filled($o->whatsapp) && ($n = normalize_phone($o->whatsapp, $country))) {
+                $o->whatsapp = $n;
             }
         });
 
         static::updating(function (Order $o) {
-            if ($o->isDirty('phone') && ($normalized = normalize_eg_phone($o->phone))) {
+            $country = $o->country_code ?: 'EG';
+            if ($o->isDirty(['phone', 'country_code']) && ($normalized = normalize_phone($o->phone, $country))) {
                 $o->phone = $normalized;
+            }
+            if ($o->isDirty(['phone_alt', 'country_code']) && filled($o->phone_alt) && ($n = normalize_phone($o->phone_alt, $country))) {
+                $o->phone_alt = $n;
+            }
+            if ($o->isDirty(['whatsapp', 'country_code']) && filled($o->whatsapp) && ($n = normalize_phone($o->whatsapp, $country))) {
+                $o->whatsapp = $n;
             }
             if ($o->isDirty('status')) {
                 match ($o->status) {
@@ -46,7 +61,10 @@ class Order extends Model
         });
 
         static::saved(function (Order $o) {
-            if ($o->wasRecentlyCreated || $o->wasChanged(['phone', 'customer_name', 'governorate_id', 'area', 'address'])) {
+            if ($o->wasRecentlyCreated || $o->wasChanged([
+                'phone', 'phone_alt', 'whatsapp', 'country_code',
+                'customer_name', 'governorate_id', 'area', 'address',
+            ])) {
                 Customer::syncFromOrder($o);
             }
         });
@@ -74,16 +92,19 @@ class Order extends Model
         $this->saveQuietly();
     }
 
-    /** Egyptian number for wa.me / tel: links («2010xxxxxxxxx»). */
+    /** Digits for wa.me / tel: links («2010xxxxxxxxx»). Prefers dedicated WhatsApp. */
     public function getPhoneIntlAttribute(): string
     {
-        return eg_phone_wa($this->phone)
-            ?? ('2'.ltrim(preg_replace('/\D/', '', (string) $this->phone), '0+'));
+        $country = $this->country_code ?: 'EG';
+        $source = filled($this->whatsapp) ? $this->whatsapp : $this->phone;
+
+        return phone_wa($source, $country)
+            ?? ltrim(preg_replace('/\D/', '', (string) $source), '0+');
     }
 
     public function getPhoneLocalAttribute(): ?string
     {
-        return eg_phone_local($this->phone);
+        return phone_display_local($this->phone, $this->country_code ?: 'EG');
     }
 
     /** Customer-facing WhatsApp text. The wording follows the current status. */
@@ -147,7 +168,7 @@ class Order extends Model
     /** Stats for the same customer/phone (excluding this order). */
     public function customerHistory(): array
     {
-        $phone = normalize_eg_phone($this->phone) ?? $this->phone;
+        $phone = normalize_phone($this->phone, $this->country_code ?: 'EG') ?? $this->phone;
         $orders = static::query()
             ->when(
                 $this->customer_id,
