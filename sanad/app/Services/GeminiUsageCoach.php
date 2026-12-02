@@ -50,8 +50,32 @@ class GeminiUsageCoach
                 $name = Arr::get($item, 'name', 'منتج');
                 $grams = Arr::get($item, 'grams', '?');
                 $variant = Arr::get($item, 'variant', '');
+                $fromOffer = Arr::get($item, 'from_offer');
+                $gift = Arr::get($item, 'is_gift') ? ' [هدية]' : '';
+                $line = ($i + 1).") {$name} — {$grams} جرام".$gift;
+                if ($variant) {
+                    $line .= " ({$variant})";
+                }
+                if ($fromOffer) {
+                    $line .= " · من العرض: {$fromOffer}";
+                }
 
-                return ($i + 1).") {$name} — {$grams} جرام".($variant ? " ({$variant})" : '');
+                return $line;
+            })
+            ->implode("\n");
+
+        $offersText = collect($intake['items'] ?? [])
+            ->filter(fn ($item) => filled(Arr::get($item, 'from_offer')))
+            ->groupBy(fn ($item) => (string) Arr::get($item, 'from_offer'))
+            ->map(function ($group, $offer) {
+                $note = (string) Arr::get($group->first(), 'offer_note', '');
+                $parts = $group->map(function ($item) {
+                    $gift = Arr::get($item, 'is_gift') ? ' (هدية)' : '';
+
+                    return Arr::get($item, 'grams').'ج '.Arr::get($item, 'name').$gift;
+                })->implode(' + ');
+
+                return "- عرض «{$offer}»: {$parts}".($note !== '' ? "\n  ملاحظة العرض الأصلية: {$note}" : '');
             })
             ->implode("\n");
 
@@ -86,8 +110,11 @@ class GeminiUsageCoach
 - ملاحظات إضافية: {$this->text($intake['notes'] ?? null)}
 - تاريخ البداية: {$this->text($intake['start'] ?? null)}
 
-منتجات الطلب وكمياتها:
+مكونات الطلب بعد تفكيك العروض/البوكسات (مهم جدًا — دي اللي هتبني عليها الجرعات والخلطات):
 {$this->text($itemsText)}
+
+تفاصيل العروض المفكوكة:
+{$this->text($offersText !== '' ? $offersText : 'مفيش عروض مركبة — أصناف مفردة')}
 
 ارجع JSON فقط:
 {
@@ -143,12 +170,14 @@ class GeminiUsageCoach
 }
 
 قواعد إلزامية:
-- لكل منتج في الطلب: preparation_by_product لازم فيه 6 إلى 8 طرق تحضير مختلفة على الأقل (مش أقل من 6). نوّع: ماء دافئ، عسل، لبن، منقوع، تمر، زنجبيل خفيف، قبل العلاقة بساعة، روتين مسائي ثابت… حسب المنتج وتفضيل الطعم.
-- sexual_benefits: من 5 إلى 8 نقاط قوية وجذّابة تركّز على الصلابة وثبات الانتصاب والقوة الجنسية والثقة (من غير وعود طبية قاطعة).
+- لو في عرض/بوكس: اعتبر كل مكون سطر مستقل في product_doses وpreparation_by_product وblends. متتعاملش مع اسم البوكس كمنتج واحد.
+- الهدايا (شاي/ورد…) اعملها جرعة خفيفة منفصلة وماتخلطهاش كأساس للخطة الجنسية إلا لو مناسبة.
+- لكل مكون: preparation_by_product فيه 6 إلى 8 طرق تحضير مختلفة على الأقل. نوّع: ماء دافئ، عسل، لبن، منقوع، تمر، زنجبيل خفيف، قبل العلاقة بساعة، روتين مسائي…
+- sexual_benefits: من 5 إلى 8 نقاط قوية وجذّابة عن الصلابة وثبات الانتصاب والقوة الجنسية والثقة (من غير وعود طبية قاطعة).
 - expected_effects: 3 إلى 5 مراحل زمنية توضح الإحساس المتوقع مع الانتظام.
-- product_doses تغطي كل منتجات الطلب، والجرعة تناسب الكمية.
-- dose_grams للمنتج الواحد غالبًا بين 0.5 و5 حسب العشب والهدف والعمر والأدوية.
-- لو أكتر من منتج: خلطة أو خلطةين من المنتجات الموجودة فقط.
+- product_doses تغطي كل المكونات المفكوكة، والجرعة تناسب كمية كل مكون.
+- dose_grams للمكون الواحد غالبًا بين 0.5 و5 حسب العشب والهدف والعمر والأدوية.
+- اعمل خلطة أو خلطةين من مكونات العرض الموجودة فقط (مثلاً جينسنج + تونكات + ماكا).
 - لو مناعة + جنسي: صباح للمناعة/الطاقة ومساء للدعم الجنسي لو مناسب.
 - لو تجربة منافس سيئة: competitor_reply يطمْن ويركّز على متابعة سند وتنظيم الجرعة.
 PROMPT;

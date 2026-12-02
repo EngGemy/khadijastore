@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\UsagePlan;
+use App\Support\OfferIngredientsParser;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -23,16 +24,7 @@ class UsagePlanGenerator
     {
         $order->loadMissing(['items.variant.product']);
 
-        $items = $order->items->map(function ($item) {
-            $grams = UsageScheduleBuilder::parseGrams($item->variant_name, (int) $item->qty) ?: 50.0;
-
-            return [
-                'id' => $item->id,
-                'name' => $item->product_name,
-                'variant' => $item->variant_name,
-                'grams' => $grams,
-            ];
-        })->values()->all();
+        $items = $this->expandOrderItems($order);
 
         if ($items === []) {
             throw new \RuntimeException('مفيش أصناف في الطلب.');
@@ -41,14 +33,10 @@ class UsagePlanGenerator
         if (! empty($data['focus_item_id'])) {
             $focus = (int) $data['focus_item_id'];
             usort($items, function ($a, $b) use ($focus) {
-                if ($a['id'] === $focus) {
-                    return -1;
-                }
-                if ($b['id'] === $focus) {
-                    return 1;
-                }
+                $aFocus = ((int) ($a['id'] ?? 0) === $focus) ? 0 : 1;
+                $bFocus = ((int) ($b['id'] ?? 0) === $focus) ? 0 : 1;
 
-                return 0;
+                return $aFocus <=> $bFocus;
             });
         }
 
@@ -156,5 +144,56 @@ class UsagePlanGenerator
     protected function cacheKey(string $token): string
     {
         return 'usage-plan:'.$token;
+    }
+
+    /**
+     * Expand offer/bundles into their ingredient lines for dosing + AI.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function expandOrderItems(Order $order): array
+    {
+        $expanded = [];
+
+        foreach ($order->items as $item) {
+            $variant = $item->variant;
+            $note = $variant?->note;
+            $isOffer = (bool) ($variant?->is_offer);
+            $components = OfferIngredientsParser::parse($note);
+            $offerLabel = trim(($item->variant_name ?: '').' / '.($item->product_name ?: ''), ' /');
+
+            if (OfferIngredientsParser::looksLikeOfferBundle($note, $isOffer)) {
+                foreach ($components as $component) {
+                    $expanded[] = [
+                        'id' => $item->id,
+                        'name' => $component['name'],
+                        'variant' => $component['grams'].' جرام',
+                        'grams' => $component['grams'] * max(1, (int) $item->qty),
+                        'from_offer' => $offerLabel !== '' ? $offerLabel : 'عرض',
+                        'offer_note' => $note,
+                        'is_gift' => $component['gift'],
+                    ];
+                }
+
+                continue;
+            }
+
+            $grams = UsageScheduleBuilder::parseGrams($item->variant_name, (int) $item->qty);
+            if ($grams === null && count($components) === 1) {
+                $grams = $components[0]['grams'] * max(1, (int) $item->qty);
+            }
+
+            $expanded[] = [
+                'id' => $item->id,
+                'name' => $item->product_name,
+                'variant' => $item->variant_name,
+                'grams' => $grams ?: 50.0,
+                'from_offer' => null,
+                'offer_note' => $note,
+                'is_gift' => false,
+            ];
+        }
+
+        return $expanded;
     }
 }

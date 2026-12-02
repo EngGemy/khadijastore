@@ -8,11 +8,13 @@ use App\Models\OrderItem;
 use App\Services\GeminiUsageCoach;
 use App\Services\UsagePlanGenerator;
 use App\Support\CustomerIntakeQuestions;
+use App\Support\OfferIngredientsParser;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 use Throwable;
 
 class EditOrder extends EditRecord
@@ -126,16 +128,33 @@ class EditOrder extends EditRecord
 
                     Forms\Components\Section::make('4) الطلب والجدول')->compact()->schema([
                         Forms\Components\Placeholder::make('items_preview')
-                            ->label('اصناف الطلب')
+                            ->label('اصناف الطلب (العروض بتتفك لمكونات)')
                             ->content(function (): string {
-                                $lines = $this->record->items->map(
-                                    fn (OrderItem $i) => '- '.$i->product_name.' / '.$i->variant_name
-                                )->all();
+                                $this->record->loadMissing('items.variant');
+                                $lines = [];
+                                foreach ($this->record->items as $item) {
+                                    $note = $item->variant?->note;
+                                    $isOffer = (bool) $item->variant?->is_offer;
+                                    $components = OfferIngredientsParser::parse($note);
+                                    if (OfferIngredientsParser::looksLikeOfferBundle($note, $isOffer)) {
+                                        $lines[] = 'عرض: '.trim($item->product_name.' / '.$item->variant_name, ' /');
+                                        foreach ($components as $c) {
+                                            $gift = $c['gift'] ? ' (هدية)' : '';
+                                            $lines[] = '  - '.$c['grams'].'ج '.$c['name'].$gift;
+                                        }
+                                    } else {
+                                        $lines[] = '- '.$item->product_name.' / '.$item->variant_name;
+                                    }
+                                }
 
-                                return $lines === [] ? 'مفيش اصناف' : implode(' | ', $lines);
+                                if ($lines === []) {
+                                    return 'مفيش اصناف';
+                                }
+
+                                return new HtmlString(nl2br(e(implode("\n", $lines))));
                             }),
                         Forms\Components\Select::make('focus_item_id')
-                            ->label('المنتج الاساسي لجدول الايام')
+                            ->label('العرض / المنتج الاساسي لايقاع التقويم')
                             ->options(function (): array {
                                 return $this->record->items
                                     ->mapWithKeys(fn (OrderItem $i) => [
@@ -144,7 +163,7 @@ class EditOrder extends EditRecord
                                     ->all();
                             })
                             ->native()
-                            ->helperText('الباقي يظهر في الجرعات والخلطات. ده بس لايقاع التقويم.'),
+                            ->helperText('لو عرض: التحليل بياخد كل المكونات اللي جوه. الاختيار ده بس لترتيب التقويم.'),
                         Forms\Components\Grid::make(2)->schema([
                             Forms\Components\DatePicker::make('start')
                                 ->label('تاريخ البداية')
