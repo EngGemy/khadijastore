@@ -75,6 +75,11 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function usagePlans(): HasMany
+    {
+        return $this->hasMany(UsagePlan::class)->latest();
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

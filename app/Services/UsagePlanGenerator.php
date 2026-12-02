@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\UsagePlan;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -16,7 +17,7 @@ class UsagePlanGenerator
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{token: string, plan: array<string, mixed>}
+     * @return array{token: string, plan: array<string, mixed>, model: UsagePlan}
      */
     public function generateAndStore(Order $order, array $data): array
     {
@@ -37,7 +38,6 @@ class UsagePlanGenerator
             throw new \RuntimeException('مفيش أصناف في الطلب.');
         }
 
-        // Optional focus: if admin picked one item, put it first for the main calendar.
         if (! empty($data['focus_item_id'])) {
             $focus = (int) $data['focus_item_id'];
             usort($items, function ($a, $b) use ($focus) {
@@ -99,21 +99,23 @@ class UsagePlanGenerator
             $timing,
         );
 
-        // Align root coach rhythm with calendar.
         $coached['dose_grams'] = $doseForCalendar;
         $coached['take_days'] = $take;
         $coached['rest_days'] = $rest;
         $coached['timing'] = $timing;
 
-        $plan = [
+        $token = Str::random(40);
+        $customerNotes = trim((string) ($data['customer_notes'] ?? ''));
+
+        $model = UsagePlan::query()->create([
             'order_id' => $order->id,
+            'token' => $token,
+            'headline' => $coached['headline'] ?? null,
+            'product_name' => $primaryDose['name'] ?? $items[0]['name'],
             'customer_name' => $order->customer_name,
             'customer_phone' => $order->phone,
-            'product_name' => $primaryDose['name'] ?? $items[0]['name'],
-            'items' => $items,
-            'coach' => $coached,
-            'schedule' => $schedule,
-            'customer_notes' => trim((string) ($data['customer_notes'] ?? '')),
+            'source' => $coached['source'] ?? 'fallback',
+            'customer_notes' => $customerNotes !== '' ? $customerNotes : null,
             'intake' => [
                 'goals' => $coachInput['goals'],
                 'erection' => $coachInput['erection'],
@@ -128,19 +130,27 @@ class UsagePlanGenerator
                 'taste' => $coachInput['taste'],
                 'notes' => $coachInput['notes'],
             ],
-        ];
+            'coach' => $coached,
+            'schedule' => $schedule,
+            'items' => $items,
+        ]);
 
-        $token = Str::random(40);
-        Cache::put($this->cacheKey($token), $plan, now()->addHours(12));
+        $plan = $model->toViewPlan();
+        Cache::put($this->cacheKey($token), $plan, now()->addDays(30));
 
-        return ['token' => $token, 'plan' => $plan];
+        return ['token' => $token, 'plan' => $plan, 'model' => $model];
     }
 
     public function recall(string $token): ?array
     {
-        $plan = Cache::get($this->cacheKey($token));
+        $cached = Cache::get($this->cacheKey($token));
+        if (is_array($cached)) {
+            return $cached;
+        }
 
-        return is_array($plan) ? $plan : null;
+        $model = UsagePlan::query()->where('token', $token)->first();
+
+        return $model?->toViewPlan();
     }
 
     protected function cacheKey(string $token): string

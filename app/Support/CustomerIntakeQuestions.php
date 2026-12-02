@@ -17,7 +17,7 @@ class CustomerIntakeQuestions
             'immunity' => 'تقوية المناعة',
             'energy' => 'طاقة وحيوية يومية',
             'focus' => 'تركيز ومزاج',
-            'combo' => 'أكتر من هدف مع بعض',
+            'combo' => 'اكتر من هدف مع بعض',
         ];
     }
 
@@ -26,9 +26,9 @@ class CustomerIntakeQuestions
     {
         return [
             'none' => 'مفيش مشكلة واضحة',
-            'sometimes' => 'أحيانًا ضعيف',
-            'often' => 'غالبًا ضعيف',
-            'prefer_not' => 'مش حابب يفصّل',
+            'sometimes' => 'احيانا ضعيف',
+            'often' => 'غالبا ضعيف',
+            'prefer_not' => 'مش حابب يفصل',
         ];
     }
 
@@ -37,9 +37,9 @@ class CustomerIntakeQuestions
     {
         return [
             'rare' => 'نادر',
-            'weekly' => 'مرة في الأسبوع تقريبًا',
-            'few_weekly' => '٢–٣ مرات أسبوعيًا',
-            'high' => 'أكثر من كده',
+            'weekly' => 'مرة في الاسبوع تقريبا',
+            'few_weekly' => '2-3 مرات اسبوعيا',
+            'high' => 'اكتر من كده',
         ];
     }
 
@@ -47,11 +47,11 @@ class CustomerIntakeQuestions
     public static function ageRanges(): array
     {
         return [
-            'under_25' => 'أقل من ٢٥',
-            '25_35' => '٢٥–٣٥',
-            '35_45' => '٣٥–٤٥',
-            '45_55' => '٤٥–٥٥',
-            'over_55' => 'أكبر من ٥٥',
+            'under_25' => 'اقل من 25',
+            '25_35' => '25-35',
+            '35_45' => '35-45',
+            '45_55' => '45-55',
+            'over_55' => 'اكبر من 55',
         ];
     }
 
@@ -59,14 +59,14 @@ class CustomerIntakeQuestions
     public static function medications(): array
     {
         return [
-            'none' => 'مفيش أدوية',
+            'none' => 'مفيش ادوية',
             'pressure' => 'ضغط',
             'diabetes' => 'سكر',
             'heart' => 'قلب',
             'blood_thinners' => 'سيولة دم',
             'ed_pills' => 'فياجرا / سياليس / منشطات',
             'hormones' => 'هرمونات',
-            'other' => 'أدوية تانية',
+            'other' => 'ادوية تانية',
             'prefer_not' => 'مش حابب يقول',
         ];
     }
@@ -95,9 +95,9 @@ class CustomerIntakeQuestions
     public static function competitorExperience(): array
     {
         return [
-            'none' => 'أول مرة مع الأعشاب',
-            'tried_ok' => 'جرّب قبل كده ونتيجته متوسطة',
-            'tried_bad' => 'جرّب عند حد وتضايق / مفيش فايدة',
+            'none' => 'اول مرة مع الاعشاب',
+            'tried_ok' => 'جرب قبل كده ونتيجته متوسطة',
+            'tried_bad' => 'جرب عند حد وتضايق / مفيش فايدة',
             'using_now' => 'لسه بياخد من مكان تاني',
         ];
     }
@@ -106,8 +106,8 @@ class CustomerIntakeQuestions
     public static function tastePreference(): array
     {
         return [
-            'any' => 'أي طريقة',
-            'honey' => 'يفضّل مع عسل',
+            'any' => 'اي طريقة',
+            'honey' => 'يفضل مع عسل',
             'warm_water' => 'ماء دافئ فقط',
             'milk' => 'مع لبن',
             'no_bitter' => 'مش بيحب المرارة',
