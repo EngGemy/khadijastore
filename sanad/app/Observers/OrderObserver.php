@@ -2,9 +2,11 @@
 
 namespace App\Observers;
 
+use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Inventory;
 use Filament\Notifications\Actions\Action;
 use Filament\Notifications\Notification;
 
@@ -22,7 +24,28 @@ class OrderObserver
                 ->icon('heroicon-o-shopping-bag')
                 ->iconColor('warning')
                 ->actions([Action::make('open')->label('افتح الطلب')->url(OrderResource::getUrl('edit', ['record' => $order]))])
-                ->sendToDatabase(User::all());
+                ->sendToDatabase(User::query()->where('is_active', true)->get());
         })->afterResponse();
+    }
+
+    public function updated(Order $order): void
+    {
+        if (! $order->wasChanged('status')) {
+            return;
+        }
+
+        $inventory = app(Inventory::class);
+
+        if (in_array($order->status, [OrderStatus::Cancelled, OrderStatus::Returned], true)) {
+            $inventory->restoreForOrder($order);
+
+            return;
+        }
+
+        $previous = $order->getOriginal('status');
+        $previousValue = $previous instanceof OrderStatus ? $previous->value : (string) $previous;
+        if (in_array($previousValue, OrderStatus::failureValues(), true)) {
+            $inventory->deductForOrder($order);
+        }
     }
 }

@@ -67,6 +67,8 @@ class OfferResource extends Resource
             Forms\Components\TextInput::make('price')->label('سعر العرض')->numeric()->suffix('ج')->minValue(1)->required(),
             Forms\Components\TextInput::make('old_price')->label('السعر قبل الخصم')->numeric()->suffix('ج')->gt('price')
                 ->helperText('اكتبه بس لو ده سعر حقيقي اتباع بيه قبل كده.'),
+            Forms\Components\TextInput::make('stock')->label('المخزون')->numeric()->minValue(0)
+                ->helperText('فاضي = مش متابع'),
             Forms\Components\DateTimePicker::make('offer_ends_at')->label('العرض ينتهي')->native(false)
                 ->helperText('سيبه فاضي لو العرض مفتوح من غير تاريخ نهاية.'),
             Forms\Components\TextInput::make('sort')->label('الترتيب')->numeric()->default(0),
@@ -95,6 +97,9 @@ class OfferResource extends Resource
                     ->formatStateUsing(fn ($state) => $state === null ? 'بدون سعر' : number_format((int) $state).' ج')
                     ->color(fn ($state) => $state === null ? 'warning' : null)
                     ->description(fn (Variant $record) => $record->old_price ? 'بدل '.number_format($record->old_price).' ج' : null),
+                Tables\Columns\TextColumn::make('stock')->label('المخزون')
+                    ->placeholder('∞')
+                    ->color(fn (Variant $r) => $r->isOutOfStock() ? 'danger' : ($r->isLowStock() ? 'warning' : null)),
                 Tables\Columns\TextColumn::make('saving')->label('التوفير')
                     ->state(fn (Variant $record) => $record->saving
                         ? number_format($record->saving).' ج · '.round($record->saving / $record->old_price * 100).'%'

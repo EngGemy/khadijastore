@@ -179,12 +179,28 @@ document.addEventListener('alpine:init', () => {
     // ------------------------------------------------------------ checkout (live shipping)
     Alpine.data('checkout', (subtotal) => ({
         subtotal, shipping: null, eta: null, sending: false,
+        couponCode: '', couponBusy: false, discount: 0,
         async quote(id) {
             if (!id) return;
             const { data } = await axios.get('/shipping', { params: { governorate_id: id } });
             this.shipping = data.shipping; this.eta = data.delivery_time;
         },
-        get total() { return this.subtotal + (this.shipping || 0); },
+        async applyCoupon() {
+            if (!this.couponCode.trim()) { this.discount = 0; return; }
+            this.couponBusy = true;
+            try {
+                const { data } = await axios.post('/cart/coupon', { code: this.couponCode });
+                this.couponCode = data.code;
+                this.discount = data.discount;
+                Alpine.store('toast').show('تم تطبيق الخصم');
+            } catch (e) {
+                this.discount = 0;
+                Alpine.store('toast').show(e.response?.data?.message || 'كود غير صالح', { error: true });
+            } finally {
+                this.couponBusy = false;
+            }
+        },
+        get total() { return Math.max(0, this.subtotal - (this.discount || 0)) + (this.shipping || 0); },
     }));
 });
 

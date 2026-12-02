@@ -188,7 +188,7 @@ class ProductResource extends Resource
                         ->itemLabel(fn (array $state) => ($state['name'] ?? 'اختيار').(isset($state['price']) && $state['price'] ? ' · '.$state['price'].' ج' : ' · بدون سعر'))
                         ->addActionLabel('أضف حجم أو عرض')->defaultItems(1)->minItems(1)
                         ->schema([
-                            Forms\Components\Grid::make(5)->schema([
+                            Forms\Components\Grid::make(6)->schema([
                                 Forms\Components\TextInput::make('name')->label('الاسم')->required()->placeholder('200 جرام / عرض القوة')->columnSpan(2),
                                 Forms\Components\TextInput::make('price')->label('السعر')->numeric()->suffix('ج')->minValue(1)
                                     ->helperText('فاضي = «اسأل عن السعر» على واتساب'),
@@ -196,6 +196,9 @@ class ProductResource extends Resource
                                     ->gt('price')->helperText('اكتبه بس لو ده سعر حقيقي اتباع بيه قبل كده'),
                                 Forms\Components\TextInput::make('cost')->label('التكلفة (داخلي)')->numeric()->suffix('ج')->minValue(0)
                                     ->helperText('للتاجر بس، مش بيظهر للعميل'),
+                                Forms\Components\TextInput::make('stock')->label('المخزون')
+                                    ->numeric()->minValue(0)
+                                    ->helperText('فاضي = مش متابع'),
                             ]),
                             Forms\Components\TextInput::make('note')->label('تفاصيل')->placeholder('200 جرام جنسنج + 50 جرام تونكات علي'),
                             Forms\Components\Grid::make(4)->schema([

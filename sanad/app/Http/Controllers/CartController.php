@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Governorate;
 use App\Models\Variant;
 use App\Services\Cart;
+use App\Services\CouponService;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
+use RuntimeException;
 
 class CartController extends Controller
 {
@@ -27,7 +30,11 @@ class CartController extends Controller
             return response()->json(['message' => 'المنتج ده مش متاح للطلب أونلاين دلوقتي، كلمنا واتساب.'], 422);
         }
 
-        $this->cart->add($variant->id, $data['qty'] ?? 1);
+        try {
+            $this->cart->add($variant->id, $data['qty'] ?? 1);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json([
             'message' => 'اتضاف للسلة',
@@ -39,9 +46,29 @@ class CartController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate(['variant_id' => ['required', 'integer'], 'qty' => ['required', 'integer', 'min:0', 'max:'.Cart::MAX_QTY]]);
-        $this->cart->set($data['variant_id'], $data['qty']);
+        try {
+            $this->cart->set($data['variant_id'], $data['qty']);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['cart' => $this->cart->toArray()]);
+    }
+
+    public function coupon(Request $request)
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:40']]);
+        try {
+            $resolved = app(CouponService::class)->resolve($data['code'], $this->cart->subtotal());
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'code' => $resolved['coupon']->code,
+            'discount' => $resolved['discount'],
+            'subtotal' => $this->cart->subtotal(),
+        ]);
     }
 
     public function summary()

@@ -36,7 +36,17 @@ class CheckoutController extends Controller
         }
 
         $gov = Governorate::find($request->integer('governorate_id'));
-        $order = $this->placer->place($lines->all(), $request->validated(), 'checkout', $this->cart->shippingFor($gov));
+        try {
+            $order = $this->placer->place(
+                $lines->all(),
+                $request->validated(),
+                'checkout',
+                $this->cart->shippingFor($gov),
+                $request->input('coupon_code'),
+            );
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return back()->withInput()->withErrors(['coupon_code' => $e->getMessage()]);
+        }
         $this->cart->clear();
         session()->put('last_order', $order->code);
 

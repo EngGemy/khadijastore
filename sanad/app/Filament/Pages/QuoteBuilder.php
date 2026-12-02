@@ -2,16 +2,25 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\OrderStatus;
+use App\Filament\Resources\OrderResource;
+use App\Models\Governorate;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Variant;
+use App\Services\Inventory;
+use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class QuoteBuilder extends Page implements HasForms
 {
@@ -39,6 +48,138 @@ class QuoteBuilder extends Page implements HasForms
             'discount_value' => null,
             'items' => [],
         ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('createOrder')
+                ->label('حوّل لطلب')
+                ->icon('heroicon-o-shopping-bag')
+                ->color('success')
+                ->disabled(fn () => $this->quote()['rows'] === [])
+                ->modalHeading('تحويل عرض السعر إلى طلب')
+                ->modalSubmitActionLabel('إنشاء الطلب')
+                ->fillForm(fn () => [
+                    'customer_name' => $this->data['customer_name'] ?? null,
+                    'country_code' => 'EG',
+                    'shipping_fee' => 0,
+                ])
+                ->form([
+                    Forms\Components\TextInput::make('customer_name')->label('اسم العميل')->required()->maxLength(80),
+                    Forms\Components\Select::make('country_code')
+                        ->label('الدولة')
+                        ->options(fn () => country_options())
+                        ->default('EG')
+                        ->required()
+                        ->live(),
+                    Forms\Components\TextInput::make('phone')
+                        ->label('الموبايل')
+                        ->tel()
+                        ->required()
+                        ->prefix(fn (Get $get) => '+'.(country_dial($get('country_code') ?: 'EG') ?: ''))
+                        ->dehydrateStateUsing(function (?string $state, Get $get) {
+                            $country = detect_phone_country($state) ?: ($get('country_code') ?: 'EG');
+
+                            return normalize_phone($state, $country) ?? $state;
+                        })
+                        ->rule(fn (Get $get) => function (string $attribute, $value, $fail) use ($get) {
+                            $country = detect_phone_country((string) $value) ?: ($get('country_code') ?: 'EG');
+                            if (! normalize_phone((string) $value, $country)) {
+                                $fail($country === 'EG'
+                                    ? 'رقم الموبايل لازم يكون مصري صحيح'
+                                    : 'رقم الموبايل غير صالح');
+                            }
+                        }),
+                    Forms\Components\Select::make('governorate_id')
+                        ->label('المحافظة')
+                        ->options(fn () => Governorate::orderBy('sort')->pluck('name', 'id'))
+                        ->searchable()
+                        ->visible(fn (Get $get) => ($get('country_code') ?: 'EG') === 'EG')
+                        ->live()
+                        ->afterStateUpdated(function (?string $state, Set $set) {
+                            $set('shipping_fee', Governorate::find($state)?->shipping_fee ?? 0);
+                        }),
+                    Forms\Components\TextInput::make('area')->label('المنطقة'),
+                    Forms\Components\TextInput::make('address')->label('العنوان')->columnSpanFull(),
+                    Forms\Components\TextInput::make('shipping_fee')->label('الشحن')->numeric()->suffix('ج')->default(0),
+                    Forms\Components\Textarea::make('admin_notes')->label('ملاحظات داخلية')->rows(2)->columnSpanFull(),
+                ])
+                ->action(fn (array $data) => $this->createOrderFromQuote($data)),
+        ];
+    }
+
+    public function createOrderFromQuote(array $data): void
+    {
+        $quote = $this->quote();
+        if ($quote['rows'] === []) {
+            Notification::make()->title('ضيف أصناف الأول')->danger()->send();
+
+            return;
+        }
+
+        try {
+            $order = DB::transaction(function () use ($data, $quote) {
+                $country = $data['country_code'] ?: 'EG';
+                $phone = normalize_phone($data['phone'], $country) ?? $data['phone'];
+
+                $order = Order::create([
+                    'status' => OrderStatus::New,
+                    'source' => 'manual',
+                    'customer_name' => $data['customer_name'],
+                    'phone' => $phone,
+                    'country_code' => $country,
+                    'governorate_id' => $data['governorate_id'] ?? null,
+                    'area' => $data['area'] ?? null,
+                    'address' => $data['address'] ?? null,
+                    'shipping_fee' => (int) ($data['shipping_fee'] ?? 0),
+                    'discount_amount' => (int) $quote['discount'],
+                    'admin_notes' => $data['admin_notes'] ?? null,
+                    'ip' => request()->ip(),
+                ]);
+
+                foreach ($quote['rows'] as $row) {
+                    if ($row['is_gram']) {
+                        $product = Product::with('variants')->find($row['product_id']);
+                        $anchor = $product?->default_variant;
+                        $order->items()->create([
+                            'variant_id' => $anchor?->id,
+                            'product_name' => $row['name'],
+                            'variant_name' => $row['qty_label'],
+                            'price' => $row['line'],
+                            'qty' => 1,
+                        ]);
+                    } else {
+                        $order->items()->create([
+                            'variant_id' => $row['variant_id'],
+                            'product_name' => $row['name'],
+                            'variant_name' => $row['variant'],
+                            'price' => (int) round($row['unit']),
+                            'qty' => (int) $row['qty'],
+                        ]);
+                    }
+                }
+
+                $order->recalc();
+                app(Inventory::class)->deductForOrder($order);
+
+                return $order;
+            });
+        } catch (RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('اتعمل طلب '.$order->code)
+            ->success()
+            ->actions([
+                \Filament\Notifications\Actions\Action::make('open')
+                    ->label('افتح الطلب')
+                    ->url(OrderResource::getUrl('edit', ['record' => $order])),
+            ])
+            ->send();
     }
 
     /** "g:12" = product sold by weight, "v:5" = a packaged variant/offer. */
@@ -135,6 +276,8 @@ class QuoteBuilder extends Page implements HasForms
                 $lineCost = $p->cost_per_gram !== null ? (int) round($p->cost_per_gram * $qty) : null;
                 $qtyLabel = number_format($qty).' جرام'.($qty >= 1000 ? ' ('.self::fmt($qty / 1000).' كيلو)' : '');
                 $unitLabel = self::fmt($unit).' ج للجرام';
+                $productId = $p->id;
+                $variantId = null;
             } elseif ($type === 'v' && ($v = $variants->get($id))) {
                 $unit = $hasUnit ? (float) $item['unit_price'] : (float) ($v->price ?? 0);
                 $old = $v->old_price && $v->old_price > $unit ? (float) $v->old_price : null;
@@ -143,6 +286,8 @@ class QuoteBuilder extends Page implements HasForms
                 $lineCost = $v->cost !== null ? (int) $v->cost * $qty : null;
                 $qtyLabel = (string) $qty;
                 $unitLabel = self::fmt($unit, 2).' ج';
+                $productId = $v->product_id;
+                $variantId = $v->id;
             } else {
                 continue;
             }
@@ -151,6 +296,8 @@ class QuoteBuilder extends Page implements HasForms
                 'name' => $name,
                 'variant' => $variant,
                 'is_gram' => $type === 'g',
+                'product_id' => $productId,
+                'variant_id' => $variantId,
                 'qty' => $qty,
                 'qty_label' => $qtyLabel,
                 'unit' => $unit,

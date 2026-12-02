@@ -42,6 +42,15 @@
                 <label for="notes" class="mb-1.5 block text-sm font-semibold">ملاحظات <span class="font-normal text-cream/50">(اختياري)</span></label>
                 <textarea id="notes" name="notes" rows="2" class="field h-auto py-3">{{ old('notes') }}</textarea>
             </div>
+            <div>
+                <label for="coupon_code" class="mb-1.5 block text-sm font-semibold">كود خصم <span class="font-normal text-cream/50">(اختياري)</span></label>
+                <div class="flex gap-2">
+                    <input id="coupon_code" name="coupon_code" x-model="couponCode" value="{{ old('coupon_code') }}" dir="ltr" placeholder="SANAD10" @class(['field flex-1 uppercase', 'border-clay' => $errors->has('coupon_code')])>
+                    <button type="button" class="btn-ghost shrink-0 px-4" @click="applyCoupon()" :disabled="couponBusy">تطبيق</button>
+                </div>
+                <p class="mt-1 text-sm text-gold-light" x-show="discount > 0" x-cloak x-text="'خصم ' + egp(discount)"></p>
+                @error('coupon_code')<p class="mt-1 text-sm text-[#e8a091]">{{ $message }}</p>@enderror
+            </div>
             <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
 
             <div class="flex items-center gap-3 rounded-2xl border border-gold/45 bg-gold/10 px-4 py-3.5 text-gold-light">
@@ -69,6 +78,9 @@
             </ul>
             <div class="mt-4 space-y-2 border-t border-cream/10 pt-4 text-sm">
                 <div class="flex justify-between"><span class="text-cream/75">المنتجات</span><span>{{ egp($subtotal) }}</span></div>
+                <div class="flex justify-between text-gold-light" x-show="discount > 0" x-cloak>
+                    <span>خصم</span><span x-text="'-' + egp(discount)"></span>
+                </div>
                 <div class="flex justify-between"><span class="text-cream/75">الشحن</span><span x-text="shipping === null ? 'اختار المحافظة' : (shipping ? egp(shipping) : 'مجاني')"></span></div>
                 <p class="text-xs text-cream/60" x-show="eta" x-text="'التوصيل خلال ' + eta"></p>
                 <div class="flex justify-between pt-2 font-display text-lg font-extrabold"><span>الإجمالي</span><span class="text-gold-light" x-text="egp(total)"></span></div>

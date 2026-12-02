@@ -71,4 +71,25 @@ class Variant extends Model
     {
         return $this->product->name.' — '.$this->name;
     }
+
+    /** null stock = unlimited / not tracked. */
+    public function tracksStock(): bool
+    {
+        return $this->stock !== null;
+    }
+
+    public function inStock(int $qty = 1): bool
+    {
+        return ! $this->tracksStock() || $this->stock >= $qty;
+    }
+
+    public function isLowStock(int $threshold = 5): bool
+    {
+        return $this->tracksStock() && $this->stock > 0 && $this->stock <= $threshold;
+    }
+
+    public function isOutOfStock(): bool
+    {
+        return $this->tracksStock() && $this->stock <= 0;
+    }
 }

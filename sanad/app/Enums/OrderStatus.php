@@ -109,4 +109,9 @@ enum OrderStatus: string implements HasColor, HasIcon, HasLabel
     {
         return [self::Confirmed->value, self::Shipped->value, self::Delivered->value];
     }
+
+    public static function failureValues(): array
+    {
+        return [self::Cancelled->value, self::Returned->value];
+    }
 }

@@ -32,6 +32,7 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
     Route::post('/cart/update', [CartController::class, 'update'])->name('cart.update');
     Route::get('/cart/summary', [CartController::class, 'summary'])->name('cart.summary');
+    Route::post('/cart/coupon', [CartController::class, 'coupon'])->name('cart.coupon');
     Route::get('/shipping', [CartController::class, 'shipping'])->name('shipping');
 });
 

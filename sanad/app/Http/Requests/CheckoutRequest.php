@@ -31,6 +31,7 @@ class CheckoutRequest extends FormRequest
             'area' => ['nullable', 'string', 'max:120'],
             'address' => ['required', 'string', 'min:5', 'max:255'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'website' => ['prohibited'], // honeypot
         ];
     }

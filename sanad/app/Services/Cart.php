@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Governorate;
 use App\Models\Variant;
 use Illuminate\Support\Collection;
+use RuntimeException;
 
 /**
  * Session cart: [variant_id => qty]. Prices are always read from the database,
@@ -24,7 +25,9 @@ class Cart
     public function add(int $variantId, int $qty = 1): void
     {
         $cart = $this->raw();
-        $cart[$variantId] = min(self::MAX_QTY, ($cart[$variantId] ?? 0) + max(1, $qty));
+        $next = min(self::MAX_QTY, ($cart[$variantId] ?? 0) + max(1, $qty));
+        $this->assertStock($variantId, $next);
+        $cart[$variantId] = $next;
         session([self::KEY => $cart]);
     }
 
@@ -34,9 +37,19 @@ class Cart
         if ($qty <= 0) {
             unset($cart[$variantId]);
         } else {
-            $cart[$variantId] = min(self::MAX_QTY, $qty);
+            $next = min(self::MAX_QTY, $qty);
+            $this->assertStock($variantId, $next);
+            $cart[$variantId] = $next;
         }
         session([self::KEY => $cart]);
+    }
+
+    private function assertStock(int $variantId, int $qty): void
+    {
+        $variant = Variant::find($variantId);
+        if ($variant) {
+            app(Inventory::class)->assertAvailable($variant, $qty);
+        }
     }
 
     public function clear(): void

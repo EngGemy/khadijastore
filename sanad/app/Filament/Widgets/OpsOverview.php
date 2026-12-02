@@ -49,6 +49,11 @@ class OpsOverview extends BaseWidget
             ->count();
 
         $pendingReviews = Review::where('is_approved', false)->count();
+        $lowStock = Variant::query()
+            ->whereNotNull('stock')
+            ->where('is_active', true)
+            ->where('stock', '<=', 5)
+            ->count();
 
         $staleNew = Order::query()
             ->where('status', OrderStatus::New)
@@ -92,6 +97,11 @@ class OpsOverview extends BaseWidget
                 ->descriptionIcon('heroicon-m-star')
                 ->color($pendingReviews ? 'warning' : 'gray')
                 ->url(ReviewResource::getUrl('index')),
+            Stat::make('مخزون منخفض', number_format($lowStock))
+                ->description($lowStock ? '٥ أو أقل / خلصان' : 'الكميات تحت السيطرة')
+                ->descriptionIcon('heroicon-m-archive-box')
+                ->color($lowStock ? 'danger' : 'success')
+                ->url(\App\Filament\Resources\ProductResource::getUrl('index')),
         ];
     }
 }

@@ -24,6 +24,7 @@ class Order extends Model
         'confirmed_at' => 'datetime',
         'shipped_at' => 'datetime',
         'delivered_at' => 'datetime',
+        'stock_deducted' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -101,10 +102,17 @@ class Order extends Model
         return $this->belongsTo(Governorate::class);
     }
 
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
     public function recalc(): void
     {
         $this->subtotal = (int) $this->items()->sum('line_total');
-        $this->total = $this->subtotal + $this->shipping_fee;
+        $discount = min((int) $this->discount_amount, $this->subtotal);
+        $this->discount_amount = $discount;
+        $this->total = max(0, $this->subtotal - $discount) + (int) $this->shipping_fee;
         $this->saveQuietly();
     }
 

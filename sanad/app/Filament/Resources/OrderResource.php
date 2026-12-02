@@ -305,12 +305,53 @@ class OrderResource extends Resource
                                 ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
                                 ->helperText('بيتملّا من المحافظة، وتقدر تعدّله'),
 
+                            Forms\Components\TextInput::make('coupon_code')
+                                ->label('كود خصم')
+                                ->live(onBlur: true)
+                                ->dehydrateStateUsing(fn (?string $state) => \App\Models\Coupon::normalizeCode($state))
+                                ->extraInputAttributes(['dir' => 'ltr', 'style' => 'text-transform:uppercase'])
+                                ->afterStateUpdated(function (?string $state, Get $get, Set $set) {
+                                    if (! filled($state)) {
+                                        $set('discount_amount', 0);
+                                        $set('coupon_id', null);
+
+                                        return;
+                                    }
+                                    try {
+                                        $subtotal = collect($get('items') ?? [])->sum(
+                                            fn ($i) => (int) ($i['price'] ?? 0) * (int) ($i['qty'] ?? 1)
+                                        );
+                                        $resolved = app(\App\Services\CouponService::class)->resolve($state, $subtotal);
+                                        $set('coupon_id', $resolved['coupon']->id);
+                                        $set('coupon_code', $resolved['coupon']->code);
+                                        $set('discount_amount', $resolved['discount']);
+                                    } catch (\InvalidArgumentException $e) {
+                                        $set('coupon_id', null);
+                                        $set('discount_amount', 0);
+                                        Notification::make()->title($e->getMessage())->danger()->send();
+                                    }
+                                }),
+
+                            Forms\Components\TextInput::make('discount_amount')
+                                ->label('خصم يدوي')
+                                ->numeric()
+                                ->suffix('ج')
+                                ->default(0)
+                                ->minValue(0)
+                                ->live(debounce: 300)
+                                ->helperText('أو اكتب كود خصم فوق'),
+
+                            Forms\Components\Hidden::make('coupon_id'),
+
                             Forms\Components\ViewField::make('totals_box')
                                 ->label('')
                                 ->view('filament.orders.totals')
+                                ->columnSpanFull()
                                 ->viewData(fn (Get $get): array => [
                                     'items' => $get('items') ?? [],
                                     'shipping_fee' => (int) ($get('shipping_fee') ?? 0),
+                                    'discount_amount' => (int) ($get('discount_amount') ?? 0),
+                                    'coupon_code' => $get('coupon_code'),
                                 ])
                                 ->dehydrated(false),
                         ]),
