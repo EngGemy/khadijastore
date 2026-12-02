@@ -61,6 +61,8 @@ class AdminPanelProvider extends PanelProvider
                     ->name('orders.invoices');
                 \Illuminate\Support\Facades\Route::get('/orders/{order}/invoice', [\App\Http\Controllers\Admin\OrderInvoiceController::class, 'show'])
                     ->name('orders.invoice');
+                \Illuminate\Support\Facades\Route::get('/orders/{order}/usage-schedule', [\App\Http\Controllers\Admin\OrderUsageScheduleController::class, 'show'])
+                    ->name('orders.usage-schedule');
             })
             ->middleware([
                 EncryptCookies::class,

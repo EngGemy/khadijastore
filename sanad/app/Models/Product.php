@@ -18,7 +18,17 @@ class Product extends Model
         'cost_per_gram' => 'float',
         'price_per_gram' => 'float',
         'discount_price_per_gram' => 'float',
+        'dose_grams' => 'float',
+        'take_days' => 'integer',
+        'rest_days' => 'integer',
+        'usage_methods' => 'array',
     ];
+
+    /** Whether this product has enough defaults to auto-build a usage schedule. */
+    public function hasUsageScheduleDefaults(): bool
+    {
+        return (float) $this->dose_grams > 0 && (int) $this->take_days > 0;
+    }
 
     public function getRouteKeyName(): string
     {
