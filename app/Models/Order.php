@@ -4,15 +4,19 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Observers\OrderObserver;
+use App\Services\DeletionAuditor;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 #[ObservedBy(OrderObserver::class)]
 class Order extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = [];
 
     protected $casts = [
@@ -24,6 +28,13 @@ class Order extends Model
 
     protected static function booted(): void
     {
+        static::deleting(function (Order $o) {
+            if ($o->isForceDeleting()) {
+                return;
+            }
+            DeletionAuditor::record($o);
+        });
+
         static::creating(function (Order $o) {
             $o->code ??= 'SND-'.strtoupper(Str::random(6));
             $o->country_code = $o->country_code ?: 'EG';

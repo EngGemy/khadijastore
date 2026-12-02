@@ -149,6 +149,45 @@ class CustomerResource extends Resource
                     ->url(fn (Customer $r) => ($local = phone_display_local($r->phone, $r->country_code ?: 'EG'))
                         ? 'tel:'.$local
                         : 'tel:'.$r->phone),
+                Tables\Actions\DeleteAction::make()
+                    ->label('')
+                    ->tooltip('حذف العميل')
+                    ->modalHeading('حذف العميل')
+                    ->modalDescription('الحذف بيتسجل في تقرير الحذف. العميل بيختفي من القائمة.')
+                    ->form([
+                        Forms\Components\Textarea::make('deletion_reason')
+                            ->label('سبب الحذف')
+                            ->required()
+                            ->minLength(5)
+                            ->rows(3),
+                    ])
+                    ->before(function (array $data) {
+                        \App\Services\DeletionAuditor::setReason($data['deletion_reason'] ?? null);
+                    }),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\BulkAction::make('delete_logged')
+                        ->label('حذف المحدد')
+                        ->icon('heroicon-o-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->form([
+                            Forms\Components\Textarea::make('deletion_reason')
+                                ->label('سبب الحذف')
+                                ->required()
+                                ->minLength(5)
+                                ->rows(3),
+                        ])
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records, array $data) {
+                            $reason = $data['deletion_reason'] ?? null;
+                            $records->each(function (Customer $record) use ($reason) {
+                                \App\Services\DeletionAuditor::setReason($reason);
+                                $record->delete();
+                            });
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
             ]);
     }
 
