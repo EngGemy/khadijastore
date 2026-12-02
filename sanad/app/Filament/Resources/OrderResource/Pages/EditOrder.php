@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\OrderResource\Pages;
 
+use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -239,8 +240,31 @@ class EditOrder extends EditRecord
             Actions\Action::make('wa')->label('واتساب نص')->icon('heroicon-o-chat-bubble-left-right')->color('gray')
                 ->url(fn () => $this->record->whatsapp_url, shouldOpenInNewTab: true),
             Actions\Action::make('call')->label('اتصال')->icon('heroicon-o-phone')->color('gray')->url(fn () => 'tel:'.$this->record->phone),
+            Actions\Action::make('cancel')
+                ->label('إلغاء')
+                ->icon('heroicon-o-x-circle')
+                ->color('gray')
+                ->visible(fn () => ! $this->record->status->isTerminal())
+                ->requiresConfirmation()
+                ->action(function () {
+                    $this->record->update(['status' => OrderStatus::Cancelled]);
+                    $this->refreshFormData(['status']);
+                    Notification::make()->title('الطلب اتلغى')->success()->send();
+                }),
+            Actions\Action::make('return')
+                ->label('مرتجع')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('danger')
+                ->visible(fn () => in_array($this->record->status, [OrderStatus::Shipped, OrderStatus::Delivered], true))
+                ->requiresConfirmation()
+                ->action(function () {
+                    $this->record->update(['status' => OrderStatus::Returned]);
+                    $this->refreshFormData(['status']);
+                    Notification::make()->title('اتسجّل مرتجع')->success()->send();
+                }),
             Actions\DeleteAction::make()
                 ->label('حذف الطلب')
+                ->visible(fn () => auth()->user()?->isAdmin() ?? false)
                 ->modalHeading('حذف الطلب '.$this->record->code)
                 ->modalDescription('الحذف بيتسجل في تقرير الحذف باسم الأدمن والسبب. الطلب بيختفي من القائمة العادية.')
                 ->form([

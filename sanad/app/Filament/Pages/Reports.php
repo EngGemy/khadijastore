@@ -181,12 +181,25 @@ class Reports extends Page implements HasForms
                     $q->whereNull('meta_title')->orWhere('meta_title', '')
                         ->orWhereNull('meta_description')->orWhere('meta_description', '');
                 })->count(),
+            'missing_cost' => Variant::query()
+                ->where('is_active', true)
+                ->whereNull('cost')
+                ->whereHas('product', fn ($q) => $q->where('is_active', true)->whereNull('cost_per_gram'))
+                ->count(),
         ];
     }
 
     private function estimateCost(OrderItem $row): ?int
     {
-        $product = $row->variant?->product;
+        $qty = max(1, (int) $row->qty);
+        $variant = $row->variant;
+
+        // Packs / offers: use the explicit variant cost when present.
+        if ($variant && $variant->cost !== null) {
+            return (int) $variant->cost * $qty;
+        }
+
+        $product = $variant?->product;
         if (! $product || $product->cost_per_gram === null) {
             return null;
         }
@@ -202,7 +215,7 @@ class Reports extends Page implements HasForms
             return null;
         }
 
-        return (int) round($product->cost_per_gram * $grams * (int) $row->qty);
+        return (int) round($product->cost_per_gram * $grams * $qty);
     }
 
     public function exportCsv(): StreamedResponse

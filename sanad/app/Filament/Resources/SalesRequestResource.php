@@ -86,23 +86,45 @@ class SalesRequestResource extends Resource
                         ->afterStateUpdated(function (Set $set, ?string $state) {
                             if ($o = Order::find($state)) {
                                 $set('customer_name', $o->customer_name);
-                                $set('phone', $o->phone);
+                                $set('country_code', $o->country_code ?: 'EG');
+                                $set('phone', phone_display_local($o->phone, $o->country_code ?: 'EG') ?? $o->phone);
                             }
                         }),
                     Forms\Components\TextInput::make('customer_name')->label('الاسم')->required()->maxLength(80)
                         ->live(onBlur: true),
+                    Forms\Components\Select::make('country_code')
+                        ->label('الدولة')
+                        ->options(fn () => country_options())
+                        ->default('EG')
+                        ->required()
+                        ->searchable()
+                        ->live(),
                     Forms\Components\TextInput::make('phone')->label('الموبايل')->tel()->required()
-                        ->regex('/^01[0125][0-9]{8}$/')
-                        ->placeholder('01xxxxxxxxx')
+                        ->prefix(fn (Get $get) => '+'.(country_dial($get('country_code') ?: 'EG') ?: ''))
+                        ->placeholder(fn (Get $get) => ($get('country_code') ?: 'EG') === 'EG' ? '010xxxxxxxx' : '5xxxxxxxx')
                         ->extraInputAttributes(['dir' => 'ltr', 'class' => 'text-right'])
                         ->live(onBlur: true)
+                        ->dehydrateStateUsing(function (?string $state, Get $get) {
+                            $country = detect_phone_country($state) ?: ($get('country_code') ?: 'EG');
+
+                            return normalize_phone($state, $country) ?? $state;
+                        })
+                        ->formatStateUsing(fn (?string $state, Get $get) => phone_display_local($state, $get('country_code') ?: 'EG') ?? $state)
+                        ->rule(fn (Get $get) => function (string $attribute, $value, $fail) use ($get) {
+                            $country = detect_phone_country((string) $value) ?: ($get('country_code') ?: 'EG');
+                            if (! normalize_phone((string) $value, $country)) {
+                                $fail($country === 'EG'
+                                    ? 'رقم الموبايل لازم يكون مصري صحيح (010/011/012/015)'
+                                    : 'رقم الموبايل غير صالح');
+                            }
+                        })
                         ->suffixActions([
                             Action::make('wa')->icon('heroicon-m-chat-bubble-left-right')->color('success')->tooltip('واتساب')
-                                ->url(fn (?string $state) => SalesRequest::waLink((string) $state), shouldOpenInNewTab: true)
-                                ->hidden(fn (?string $state) => strlen((string) $state) < 11),
+                                ->url(fn (?string $state, Get $get) => SalesRequest::waLink((string) $state, '', $get('country_code') ?: 'EG'), shouldOpenInNewTab: true)
+                                ->hidden(fn (?string $state) => strlen(preg_replace('/\D/', '', (string) $state)) < 8),
                             Action::make('call')->icon('heroicon-m-phone')->tooltip('اتصال')
-                                ->url(fn (?string $state) => 'tel:'.$state)
-                                ->hidden(fn (?string $state) => strlen((string) $state) < 11),
+                                ->url(fn (?string $state, Get $get) => 'tel:'.(phone_display_local($state, $get('country_code') ?: 'EG') ?? $state))
+                                ->hidden(fn (?string $state) => strlen(preg_replace('/\D/', '', (string) $state)) < 8),
                         ]),
                 ]),
 

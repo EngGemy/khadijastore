@@ -25,7 +25,7 @@ class QuoteBuilder extends Page implements HasForms
 
     protected static ?string $title = 'عرض السعر';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 5;
 
     protected static string $view = 'filament.pages.quote-builder';
 

@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\OrderStatus;
-use App\Filament\Resources\OfferResource;
 use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\ReviewResource;
 use App\Filament\Resources\SalesRequestResource;
@@ -11,6 +10,7 @@ use App\Models\Order;
 use App\Models\Review;
 use App\Models\SalesRequest;
 use App\Models\Variant;
+use App\Services\GeminiUsageCoach;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -50,29 +50,45 @@ class OpsOverview extends BaseWidget
 
         $pendingReviews = Review::where('is_approved', false)->count();
 
+        $staleNew = Order::query()
+            ->where('status', OrderStatus::New)
+            ->where('created_at', '<', now()->subHours(2))
+            ->count();
+
+        $withoutPlan = Order::query()
+            ->whereIn('status', [OrderStatus::Confirmed->value, OrderStatus::Shipped->value, OrderStatus::Delivered->value])
+            ->whereDoesntHave('usagePlans')
+            ->count();
+
+        $geminiOn = app(GeminiUsageCoach::class)->enabled();
+
         return [
             Stat::make('متابعات متأخرة', number_format($overdue))
                 ->description($dueToday ? "{$dueToday} ميعادها النهارده" : 'مفيش مواعيد النهارده')
                 ->descriptionIcon('heroicon-m-phone-arrow-up-right')
                 ->color($overdue ? 'danger' : 'success')
                 ->url(SalesRequestResource::getUrl('index')),
-            Stat::make('طلبات في الطريق', number_format($pipeline))
-                ->description(sprintf(
-                    'جديد %d · متأكد %d · اتشحن %d',
-                    (int) ($byStatus[OrderStatus::New->value] ?? 0),
-                    (int) ($byStatus[OrderStatus::Confirmed->value] ?? 0),
-                    (int) ($byStatus[OrderStatus::Shipped->value] ?? 0),
-                ))
-                ->descriptionIcon('heroicon-m-truck')
-                ->color($pipeline ? 'info' : 'gray')
-                ->url(OrderResource::getUrl('index')),
-            Stat::make('عروض شغالة', number_format($liveOffers))
-                ->description($expiring ? "{$expiring} بتنتهي خلال أسبوع" : 'مفيش عروض قريبة الانتهاء')
-                ->descriptionIcon('heroicon-m-tag')
-                ->color($expiring ? 'warning' : 'success')
-                ->url(OfferResource::getUrl('index')),
+            Stat::make('جديد متأخر', number_format($staleNew))
+                ->description($pipeline
+                    ? sprintf('في الطريق: جديد %d · متأكد %d · اتشحن %d',
+                        (int) ($byStatus[OrderStatus::New->value] ?? 0),
+                        (int) ($byStatus[OrderStatus::Confirmed->value] ?? 0),
+                        (int) ($byStatus[OrderStatus::Shipped->value] ?? 0))
+                    : 'مفيش طلبات مستنية')
+                ->descriptionIcon('heroicon-m-clock')
+                ->color($staleNew ? 'danger' : 'success')
+                ->url(OrderResource::getUrl('index', [
+                    'tableFilters' => ['stale_new' => ['isActive' => true]],
+                ])),
+            Stat::make('من غير خطة أعشاب', number_format($withoutPlan))
+                ->description($geminiOn ? 'طلبات مؤكدة/متشحونة محتاجة خطة' : 'مفتاح Gemini مش متضبط')
+                ->descriptionIcon('heroicon-m-sparkles')
+                ->color($withoutPlan ? 'warning' : 'success')
+                ->url(OrderResource::getUrl('index', [
+                    'tableFilters' => ['no_usage_plan' => ['isActive' => true]],
+                ])),
             Stat::make('تقييمات معلّقة', number_format($pendingReviews))
-                ->description('مستنية موافقة قبل ما تظهر')
+                ->description($expiring ? "عروض بتنتهي قريب: {$expiring} من {$liveOffers}" : 'مستنية موافقة قبل ما تظهر')
                 ->descriptionIcon('heroicon-m-star')
                 ->color($pendingReviews ? 'warning' : 'gray')
                 ->url(ReviewResource::getUrl('index')),

@@ -19,6 +19,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\HtmlString;
 
 class OrderResource extends Resource
@@ -495,9 +496,34 @@ class OrderResource extends Resource
                         ->options(OrderStatus::class)
                         ->default(OrderStatus::New)
                         ->required()
+                        ->live()
                         ->columns(2)
                         ->extraAttributes(['class' => 'fi-sanad-status-toggle']),
                 ]),
+
+                Forms\Components\Section::make('الشحن والتتبع')
+                    ->visible(fn (Get $get) => in_array($get('status'), [
+                        OrderStatus::Shipped->value,
+                        OrderStatus::Delivered->value,
+                        OrderStatus::Shipped,
+                        OrderStatus::Delivered,
+                    ], true))
+                    ->schema([
+                        Forms\Components\TextInput::make('carrier')
+                            ->label('شركة الشحن')
+                            ->placeholder('بوسطة / أرامكس / …')
+                            ->maxLength(80),
+                        Forms\Components\TextInput::make('tracking_number')
+                            ->label('رقم التتبع')
+                            ->placeholder('اختياري')
+                            ->maxLength(80)
+                            ->extraInputAttributes(['dir' => 'ltr']),
+                        Forms\Components\TextInput::make('shipped_note')
+                            ->label('ملاحظة للشحن')
+                            ->placeholder('هيوصل بكرة بالليل…')
+                            ->maxLength(160)
+                            ->columnSpanFull(),
+                    ]),
 
                 Forms\Components\Section::make('تاريخ العميل')->schema([
                     Forms\Components\ViewField::make('customer_history')
@@ -586,6 +612,19 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->label('الحالة')
                     ->badge(),
+                Tables\Columns\TextColumn::make('usage_plans_count')
+                    ->label('خطة')
+                    ->counts('usagePlans')
+                    ->badge()
+                    ->color(fn ($state) => ((int) $state) > 0 ? 'success' : 'gray')
+                    ->formatStateUsing(fn ($state) => ((int) $state) > 0 ? (string) $state : '—')
+                    ->alignCenter()
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('tracking_number')
+                    ->label('التتبع')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->description(fn (Order $r) => $r->carrier),
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('من')
                     ->since()
@@ -604,6 +643,14 @@ class OrderResource extends Resource
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')->label('الحالة')->options(OrderStatus::class)->multiple(),
+                Tables\Filters\Filter::make('stale_new')
+                    ->label('جديد متأخر (+٢ ساعة)')
+                    ->query(fn (Builder $q) => $q
+                        ->where('status', OrderStatus::New)
+                        ->where('created_at', '<', now()->subHours(2))),
+                Tables\Filters\Filter::make('no_usage_plan')
+                    ->label('من غير خطة أعشاب')
+                    ->query(fn (Builder $q) => $q->whereDoesntHave('usagePlans')),
                 Tables\Filters\SelectFilter::make('governorate_id')
                     ->label('المحافظة')
                     ->options(fn () => Governorate::orderBy('name')->pluck('name', 'id'))
@@ -621,6 +668,7 @@ class OrderResource extends Resource
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['from'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
                         ->when($data['to'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))),
+                Tables\Filters\TrashedFilter::make()->label('المحذوف'),
             ])
             ->actions([
                 Tables\Actions\Action::make('wa_card')->label('')->tooltip('واتساب + صورة الطلب')->icon('heroicon-o-photo')->color('success')
@@ -639,15 +687,51 @@ class OrderResource extends Resource
                     ->icon(fn (Order $r) => $r->status->next()?->icon() ?? 'heroicon-o-check')
                     ->color(fn (Order $r) => $r->status->next()?->color() ?? 'gray')
                     ->visible(fn (Order $r) => (bool) $r->status->next())
-                    ->requiresConfirmation()
                     ->modalHeading(fn (Order $r) => 'تأكيد: '.$r->status->next()?->label())
-                    ->action(function (Order $r) {
+                    ->form(fn (Order $r) => $r->status->next() === OrderStatus::Shipped ? [
+                        Forms\Components\TextInput::make('carrier')->label('شركة الشحن')->placeholder('بوسطة / أرامكس / …'),
+                        Forms\Components\TextInput::make('tracking_number')->label('رقم التتبع')->extraInputAttributes(['dir' => 'ltr']),
+                        Forms\Components\TextInput::make('shipped_note')->label('ملاحظة للشحن')->placeholder('اختياري'),
+                    ] : [])
+                    ->action(function (Order $r, array $data) {
                         $next = $r->status->next();
                         if (! $next) {
                             return;
                         }
-                        $r->update(['status' => $next]);
+                        $payload = ['status' => $next];
+                        if ($next === OrderStatus::Shipped) {
+                            foreach (['carrier', 'tracking_number', 'shipped_note'] as $field) {
+                                if (filled($data[$field] ?? null)) {
+                                    $payload[$field] = $data[$field];
+                                }
+                            }
+                        }
+                        $r->update($payload);
                         Notification::make()->title("الطلب {$r->code}: {$next->label()}")->success()->send();
+                    }),
+                Tables\Actions\Action::make('cancel')
+                    ->label('')
+                    ->tooltip('إلغاء')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('gray')
+                    ->visible(fn (Order $r) => ! $r->status->isTerminal())
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (Order $r) => 'إلغاء الطلب '.$r->code)
+                    ->action(function (Order $r) {
+                        $r->update(['status' => OrderStatus::Cancelled]);
+                        Notification::make()->title("الطلب {$r->code}: ملغي")->success()->send();
+                    }),
+                Tables\Actions\Action::make('return')
+                    ->label('')
+                    ->tooltip('مرتجع')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(fn (Order $r) => in_array($r->status, [OrderStatus::Shipped, OrderStatus::Delivered], true))
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (Order $r) => 'تسجيل مرتجع '.$r->code)
+                    ->action(function (Order $r) {
+                        $r->update(['status' => OrderStatus::Returned]);
+                        Notification::make()->title("الطلب {$r->code}: مرتجع")->success()->send();
                     }),
                 Tables\Actions\Action::make('invoice')
                     ->label('')
@@ -656,9 +740,11 @@ class OrderResource extends Resource
                     ->color('gray')
                     ->url(fn (Order $r) => route('filament.admin.orders.invoice', $r), shouldOpenInNewTab: true),
                 Tables\Actions\EditAction::make()->label(''),
+                Tables\Actions\RestoreAction::make()->label('')->tooltip('استرجاع'),
                 Tables\Actions\DeleteAction::make()
                     ->label('')
                     ->tooltip('حذف')
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false)
                     ->modalHeading('حذف الطلب')
                     ->modalDescription('الحذف بيتسجل في تقرير الحذف.')
                     ->form([
@@ -690,6 +776,7 @@ class OrderResource extends Resource
                         ->label('حذف المحدد')
                         ->icon('heroicon-o-trash')
                         ->color('danger')
+                        ->visible(fn () => auth()->user()?->isAdmin() ?? false)
                         ->requiresConfirmation()
                         ->modalHeading('حذف الطلبات المحددة')
                         ->modalDescription('كل حذف بيتسجل في تقرير الحذف باسمك.')
@@ -712,6 +799,7 @@ class OrderResource extends Resource
                                 ->send();
                         })
                         ->deselectRecordsAfterCompletion(),
+                    Tables\Actions\RestoreBulkAction::make()->label('استرجاع المحدد'),
                 ]),
             ])
             ->emptyStateHeading('لسه مفيش طلبات')
@@ -720,7 +808,9 @@ class OrderResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['items.variant.product.images', 'governorate']);
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class])
+            ->with(['items.variant.product.images', 'governorate']);
     }
 
     public static function getPages(): array

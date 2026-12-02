@@ -9,6 +9,9 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class OrderStatsOverview extends BaseWidget
 {
+    /** Shown only on the orders list via getHeaderWidgets — not the main dashboard. */
+    protected static bool $isDiscovered = false;
+
     protected static ?string $pollingInterval = '30s';
 
     protected function getStats(): array
@@ -17,7 +20,7 @@ class OrderStatsOverview extends BaseWidget
 
         $todaySales = (int) Order::query()
             ->whereDate('created_at', today())
-            ->whereIn('status', [OrderStatus::Confirmed, OrderStatus::Delivered])
+            ->whereIn('status', OrderStatus::counted())
             ->sum('total');
 
         $pendingConfirm = Order::where('status', OrderStatus::New)->count();
@@ -35,7 +38,7 @@ class OrderStatsOverview extends BaseWidget
                 ->url(route('filament.admin.resources.orders.index', ['activeTab' => 'all'])),
 
             Stat::make('مبيعات النهارده', money($todaySales))
-                ->description('متأكد + اتسلّم')
+                ->description('متأكد + اتشحن + اتسلّم')
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color(OrderStatus::Delivered->color()),
 

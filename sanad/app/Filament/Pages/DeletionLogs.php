@@ -27,6 +27,11 @@ class DeletionLogs extends Page implements HasTable
 
     protected static string $view = 'filament.pages.deletion-logs';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isAdmin() ?? false;
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -70,6 +75,15 @@ class DeletionLogs extends Page implements HasTable
                         Order::class => 'طلب',
                         Customer::class => 'عميل',
                     ]),
+                Tables\Filters\Filter::make('created_at')
+                    ->label('التاريخ')
+                    ->form([
+                        \Filament\Forms\Components\DatePicker::make('from')->label('من'),
+                        \Filament\Forms\Components\DatePicker::make('until')->label('إلى'),
+                    ])
+                    ->query(fn (\Illuminate\Database\Eloquent\Builder $query, array $data) => $query
+                        ->when($data['from'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
+                        ->when($data['until'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))),
             ])
             ->actions([
                 Tables\Actions\Action::make('snapshot')
