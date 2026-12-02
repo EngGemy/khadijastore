@@ -10,13 +10,15 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class ExpiringOffers extends BaseWidget
 {
-    protected static ?int $sort = 9;
+    protected static bool $isDiscovered = false;
+
+    protected static ?int $sort = 8;
 
     protected static ?string $heading = 'عروض بتنتهي قريب';
 
     protected int|string|array $columnSpan = [
-        'md' => 2,
-        'xl' => 1,
+        'md' => 1,
+        'xl' => 6,
     ];
 
     public function table(Table $table): Table
@@ -31,22 +33,23 @@ class ExpiringOffers extends BaseWidget
                     ->where('offer_ends_at', '>=', now())
                     ->where('offer_ends_at', '<=', now()->addDays(14))
                     ->orderBy('offer_ends_at')
-                    ->limit(8)
+                    ->limit(6)
             )
             ->paginated(false)
             ->emptyStateHeading('مفيش عروض قريبة الانتهاء')
             ->emptyStateIcon('heroicon-o-tag')
             ->columns([
-                Tables\Columns\TextColumn::make('product.name')->label('المنتج')->limit(24),
-                Tables\Columns\TextColumn::make('name')->label('العرض')->limit(20),
+                Tables\Columns\TextColumn::make('product.name')->label('المنتج')->limit(22)->wrap(),
+                Tables\Columns\TextColumn::make('name')->label('العرض')->limit(18),
                 Tables\Columns\TextColumn::make('price')->label('السعر')->suffix(' ج'),
                 Tables\Columns\TextColumn::make('offer_ends_at')->label('ينتهي')->since()
                     ->color(fn (Variant $r) => $r->offer_ends_at?->lte(now()->addDays(3)) ? 'danger' : 'warning'),
             ])
-            ->actions([
-                Tables\Actions\Action::make('open')
-                    ->label('افتح')
-                    ->url(OfferResource::getUrl('index')),
+            ->headerActions([
+                Tables\Actions\Action::make('all')
+                    ->label('كل العروض')
+                    ->url(OfferResource::getUrl('index'))
+                    ->link(),
             ]);
     }
 }

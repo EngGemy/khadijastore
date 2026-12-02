@@ -2,6 +2,50 @@
 
 @config 'tailwind.config.js';
 
+/* ── Dashboard layout ────────────────────────────────────────────────── */
+
+.fi-dashboard-page .fi-header-heading {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.fi-dashboard-page .fi-header-subheading {
+    margin-top: 0.25rem;
+    color: rgb(120 113 108);
+}
+
+.dark .fi-dashboard-page .fi-header-subheading {
+    color: rgb(168 162 158);
+}
+
+.fi-dashboard-page .fi-wi-stats-overview {
+    margin-bottom: 0.25rem;
+}
+
+.fi-dashboard-page .fi-wi-stats-overview-stats {
+    gap: 0.85rem;
+}
+
+.fi-dashboard-page .fi-wi-stats-overview-stat {
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(47, 74, 16, 0.04);
+}
+
+.fi-dashboard-page .fi-wi-chart,
+.fi-dashboard-page .fi-wi-table {
+    border-radius: 1rem;
+}
+
+.fi-dashboard-page .fi-section,
+.fi-dashboard-page .fi-wi-widget {
+    height: 100%;
+}
+
+.fi-dashboard-page .fi-wi-chart .fi-wi-chart-canvas {
+    min-height: 220px;
+}
+
 /* ── Sanad order admin theme ─────────────────────────────────────────── */
 
 .fi-sanad-price input,

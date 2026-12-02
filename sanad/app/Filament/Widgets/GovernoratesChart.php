@@ -8,16 +8,20 @@ use Filament\Widgets\ChartWidget;
 
 class GovernoratesChart extends ChartWidget
 {
-    protected static ?string $heading = 'أعلى المحافظات · آخر 30 يوم';
+    protected static bool $isDiscovered = false;
 
-    protected static ?int $sort = 8;
+    protected static ?string $heading = 'أعلى المحافظات';
 
-    protected static ?string $maxHeight = '280px';
+    protected static ?string $description = 'آخر 30 يوم';
+
+    protected static ?int $sort = 6;
 
     protected int|string|array $columnSpan = [
-        'md' => 1,
-        'xl' => 1,
+        'md' => 2,
+        'xl' => 4,
     ];
+
+    protected static ?string $maxHeight = '260px';
 
     protected function getData(): array
     {
@@ -32,14 +36,13 @@ class GovernoratesChart extends ChartWidget
             ->get();
 
         return [
-            'datasets' => [
-                [
-                    'label' => 'طلبات',
-                    'data' => $rows->pluck('c')->map(fn ($v) => (int) $v)->all(),
-                    'backgroundColor' => 'rgba(47, 74, 16, 0.75)',
-                    'borderRadius' => 6,
-                ],
-            ],
+            'datasets' => [[
+                'label' => 'طلبات',
+                'data' => $rows->pluck('c')->map(fn ($v) => (int) $v)->all() ?: [0],
+                'backgroundColor' => 'rgba(47, 74, 16, 0.8)',
+                'borderRadius' => 6,
+                'barThickness' => 16,
+            ]],
             'labels' => $rows->pluck('gname')->all() ?: ['—'],
         ];
     }
@@ -47,6 +50,7 @@ class GovernoratesChart extends ChartWidget
     protected function getOptions(): array
     {
         return [
+            'maintainAspectRatio' => false,
             'indexAxis' => 'y',
             'plugins' => ['legend' => ['display' => false]],
             'scales' => [

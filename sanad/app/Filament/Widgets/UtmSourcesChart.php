@@ -8,9 +8,18 @@ use Filament\Widgets\ChartWidget;
 
 class UtmSourcesChart extends ChartWidget
 {
-    protected static ?string $heading = 'قنوات الجذب · آخر 30 يوم';
+    protected static bool $isDiscovered = false;
 
-    protected static ?int $sort = 7;
+    protected static ?string $heading = 'قنوات الجذب';
+
+    protected static ?string $description = 'آخر 30 يوم';
+
+    protected static ?int $sort = 5;
+
+    protected int|string|array $columnSpan = [
+        'md' => 1,
+        'xl' => 4,
+    ];
 
     protected static ?string $maxHeight = '260px';
 
@@ -30,8 +39,8 @@ class UtmSourcesChart extends ChartWidget
         return [
             'datasets' => [[
                 'label' => 'طلبات',
-                'data' => $rows->pluck('c')->map(fn ($v) => (int) $v)->all(),
-                'backgroundColor' => array_slice($colors, 0, max(1, $rows->count())),
+                'data' => $rows->pluck('c')->map(fn ($v) => (int) $v)->all() ?: [0],
+                'backgroundColor' => array_slice($colors, 0, max(1, $rows->count() ?: 1)),
             ]],
             'labels' => $rows->pluck('src')->all() ?: ['—'],
         ];
@@ -40,6 +49,7 @@ class UtmSourcesChart extends ChartWidget
     protected function getOptions(): array
     {
         return [
+            'maintainAspectRatio' => false,
             'scales' => ['x' => ['display' => false], 'y' => ['display' => false]],
             'plugins' => ['legend' => ['position' => 'bottom', 'rtl' => true, 'textDirection' => 'rtl']],
         ];
