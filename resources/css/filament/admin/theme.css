@@ -55,6 +55,37 @@
     min-height: 2.75rem;
 }
 
+/* Status sidebar: 2-col wrap, never overflow the card */
+.fi-sanad-status-toggle {
+    width: 100%;
+    max-width: 100%;
+}
+
+.fi-sanad-status-toggle .fi-fo-toggle-buttons-btngroup,
+.fi-sanad-status-toggle .fi-bt-group,
+.fi-sanad-status-toggle .fi-btn-group,
+.fi-sanad-status-toggle [role="listbox"],
+.fi-sanad-status-toggle > div {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    width: 100% !important;
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+.fi-sanad-status-toggle button,
+.fi-sanad-status-toggle label,
+.fi-sanad-status-toggle .fi-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: center;
+    min-height: 2.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .fi-sanad-gram-hint .fi-fo-field-wrp-helper-text,
 .fi-sanad-gram-hint .fi-fo-helper-text {
     margin-top: 0.4rem;
@@ -210,15 +241,6 @@ button.fi-sanad-step:disabled {
     .fi-sanad-line-total {
         font-size: 1.15rem;
         min-height: 3rem;
-    }
-
-    /* Status chips: wrap cleanly on phone */
-    .fi-resource-orders .fi-fo-toggle-buttons .fi-bt-group,
-    .fi-resource-orders .fi-fo-toggle-buttons .fi-btn-group {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.4rem;
-        width: 100%;
     }
 
     /* Orders list: stack rows into readable cards on phone width */
