@@ -63,7 +63,7 @@
                         class="btn h-12 flex-1 text-cream" style="background: {{ $accent }}">اطلب العرض</button>
             @endif
             <a href="{{ wa_link('عايز أطلب '.$d->label) }}" target="_blank" rel="noopener" aria-label="اطلب {{ $d->name }} واتساب"
-               class="btn h-12 w-12 border-2 border-leaf/25 bg-white text-leaf hover:bg-leaf/5"><x-icon name="wa" class="h-5 w-5"/></a>
+               class="btn-icon border-2 border-leaf/25 bg-white text-leaf hover:bg-leaf/5"><x-icon name="wa" class="h-5 w-5"/></a>
         </div>
     </div>
 </article>

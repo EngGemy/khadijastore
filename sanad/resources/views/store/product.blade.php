@@ -152,7 +152,7 @@
                     </div>
                     <div class="mt-3 hidden gap-2.5 md:flex">
                         <button type="button" @click="$store.quick.show(v.quick); $store.quick.qty = qty" class="btn-gold shine h-12 flex-1 font-display text-lg">اطلب سريع · الدفع عند الاستلام</button>
-                        <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa h-12 w-12" aria-label="اطلب واتساب"><x-icon name="wa" class="h-6 w-6"/></a>
+                        <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa btn-icon" aria-label="اطلب واتساب"><x-icon name="wa" class="h-6 w-6"/></a>
                     </div>
                 </div>
             </template>

@@ -91,7 +91,7 @@ class Order extends Model
     {
         return match ($this->source) {
             'quick' => 'طلب سريع',
-            'manual' => 'طلب يدوي',
+            'manual' => 'المندوب',
             default => 'السلة',
         };
     }

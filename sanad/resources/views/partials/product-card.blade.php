@@ -40,7 +40,7 @@
                     @click="add()"
                     :disabled="$store.cart.busy === {{ $v->id }}"
                     aria-label="أضف للسلة"
-                    class="btn grid h-11 w-11 shrink-0 place-items-center border border-cream-400 text-leaf hover:bg-cream-200">
+                    class="btn-icon h-11 w-11 border border-cream-400 text-leaf hover:bg-cream-200">
                     <x-icon name="cart-plus" class="h-5 w-5" x-show="!added"/>
                     <x-icon name="check" class="h-5 w-5 text-leaf" x-cloak x-show="added"/>
                 </button>

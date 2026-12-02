@@ -22,6 +22,8 @@
 
 @layer components {
     .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-60; }
+    /* Icon-only square: kill btn px-5 so the glyph isn't crushed to ~5px. */
+    .btn-icon { @apply btn h-12 w-12 shrink-0 gap-0 p-0; }
     .btn-gold { @apply btn bg-gold text-night hover:bg-gold-light; }
     .btn-leaf { @apply btn bg-leaf text-cream hover:brightness-110; }
     .btn-ghost { @apply btn border border-cream/30 text-cream hover:bg-cream/5; }

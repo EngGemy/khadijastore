@@ -17,7 +17,7 @@ class ListOrders extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [Actions\CreateAction::make()->label('طلب يدوي (من واتساب/تليفون)')];
+        return [Actions\CreateAction::make()->label('طلب مندوب (واتساب/تليفون)')];
     }
 
     protected function getHeaderWidgets(): array
