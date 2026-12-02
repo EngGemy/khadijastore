@@ -13,17 +13,34 @@ class User extends Authenticatable implements FilamentUser
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password'];
+    protected $fillable = ['name', 'email', 'password', 'is_active', 'role'];
 
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public static function roleOptions(): array
+    {
+        return [
+            'admin' => 'مدير',
+            'staff' => 'موظف مبيعات',
+        ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return ($this->role ?: 'admin') === 'admin';
     }
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return (bool) $this->is_active;
     }
 }

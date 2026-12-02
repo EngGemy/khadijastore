@@ -25,6 +25,11 @@ class StoreSettings extends Page implements HasForms
 
     protected static string $view = 'filament.pages.store-settings';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isAdmin() ?? false;
+    }
+
     public ?array $data = [];
 
     private const LISTS = ['trust_badges', 'order_steps', 'about_facts'];

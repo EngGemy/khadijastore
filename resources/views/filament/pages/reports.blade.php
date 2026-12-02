@@ -27,12 +27,13 @@
         <x-filament::section>
             <x-slot name="heading">حالة الكتالوج</x-slot>
             @php($c = $this->catalog)
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-sm">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 text-sm">
                 <div><span class="text-gray-500">منتجات نشطة</span><div class="text-lg font-semibold">{{ $c['products_active'] }}</div></div>
                 <div><span class="text-gray-500">غير نشطة</span><div class="text-lg font-semibold">{{ $c['products_inactive'] }}</div></div>
                 <div><span class="text-gray-500">عروض شغالة</span><div class="text-lg font-semibold">{{ $c['offers_live'] }}</div></div>
                 <div><span class="text-gray-500">كل العروض</span><div class="text-lg font-semibold">{{ $c['offers_total'] }}</div></div>
                 <div><span class="text-gray-500">بدون meta</span><div class="text-lg font-semibold">{{ $c['missing_meta'] }}</div></div>
+                <div><span class="text-gray-500">بدون تكلفة</span><div class="text-lg font-semibold {{ ($c['missing_cost'] ?? 0) > 0 ? 'text-warning-600' : '' }}">{{ $c['missing_cost'] ?? 0 }}</div></div>
             </div>
         </x-filament::section>
 

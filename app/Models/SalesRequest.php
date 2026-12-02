@@ -119,15 +119,18 @@ class SalesRequest extends Model
         };
     }
 
-    /** Egyptian number in international form for wa.me links. */
-    public static function intlPhone(string $phone): string
+    /** Digits for wa.me — uses shared phone helpers (supports international). */
+    public static function intlPhone(string $phone, ?string $countryCode = 'EG'): string
     {
-        return '2'.ltrim(preg_replace('/\D/', '', $phone), '+');
+        $country = detect_phone_country($phone) ?: ($countryCode ?: 'EG');
+
+        return phone_wa($phone, $country)
+            ?? ltrim(preg_replace('/\D/', '', $phone), '0+');
     }
 
-    public static function waLink(string $phone, string $text = ''): string
+    public static function waLink(string $phone, string $text = '', ?string $countryCode = 'EG'): string
     {
-        return 'https://wa.me/'.self::intlPhone($phone).($text !== '' ? '?text='.rawurlencode($text) : '');
+        return 'https://wa.me/'.self::intlPhone($phone, $countryCode).($text !== '' ? '?text='.rawurlencode($text) : '');
     }
 
     public function getWhatsappUrlAttribute(): string
@@ -139,6 +142,6 @@ class SalesRequest extends Model
             SalesRequestType::FollowUp => "أهلًا {$name}، معاك سند. بطمّن على طلبك وأي حاجة محتاجها.",
         };
 
-        return self::waLink($this->phone, $text);
+        return self::waLink($this->phone, $text, $this->country_code ?: 'EG');
     }
 }

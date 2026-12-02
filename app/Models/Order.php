@@ -131,7 +131,7 @@ class Order extends Model
         $head = match ($this->status) {
             OrderStatus::New => "استلمنا طلبك رقم {$this->code}، وهنتواصل معاك لتأكيده.",
             OrderStatus::Confirmed => "تم تأكيد طلبك رقم {$this->code} ✅",
-            OrderStatus::Shipped => "طلبك رقم {$this->code} اتشحن وهو في الطريق ليك 🚚",
+            OrderStatus::Shipped => "طلبك رقم {$this->code} اتشحن وهو في الطريق ليك 🚚".$this->trackingWhatsappLine(),
             OrderStatus::Delivered => "تم استلام طلبك رقم {$this->code} ✅ شكرًا إنك اخترت سند.",
             OrderStatus::Cancelled => "طلبك رقم {$this->code} اتلغى. لو محتاج مساعدة كلمنا.",
             OrderStatus::Returned => "تم تسجيل مرتجع طلبك رقم {$this->code}.",
@@ -140,6 +140,18 @@ class Order extends Model
         $payment = $this->status === OrderStatus::Delivered ? '' : "\n(الدفع عند الاستلام)";
 
         return "أهلًا {$this->customer_name}، معاك سند.\n{$head}\n{$items}\nالإجمالي {$this->total} جنيه{$payment}";
+    }
+
+    /** Extra shipping details appended to the shipped WhatsApp message. */
+    public function trackingWhatsappLine(): string
+    {
+        $bits = array_filter([
+            filled($this->carrier) ? 'شركة الشحن: '.$this->carrier : null,
+            filled($this->tracking_number) ? 'رقم التتبع: '.$this->tracking_number : null,
+            filled($this->shipped_note) ? $this->shipped_note : null,
+        ]);
+
+        return $bits ? "\n".implode("\n", $bits) : '';
     }
 
     public function getWhatsappUrlAttribute(): string

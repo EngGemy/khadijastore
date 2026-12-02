@@ -2,14 +2,19 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\OrderStatus;
 use App\Filament\Resources\CustomerResource\Pages;
+use App\Filament\Resources\CustomerResource\RelationManagers;
 use App\Models\Customer;
+use App\Models\Order;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class CustomerResource extends Resource
 {
@@ -24,6 +29,8 @@ class CustomerResource extends Resource
     protected static ?string $pluralModelLabel = 'العملاء';
 
     protected static ?int $navigationSort = 2;
+
+    protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Form $form): Form
     {
@@ -132,10 +139,46 @@ class CustomerResource extends Resource
                     }),
                 Tables\Columns\TextColumn::make('governorate.name')->label('المحافظة')->toggleable(),
                 Tables\Columns\TextColumn::make('orders_count')->label('الطلبات')->sortable()->alignCenter(),
+                Tables\Columns\TextColumn::make('lifetime_value')
+                    ->label('قيمة العميل')
+                    ->state(fn (Customer $r) => static::lifetimeValue($r))
+                    ->formatStateUsing(fn ($state) => money((int) $state))
+                    ->alignEnd()
+                    ->sortable(query: function (Builder $query, string $direction) {
+                        $statuses = "'".implode("','", OrderStatus::counted())."'";
+
+                        return $query->orderByRaw(
+                            "(select coalesce(sum(total), 0) from orders
+                              where orders.deleted_at is null
+                                and orders.status in ({$statuses})
+                                and (orders.customer_id = customers.id or orders.phone = customers.phone)
+                             ) {$direction}"
+                        );
+                    }),
                 Tables\Columns\TextColumn::make('last_ordered_at')->label('آخر طلب')->since()->sortable(),
             ])
+            ->filters([
+                Tables\Filters\Filter::make('repeat')
+                    ->label('عملاء متكررين (٢+ طلبات)')
+                    ->query(fn (Builder $q) => $q->where('orders_count', '>=', 2)),
+                Tables\Filters\Filter::make('inactive')
+                    ->label('ما طلبوش من شهر')
+                    ->query(fn (Builder $q) => $q->where(function (Builder $inner) {
+                        $inner->whereNull('last_ordered_at')
+                            ->orWhere('last_ordered_at', '<', now()->subMonth());
+                    })),
+                Tables\Filters\SelectFilter::make('country_code')
+                    ->label('الدولة')
+                    ->options(fn () => country_options()),
+                Tables\Filters\SelectFilter::make('governorate_id')
+                    ->label('المحافظة')
+                    ->relationship('governorate', 'name')
+                    ->searchable()
+                    ->preload(),
+                Tables\Filters\TrashedFilter::make()->label('المحذوف'),
+            ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()->label(''),
                 Tables\Actions\Action::make('wa')
                     ->label('')
                     ->tooltip('واتساب')
@@ -149,9 +192,11 @@ class CustomerResource extends Resource
                     ->url(fn (Customer $r) => ($local = phone_display_local($r->phone, $r->country_code ?: 'EG'))
                         ? 'tel:'.$local
                         : 'tel:'.$r->phone),
+                Tables\Actions\RestoreAction::make()->label('')->tooltip('استرجاع'),
                 Tables\Actions\DeleteAction::make()
                     ->label('')
                     ->tooltip('حذف العميل')
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false)
                     ->modalHeading('حذف العميل')
                     ->modalDescription('الحذف بيتسجل في تقرير الحذف. العميل بيختفي من القائمة.')
                     ->form([
@@ -171,6 +216,7 @@ class CustomerResource extends Resource
                         ->label('حذف المحدد')
                         ->icon('heroicon-o-trash')
                         ->color('danger')
+                        ->visible(fn () => auth()->user()?->isAdmin() ?? false)
                         ->requiresConfirmation()
                         ->form([
                             Forms\Components\Textarea::make('deletion_reason')
@@ -187,14 +233,46 @@ class CustomerResource extends Resource
                             });
                         })
                         ->deselectRecordsAfterCompletion(),
+                    Tables\Actions\RestoreBulkAction::make()->label('استرجاع المحدد'),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading('مفيش عملاء لسه')
+            ->emptyStateDescription('أول ما يتسجل طلب، العميل هيظهر هنا مع سجل طلباته.')
+            ->emptyStateIcon('heroicon-o-user-group');
+    }
+
+    public static function lifetimeValue(Customer $customer): int
+    {
+        return (int) Order::query()
+            ->where(fn ($q) => $q->where('customer_id', $customer->id)->orWhere('phone', $customer->phone))
+            ->whereIn('status', OrderStatus::counted())
+            ->sum('total');
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            RelationManagers\OrdersRelationManager::class,
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'phone', 'phone_alt', 'whatsapp'];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageCustomers::route('/'),
+            'index' => Pages\ListCustomers::route('/'),
+            'create' => Pages\CreateCustomer::route('/create'),
+            'edit' => Pages\EditCustomer::route('/{record}/edit'),
         ];
     }
 }
