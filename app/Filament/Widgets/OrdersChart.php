@@ -8,13 +8,17 @@ use Filament\Widgets\ChartWidget;
 
 class OrdersChart extends ChartWidget
 {
-    protected static ?string $heading = 'الطلبات والمبيعات · آخر 14 يوم';
+    protected static bool $isDiscovered = false;
 
-    protected static ?int $sort = 2;
+    protected static ?string $heading = 'الطلبات والمبيعات';
+
+    protected static ?string $description = 'آخر 14 يوم';
+
+    protected static ?int $sort = 3;
 
     protected int|string|array $columnSpan = 'full';
 
-    protected static ?string $maxHeight = '280px';
+    protected static ?string $maxHeight = '300px';
 
     protected function getData(): array
     {
@@ -25,8 +29,22 @@ class OrdersChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => 'الطلبات', 'data' => $days->map(fn ($d) => (int) ($rows[$d->toDateString()]->c ?? 0))->all(), 'borderColor' => '#D9A441', 'backgroundColor' => 'rgba(217,164,65,.15)', 'fill' => true, 'tension' => .35, 'yAxisID' => 'y'],
-                ['label' => 'المبيعات (ج)', 'data' => $days->map(fn ($d) => (int) ($rows[$d->toDateString()]->s ?? 0))->all(), 'borderColor' => '#2C4702', 'tension' => .35, 'yAxisID' => 'y1'],
+                [
+                    'label' => 'الطلبات',
+                    'data' => $days->map(fn ($d) => (int) ($rows[$d->toDateString()]->c ?? 0))->all(),
+                    'borderColor' => '#D9A441',
+                    'backgroundColor' => 'rgba(217,164,65,.15)',
+                    'fill' => true,
+                    'tension' => .35,
+                    'yAxisID' => 'y',
+                ],
+                [
+                    'label' => 'المبيعات (ج)',
+                    'data' => $days->map(fn ($d) => (int) ($rows[$d->toDateString()]->s ?? 0))->all(),
+                    'borderColor' => '#2C4702',
+                    'tension' => .35,
+                    'yAxisID' => 'y1',
+                ],
             ],
             'labels' => $days->map(fn ($d) => $d->format('d/m'))->all(),
         ];
@@ -34,10 +52,14 @@ class OrdersChart extends ChartWidget
 
     protected function getOptions(): array
     {
-        return ['scales' => [
-            'y' => ['beginAtZero' => true, 'position' => 'left', 'ticks' => ['precision' => 0]],
-            'y1' => ['beginAtZero' => true, 'position' => 'right', 'ticks' => ['precision' => 0], 'grid' => ['drawOnChartArea' => false]],
-        ]];
+        return [
+            'maintainAspectRatio' => false,
+            'plugins' => ['legend' => ['position' => 'top', 'rtl' => true, 'textDirection' => 'rtl']],
+            'scales' => [
+                'y' => ['beginAtZero' => true, 'position' => 'left', 'ticks' => ['precision' => 0]],
+                'y1' => ['beginAtZero' => true, 'position' => 'right', 'ticks' => ['precision' => 0], 'grid' => ['drawOnChartArea' => false]],
+            ],
+        ];
     }
 
     protected function getType(): string

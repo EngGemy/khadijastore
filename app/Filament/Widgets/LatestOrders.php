@@ -10,7 +10,9 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class LatestOrders extends BaseWidget
 {
-    protected static ?int $sort = 3;
+    protected static bool $isDiscovered = false;
+
+    protected static ?int $sort = 7;
 
     protected int|string|array $columnSpan = 'full';
 
@@ -29,8 +31,8 @@ class LatestOrders extends BaseWidget
                 Tables\Columns\TextColumn::make('code')->label('رقم')->weight('bold'),
                 Tables\Columns\TextColumn::make('created_at')->label('من')->since()->tooltip(fn (Order $r) => $r->created_at->translatedFormat('Y/m/d · h:i A')),
                 Tables\Columns\TextColumn::make('customer_name')->label('العميل')->description(fn (Order $r) => $r->governorate?->name),
-                Tables\Columns\TextColumn::make('items_summary')->label('المنتجات')->state(fn (Order $r) => $r->items->map(fn ($i) => $i->product_name.' × '.$i->qty)->implode('، '))->limit(40),
-                Tables\Columns\TextColumn::make('total')->label('الإجمالي')->suffix(' ج'),
+                Tables\Columns\TextColumn::make('items_summary')->label('المنتجات')->state(fn (Order $r) => $r->items->map(fn ($i) => $i->product_name.' × '.$i->qty)->implode('، '))->limit(40)->toggleable(),
+                Tables\Columns\TextColumn::make('total')->label('الإجمالي')->suffix(' ج')->alignEnd(),
                 Tables\Columns\TextColumn::make('status')->label('الحالة')->badge(),
             ])
             ->actions([

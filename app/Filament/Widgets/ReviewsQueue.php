@@ -10,13 +10,15 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class ReviewsQueue extends BaseWidget
 {
-    protected static ?int $sort = 10;
+    protected static bool $isDiscovered = false;
+
+    protected static ?int $sort = 9;
 
     protected static ?string $heading = 'تقييمات بانتظار الموافقة';
 
     protected int|string|array $columnSpan = [
-        'md' => 2,
-        'xl' => 1,
+        'md' => 1,
+        'xl' => 6,
     ];
 
     public function table(Table $table): Table
@@ -27,21 +29,22 @@ class ReviewsQueue extends BaseWidget
                     ->with('product')
                     ->where('is_approved', false)
                     ->latest()
-                    ->limit(8)
+                    ->limit(6)
             )
             ->paginated(false)
             ->emptyStateHeading('ما فيش تقييمات معلّقة')
             ->emptyStateIcon('heroicon-o-star')
             ->columns([
-                Tables\Columns\TextColumn::make('name')->label('الاسم'),
-                Tables\Columns\TextColumn::make('product.name')->label('المنتج')->placeholder('—')->limit(20),
-                Tables\Columns\TextColumn::make('rating')->label('التقييم')->suffix('/5'),
+                Tables\Columns\TextColumn::make('name')->label('الاسم')->limit(16),
+                Tables\Columns\TextColumn::make('product.name')->label('المنتج')->placeholder('—')->limit(18),
+                Tables\Columns\TextColumn::make('rating')->label('★')->alignCenter(),
                 Tables\Columns\TextColumn::make('created_at')->label('من')->since(),
             ])
-            ->actions([
-                Tables\Actions\Action::make('open')
-                    ->label('راجع')
-                    ->url(ReviewResource::getUrl('index')),
+            ->headerActions([
+                Tables\Actions\Action::make('all')
+                    ->label('كل التقييمات')
+                    ->url(ReviewResource::getUrl('index'))
+                    ->link(),
             ]);
     }
 }
