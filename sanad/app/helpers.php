@@ -68,6 +68,45 @@ if (! function_exists('country_dial')) {
     }
 }
 
+if (! function_exists('detect_phone_country')) {
+    /**
+     * Guess ISO country from an international number (00… / +…).
+     * Longer dial codes win (966 before 96…). Falls back to null.
+     */
+    function detect_phone_country(?string $phone): ?string
+    {
+        $digits = phone_digits($phone);
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+
+        // Egyptian local 01… → EG without needing 0020
+        if (preg_match('/^01[0125]\d{8}$/', $digits) || preg_match('/^201[0125]\d{8}$/', $digits)) {
+            return 'EG';
+        }
+
+        $candidates = [];
+        foreach (config('countries', []) as $code => $meta) {
+            $dial = (string) ($meta['dial'] ?? '');
+            if ($dial !== '' && str_starts_with($digits, $dial)) {
+                $candidates[$code] = strlen($dial);
+            }
+        }
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        arsort($candidates);
+
+        return array_key_first($candidates);
+    }
+}
+
 if (! function_exists('normalize_eg_phone')) {
     /**
      * Egyptian mobile → international storage form «00201xxxxxxxxx».

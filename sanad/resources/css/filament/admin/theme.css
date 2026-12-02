@@ -244,6 +244,39 @@ button.fi-sanad-step:disabled {
     padding: 0.85rem 1rem;
 }
 
+.fi-sanad-phone-main input,
+.fi-sanad-phone-main .fi-input {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    direction: ltr;
+    text-align: left;
+}
+
+.fi-sanad-country .fi-select-input,
+.fi-sanad-country select {
+    font-weight: 600;
+}
+
+.fi-sanad-extra-phones {
+    margin-top: 0.25rem;
+    border-radius: 0.9rem;
+    border: 1px dashed rgba(0, 0, 0, 0.12);
+    background: rgba(251, 244, 230, 0.45);
+    padding: 0.75rem 1rem 0.25rem;
+}
+
+.dark .fi-sanad-extra-phones {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.fi-sanad-extra-phones > legend,
+.fi-sanad-extra-phones .fi-fo-fieldset-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #8a6a3a;
+}
+
 .fi-sanad-item-thumb {
     width: 56px;
     height: 56px;
