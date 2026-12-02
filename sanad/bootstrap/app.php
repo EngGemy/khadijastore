@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Filament's session guard (AuthenticateSession) redirects here when a session is invalidated.
         // The app has no route named "login", so point guests at the dashboard login instead.
         $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
+        $middleware->web(append: [
+            \App\Http\Middleware\LogAiCrawler::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

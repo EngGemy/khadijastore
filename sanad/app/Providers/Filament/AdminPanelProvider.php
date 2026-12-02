@@ -47,6 +47,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('المبيعات'),
                 NavigationGroup::make('الكتالوج'),
+                NavigationGroup::make('التقارير والظهور'),
                 NavigationGroup::make('الإعدادات'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')

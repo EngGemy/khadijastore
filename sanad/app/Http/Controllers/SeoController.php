@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\AiCrawlers;
 use App\Support\IndexNow;
 use App\Support\Llms;
 use Illuminate\Http\Response;
@@ -11,15 +12,6 @@ use Illuminate\Http\Response;
 /** robots.txt, sitemap.xml, llms.txt, product markdown, PWA manifest and the offline page. */
 class SeoController extends Controller
 {
-    /** Crawlers that power AI search & answers. Allowed on purpose: they send us customers. */
-    private const AI_BOTS = [
-        'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
-        'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'anthropic-ai',
-        'PerplexityBot', 'Perplexity-User',
-        'Google-Extended', 'Applebot', 'Applebot-Extended',
-        'Bingbot', 'DuckAssistBot', 'Amazonbot', 'meta-externalagent', 'cohere-ai', 'MistralAI-User', 'YouBot', 'CCBot',
-    ];
-
     private const PRIVATE_PATHS = ['/admin', '/livewire', '/cart', '/checkout', '/order/', '/quick-order', '/shipping', '/offline'];
 
     public function robots(): Response
@@ -27,7 +19,7 @@ class SeoController extends Controller
         $rules = collect(self::PRIVATE_PATHS)->map(fn ($p) => "Disallow: {$p}")->push('Disallow: /*?q=')->implode("\n");
 
         $out = "User-agent: *\nAllow: /\n{$rules}\n";
-        foreach (self::AI_BOTS as $bot) {
+        foreach (AiCrawlers::BOTS as $bot) {
             $out .= "\nUser-agent: {$bot}\nAllow: /\n{$rules}\n";
         }
         $out .= "\nSitemap: ".url('/sitemap.xml')."\n";
