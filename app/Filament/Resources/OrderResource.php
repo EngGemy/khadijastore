@@ -324,26 +324,63 @@ class OrderResource extends Resource
                             ->key('order-phone')
                             ->tel()
                             ->required()
-                            ->regex('/^01[0125][0-9]{8}$/')
+                            ->prefix('002')
+                            ->placeholder('010xxxxxxxx')
+                            ->helperText('رقم مصر الدولي: يتسجل 00201… ولو العميل موجود بنملّا بياناته')
+                            ->live(onBlur: true)
+                            ->rule(fn () => function (string $attribute, $value, $fail) {
+                                if (! normalize_eg_phone((string) $value)) {
+                                    $fail('رقم الموبايل لازم يكون مصري صحيح (010/011/012/015)');
+                                }
+                            })
+                            ->dehydrateStateUsing(fn (?string $state) => normalize_eg_phone($state) ?? $state)
+                            ->formatStateUsing(fn (?string $state) => eg_phone_local($state) ?? $state)
+                            ->afterStateUpdated(function (Set $set, ?string $state) {
+                                $phone = normalize_eg_phone($state);
+                                if (! $phone) {
+                                    return;
+                                }
+                                $set('phone', eg_phone_local($phone));
+                                $customer = \App\Models\Customer::findByPhone($phone);
+                                if (! $customer) {
+                                    return;
+                                }
+                                $set('customer_name', $customer->name);
+                                if ($customer->governorate_id) {
+                                    $set('governorate_id', $customer->governorate_id);
+                                }
+                                if (filled($customer->area)) {
+                                    $set('area', $customer->area);
+                                }
+                                if (filled($customer->address)) {
+                                    $set('address', $customer->address);
+                                }
+                                Notification::make()
+                                    ->title('عميل رجّع: '.$customer->name)
+                                    ->body('طلبات سابقة: '.$customer->orders_count)
+                                    ->success()
+                                    ->send();
+                            })
                             ->suffixActions([
                                 Forms\Components\Actions\Action::make('copy_phone')
                                     ->icon('heroicon-m-clipboard')
                                     ->tooltip('نسخ')
                                     ->action(function (Get $get) {
-                                        Notification::make()->title('اتنسخ: '.$get('phone'))->success()->send();
+                                        $phone = normalize_eg_phone($get('phone')) ?? $get('phone');
+                                        Notification::make()->title('اتنسخ: '.$phone)->success()->send();
                                     })
                                     ->extraAttributes(fn (Get $get) => [
-                                        'x-on:click' => 'window.navigator.clipboard.writeText('.json_encode((string) $get('phone')).')',
+                                        'x-on:click' => 'window.navigator.clipboard.writeText('.json_encode((string) (normalize_eg_phone($get('phone')) ?? $get('phone'))).')',
                                     ]),
                                 Forms\Components\Actions\Action::make('call_phone')
                                     ->icon('heroicon-m-phone')
                                     ->tooltip('اتصال')
-                                    ->url(fn (Get $get) => $get('phone') ? 'tel:'.$get('phone') : null),
+                                    ->url(fn (Get $get) => ($local = eg_phone_local($get('phone'))) ? 'tel:'.$local : null),
                                 Forms\Components\Actions\Action::make('wa_phone')
                                     ->icon('heroicon-m-chat-bubble-left-right')
                                     ->tooltip('واتساب')
-                                    ->url(fn (Get $get) => $get('phone')
-                                        ? 'https://wa.me/2'.ltrim(preg_replace('/\D/', '', (string) $get('phone')), '+')
+                                    ->url(fn (Get $get) => ($wa = eg_phone_wa($get('phone')))
+                                        ? 'https://wa.me/'.$wa
                                         : null, shouldOpenInNewTab: true),
                             ]),
                         Forms\Components\Select::make('governorate_id')
@@ -445,8 +482,8 @@ class OrderResource extends Resource
                     ->fontFamily('mono'),
                 Tables\Columns\TextColumn::make('customer_name')
                     ->label('العميل')
-                    ->searchable()
-                    ->description(fn (Order $r) => $r->phone),
+                    ->searchable(['customer_name', 'phone'])
+                    ->description(fn (Order $r) => $r->phone.(eg_phone_local($r->phone) ? ' · '.eg_phone_local($r->phone) : '')),
                 Tables\Columns\TextColumn::make('governorate.name')
                     ->label('المحافظة')
                     ->toggleable(),

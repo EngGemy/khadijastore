@@ -16,11 +16,13 @@ class OrderPlacer
     public function place(array $lines, array $customer, string $source, int $shippingFee): Order
     {
         return DB::transaction(function () use ($lines, $customer, $source, $shippingFee) {
+            $phone = normalize_eg_phone($customer['phone']) ?? $customer['phone'];
+
             $order = Order::create([
                 'status' => OrderStatus::New,
                 'source' => $source,
                 'customer_name' => $customer['name'],
-                'phone' => $customer['phone'],
+                'phone' => $phone,
                 'governorate_id' => $customer['governorate_id'] ?? null,
                 'area' => $customer['area'] ?? null,
                 'address' => $customer['address'] ?? null,
@@ -44,7 +46,7 @@ class OrderPlacer
 
             $order->recalc();
 
-            return $order->fresh('items');
+            return $order->fresh(['items', 'customer']);
         });
     }
 

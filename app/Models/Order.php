@@ -26,9 +26,15 @@ class Order extends Model
     {
         static::creating(function (Order $o) {
             $o->code ??= 'SND-'.strtoupper(Str::random(6));
+            if ($normalized = normalize_eg_phone($o->phone)) {
+                $o->phone = $normalized;
+            }
         });
 
         static::updating(function (Order $o) {
+            if ($o->isDirty('phone') && ($normalized = normalize_eg_phone($o->phone))) {
+                $o->phone = $normalized;
+            }
             if ($o->isDirty('status')) {
                 match ($o->status) {
                     OrderStatus::Confirmed => $o->confirmed_at ??= now(),
@@ -38,11 +44,22 @@ class Order extends Model
                 };
             }
         });
+
+        static::saved(function (Order $o) {
+            if ($o->wasRecentlyCreated || $o->wasChanged(['phone', 'customer_name', 'governorate_id', 'area', 'address'])) {
+                Customer::syncFromOrder($o);
+            }
+        });
     }
 
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function governorate(): BelongsTo
@@ -57,10 +74,16 @@ class Order extends Model
         $this->saveQuietly();
     }
 
-    /** Egyptian number in international form for wa.me / tel: links. */
+    /** Egyptian number for wa.me / tel: links («2010xxxxxxxxx»). */
     public function getPhoneIntlAttribute(): string
     {
-        return '2'.ltrim(preg_replace('/\D/', '', $this->phone), '+');
+        return eg_phone_wa($this->phone)
+            ?? ('2'.ltrim(preg_replace('/\D/', '', (string) $this->phone), '0+'));
+    }
+
+    public function getPhoneLocalAttribute(): ?string
+    {
+        return eg_phone_local($this->phone);
     }
 
     /** Customer-facing WhatsApp text. The wording follows the current status. */
@@ -121,11 +144,16 @@ class Order extends Model
         return $variant->image_url ?: $variant->product?->cover;
     }
 
-    /** Stats for the same phone (excluding this order). */
+    /** Stats for the same customer/phone (excluding this order). */
     public function customerHistory(): array
     {
+        $phone = normalize_eg_phone($this->phone) ?? $this->phone;
         $orders = static::query()
-            ->where('phone', $this->phone)
+            ->when(
+                $this->customer_id,
+                fn ($q) => $q->where('customer_id', $this->customer_id),
+                fn ($q) => $q->where('phone', $phone),
+            )
             ->when($this->exists, fn ($q) => $q->whereKeyNot($this->id))
             ->get(['id', 'status', 'total']);
 

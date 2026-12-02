@@ -25,7 +25,8 @@ class ReviewController extends Controller
         ]);
 
         // verified = the phone matches a delivered order that contained this product
-        $phone = preg_replace('/\D/', '', (string) ($data['phone'] ?? ''));
+        $phone = normalize_eg_phone($data['phone'] ?? '')
+            ?? preg_replace('/\D/', '', (string) ($data['phone'] ?? ''));
         $order = $phone ? Order::where('phone', $phone)->where('status', 'delivered')
             ->whereHas('items.variant', fn ($q) => $q->where('product_id', $product->id))->latest()->first() : null;
 

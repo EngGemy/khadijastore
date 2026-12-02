@@ -13,13 +13,13 @@ class CheckoutRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // accept Arabic digits and spaces / dashes in the phone
-        $phone = strtr((string) $this->input('phone'), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
-        $phone = preg_replace('/\D/', '', $phone);
-        if (str_starts_with($phone, '20') && strlen($phone) === 12) {
-            $phone = '0'.substr($phone, 2);
-        }
-        $this->merge(['phone' => $phone]);
+        // Accept 01… / 201… / 00201… then validate as local 01…
+        $local = eg_phone_local((string) $this->input('phone'))
+            ?? preg_replace('/\D/', '', strtr((string) $this->input('phone'), [
+                '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+                '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            ]));
+        $this->merge(['phone' => $local]);
     }
 
     public function rules(): array
