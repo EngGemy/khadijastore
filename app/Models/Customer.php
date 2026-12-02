@@ -24,11 +24,25 @@ class Customer extends Model
         return $this->belongsTo(Governorate::class);
     }
 
+    /**
+     * Match by main phone, alt, or WhatsApp — using the given country or auto-detect.
+     */
     public static function findByPhone(?string $phone, ?string $countryCode = 'EG'): ?self
     {
-        $normalized = normalize_phone($phone, $countryCode);
+        $country = detect_phone_country($phone) ?: ($countryCode ?: 'EG');
+        $normalized = normalize_phone($phone, $country) ?: normalize_eg_phone($phone);
 
-        return $normalized ? static::query()->where('phone', $normalized)->first() : null;
+        if (! $normalized) {
+            return null;
+        }
+
+        return static::query()
+            ->where(function ($q) use ($normalized) {
+                $q->where('phone', $normalized)
+                    ->orWhere('phone_alt', $normalized)
+                    ->orWhere('whatsapp', $normalized);
+            })
+            ->first();
     }
 
     /** Create/update the customer card whenever an order is saved. */
@@ -47,18 +61,24 @@ class Customer extends Model
             ? (normalize_phone($order->whatsapp, $country) ?? $order->whatsapp)
             : null;
 
-        $customer = static::query()->firstOrNew(['phone' => $phone]);
+        $customer = static::findByPhone($phone, $country)
+            ?? static::query()->firstOrNew(['phone' => $phone]);
+
+        $customer->phone = $phone;
         $customer->name = $order->customer_name;
         $customer->country_code = $country;
         $customer->governorate_id = $order->governorate_id ?: $customer->governorate_id;
         $customer->area = filled($order->area) ? $order->area : $customer->area;
         $customer->address = filled($order->address) ? $order->address : $customer->address;
+
+        // Abroad / extra numbers stick on the customer card when present on the order
         if ($phoneAlt) {
             $customer->phone_alt = $phoneAlt;
         }
         if ($whatsapp) {
             $customer->whatsapp = $whatsapp;
         }
+
         $customer->last_ordered_at = $order->created_at ?? now();
         $customer->save();
 
@@ -92,13 +112,11 @@ class Customer extends Model
         return $customer;
     }
 
-    /** Local form for display */
     public function getPhoneLocalAttribute(): ?string
     {
         return phone_display_local($this->phone, $this->country_code ?: 'EG');
     }
 
-    /** Prefer dedicated WhatsApp number, else main phone. */
     public function whatsappDigits(): ?string
     {
         $country = $this->country_code ?: 'EG';
@@ -107,5 +125,15 @@ class Customer extends Model
         }
 
         return phone_wa($this->phone, $country);
+    }
+
+    public function hasExtraPhones(): bool
+    {
+        return filled($this->phone_alt) || filled($this->whatsapp);
+    }
+
+    public function isInternational(): bool
+    {
+        return ($this->country_code ?: 'EG') !== 'EG';
     }
 }
