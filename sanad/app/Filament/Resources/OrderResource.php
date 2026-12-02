@@ -266,9 +266,7 @@ class OrderResource extends Resource
                                             ->live(debounce: 250)
                                             ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
                                             ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
-                                            ->columnSpan(fn (Get $get) => in_array($get('weight_pick'), ['g', 'kg', 'custom'], true)
-                                                ? ['default' => 1, 'sm' => 2, 'lg' => 8]
-                                                : ['default' => 1, 'sm' => 1, 'lg' => 5])
+                                            ->columnSpan(['default' => 1, 'sm' => 1, 'lg' => 5])
                                             ->afterStateUpdated(fn (Set $set, Get $get) => static::recalcLine($set, $get)),
 
                                         Forms\Components\Placeholder::make('line_preview')
