@@ -72,7 +72,49 @@ class ProductResource extends Resource
                     Forms\Components\TagsInput::make('benefits')->label('المميزات (اكتب ميزة واضغط Enter)')
                         ->helperText('وصف للمنتج وأصله واستخدامه. بلاش كلام علاجي أو وعود صحية علشان الإعلانات.')
                         ->reorderable(),
-                    Forms\Components\Textarea::make('how_to_use')->label('طريقة الاستخدام')->rows(3),
+                    Forms\Components\Textarea::make('how_to_use')->label('ملخص الاستخدام (قديم / مختصر)')->rows(2)
+                        ->helperText('اختياري. الأفضل تعتمد على «طرق الاستخدام» المتعددة تحت.'),
+                    Forms\Components\Repeater::make('usage_methods')
+                        ->label('طرق الاستخدام')
+                        ->helperText('ضيف أكتر من طريقة (ماء دافئ، عسل، منقوع…). الذكاء الاصطناعي هيختار أو يصيغ منها حسب هدف العميل.')
+                        ->defaultItems(0)
+                        ->reorderable()
+                        ->collapsible()
+                        ->itemLabel(fn (array $state) => $state['title'] ?? 'طريقة جديدة')
+                        ->addActionLabel('أضف طريقة استخدام')
+                        ->schema([
+                            Forms\Components\TextInput::make('title')->label('اسم الطريقة')->required()->maxLength(80)
+                                ->placeholder('مع ماء دافئ مساءً'),
+                            Forms\Components\Textarea::make('body')->label('الشرح')->required()->rows(2)
+                                ->placeholder('حرّك معلقتين صغيرين في كوباية ماء دافئ…'),
+                        ]),
+                    Forms\Components\Section::make('جدول المتابعة (افتراضي)')
+                        ->description('القيم دي بتتملى أوتوماتيك لما تعمل جدول متابعة من الطلب. تقدر تعدّلها لكل عميل.')
+                        ->icon('heroicon-o-calendar-days')
+                        ->collapsed()
+                        ->schema([
+                            Forms\Components\Grid::make(4)->schema([
+                                Forms\Components\TextInput::make('dose_grams')->label('الجرعة اليومية')
+                                    ->numeric()->minValue(0.1)->step(0.1)->suffix('جرام')
+                                    ->helperText('مثال: 2 جرام في اليوم'),
+                                Forms\Components\TextInput::make('take_days')->label('أيام الاستخدام')
+                                    ->numeric()->minValue(1)->maxValue(30)->suffix('يوم')
+                                    ->helperText('مثال: 5 أيام متتالية'),
+                                Forms\Components\TextInput::make('rest_days')->label('أيام الراحة')
+                                    ->numeric()->minValue(0)->maxValue(30)->suffix('يوم')->default(0)
+                                    ->helperText('مثال: يومين راحة بعد الدورة'),
+                                Forms\Components\Select::make('dose_timing')->label('ميعاد الجرعة')
+                                    ->options([
+                                        'مساءً' => 'مساءً',
+                                        'صباحًا' => 'صباحًا',
+                                        'صباحًا ومساءً' => 'صباحًا ومساءً',
+                                        'قبل الأكل' => 'قبل الأكل',
+                                        'بعد الأكل' => 'بعد الأكل',
+                                    ])
+                                    ->searchable()
+                                    ->placeholder('مساءً'),
+                            ]),
+                        ]),
                     Forms\Components\Grid::make(3)->schema([
                         Forms\Components\Toggle::make('is_active')->label('ظاهر في المتجر')->default(true),
                         Forms\Components\Toggle::make('is_featured')->label('منتج الأسبوع في الرئيسية'),
