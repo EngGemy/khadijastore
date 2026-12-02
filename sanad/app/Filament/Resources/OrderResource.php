@@ -373,9 +373,8 @@ class OrderResource extends Resource
                         ->options(OrderStatus::class)
                         ->default(OrderStatus::New)
                         ->required()
-                        ->inline()
-                        ->grouped()
-                        ->columns(2),
+                        ->columns(2)
+                        ->extraAttributes(['class' => 'fi-sanad-status-toggle']),
                 ]),
 
                 Forms\Components\Section::make('تاريخ العميل')->schema([
