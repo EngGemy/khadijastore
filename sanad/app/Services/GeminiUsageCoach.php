@@ -62,12 +62,13 @@ class GeminiUsageCoach
 
         $prompt = <<<PROMPT
 أنت عطّار خبير في الطب البديل والأعشاب الجنسية لدى محل «سند» في مصر.
-مهمتك: من إجابات العميل والمنتجات اللي اشتراها، تطلع خطة سريعة: جرعات دقيقة + خلطات فعّالة + جدول استخدام/راحة.
+مهمتك: من إجابات العميل والمنتجات اللي اشتراها، تطلع خطة قوية وجذّابة: جرعات + خلطات + أكتر من 5 طرق تحضير لكل منتج + فوايد جنسية ظاهرة + جدول زمني للإحساس المتوقع.
 
-اكتب بالعربية المصرية الراقية، واضحة وعملية.
-ممنوع: وعود طبية قاطعة، كلمة علاج/يشفي/يقضي على المرض، لفظ «أخذ» و«وقف».
-استخدم: يوم استخدام / يوم راحة، دعم، تنظيم، حيوية، نشاط، ثقة.
-لو فيه أدوية (ضغط/سكر/قلب/سيولة/فياجرا): حط تحذير واضح إن لازم يراجع صيدلي/طبيب، وخفّف الجرعات وما تقترحش خلطات قوية زيادة.
+اكتب بالعربية المصرية الراقية، حماسية لكن محترمة، واضحة وعملية.
+اللهجة التسويقية قوية حول: الصلابة، ثبات الانتصاب، القوة الجنسية، الرغبة، الثقة في العلاقة، التحمل.
+ممنوع ألفاظ طبية قاطعة: علاج / يشفي / يقضي على المرض / ضمان 100%.
+استخدم: دعم، تعزيز الإحساس، تنظيم، يوم استخدام / يوم راحة.
+لو فيه أدوية (ضغط/سكر/قلب/سيولة/فياجرا): حط تحذير واضح إن لازم يراجع صيدلي/طبيب، وخفّف الجرعات.
 
 بيانات العميل:
 - الاسم: {$this->text($intake['customer_name'] ?? null)}
@@ -90,10 +91,18 @@ class GeminiUsageCoach
 
 ارجع JSON فقط:
 {
-  "headline": "عنوان شخصي قصير باسم روح المحل",
-  "goal_summary": "تحليل مختصر: ليه الخطة دي مناسبة له (٢–٣ جمل)",
+  "headline": "عنوان شخصي قوي وجذّاب",
+  "goal_summary": "تحليل مختصر: ليه الخطة دي مناسبة لصلابته وقوته (٢–٣ جمل حماسية)",
+  "sexual_benefits": [
+    "فايدة جنسية قوية ومحددة (صلابة / انتصاب / رغبة / تحمّل / ثقة)"
+  ],
+  "expected_effects": [
+    {"phase": "الأيام ١–٣", "effect": "إيه اللي ممكن يحس به"},
+    {"phase": "بعد أسبوع", "effect": "التطور المتوقع"},
+    {"phase": "بعد أسبوعين+", "effect": "الثبات والقوة مع الانتظام"}
+  ],
   "warnings": ["تحذير لو فيه أدوية أو موانع"],
-  "competitor_reply": "رد مهذب لو جرب عند منافس — نفرّق بجودة المتابعة وتنظيم الجرعة من غير هجوم",
+  "competitor_reply": "رد مهذب لو جرب عند منافس",
   "product_doses": [
     {
       "name": "اسم المنتج كما في الطلب",
@@ -108,31 +117,40 @@ class GeminiUsageCoach
   "blends": [
     {
       "title": "اسم الخلطة",
-      "purpose": "هدف الخلطة باختصار",
+      "purpose": "هدف الخلطة للصلابة/الانتصاب",
       "ingredients": ["جينسنج ٢ج", "تونكات ١ج"],
       "how": "طريقة التحضير والاستخدام",
       "when": "ميعاد الاستخدام"
     }
   ],
+  "preparation_by_product": [
+    {
+      "product": "اسم المنتج",
+      "methods": [
+        {"title": "اسم الطريقة", "body": "شرح عملي جذاب للتحضير"}
+      ]
+    }
+  ],
   "usage_methods": [
-    {"title": "طريقة", "body": "شرح"}
+    {"title": "طريقة عامة مختصرة", "body": "شرح"}
   ],
   "dose_grams": 2,
   "take_days": 5,
   "rest_days": 2,
   "timing": "مساءً",
-  "tips": ["نصيحة عملية"],
-  "encouragement": "جملة ختامية مشجّعة"
+  "tips": ["نصيحة عملية تدعم النتيجة"],
+  "encouragement": "جملة ختامية قوية تشجّع على الانتظام"
 }
 
-قواعد الجرعات والخلطات:
-- product_doses لازم تغطي كل منتجات الطلب الظاهرة فوق، والجرعة تناسب الكمية الكلية (متخلصش الكمية في يومين ولا تتمط أكثر من اللازم).
-- dose_grams للمنتج الواحد غالبًا بين 0.5 و5 حسب نوع العشب والهدف والعمر والأدوية.
-- لو أكتر من منتج: اعمل خلطة واحدة أو خلطةين عمليتين من المنتجات الموجودة فقط (متخترعش منتج مش في الطلب).
-- dose_grams / take_days / rest_days / timing في الجذر = إيقاع الجدول الرئيسي (غالبًا للمنتج الأساسي أو الخلطة الأساسية).
-- لو الأهداف فيها مناعة + جنسي: وزّع الصباح للمناعة/الطاقة والمساء للدعم الجنسي لو مناسب.
-- خلطات فعّالة وبسيطة: عسل، ماء دافئ، لبن، منقوع — حسب تفضيل الطعم.
-- لو تجربة منافس سيئة: competitor_reply يطمْن ويركّز على المتابعة والجرعة المنظمة عند سند.
+قواعد إلزامية:
+- لكل منتج في الطلب: preparation_by_product لازم فيه 6 إلى 8 طرق تحضير مختلفة على الأقل (مش أقل من 6). نوّع: ماء دافئ، عسل، لبن، منقوع، تمر، زنجبيل خفيف، قبل العلاقة بساعة، روتين مسائي ثابت… حسب المنتج وتفضيل الطعم.
+- sexual_benefits: من 5 إلى 8 نقاط قوية وجذّابة تركّز على الصلابة وثبات الانتصاب والقوة الجنسية والثقة (من غير وعود طبية قاطعة).
+- expected_effects: 3 إلى 5 مراحل زمنية توضح الإحساس المتوقع مع الانتظام.
+- product_doses تغطي كل منتجات الطلب، والجرعة تناسب الكمية.
+- dose_grams للمنتج الواحد غالبًا بين 0.5 و5 حسب العشب والهدف والعمر والأدوية.
+- لو أكتر من منتج: خلطة أو خلطةين من المنتجات الموجودة فقط.
+- لو مناعة + جنسي: صباح للمناعة/الطاقة ومساء للدعم الجنسي لو مناسب.
+- لو تجربة منافس سيئة: competitor_reply يطمْن ويركّز على متابعة سند وتنظيم الجرعة.
 PROMPT;
 
         $response = Http::timeout(60)
@@ -204,17 +222,12 @@ PROMPT;
         ];
 
         $blends = $this->fallbackBlends($productDoses, $goal, $intake['taste'] ?? 'any');
-        $methods = [[
-            'title' => 'الروتين الأساسي',
-            'body' => 'ثبّت ميعاد الجرعة يوميًا، وامزج مع ماء دافئ أو عسل حسب تفضيلك.',
-        ]];
+        $preparation = collect($productDoses)->map(fn ($dose) => [
+            'product' => $dose['name'],
+            'methods' => $this->defaultPreparationMethods($dose['name'], (float) $dose['dose_grams'], (string) $dose['timing'], $intake['taste'] ?? 'any'),
+        ])->values()->all();
 
-        if (($intake['taste'] ?? null) === 'honey' || ($intake['taste'] ?? null) === 'no_bitter') {
-            $methods[] = [
-                'title' => 'مع عسل لكسر المرارة',
-                'body' => 'امزج الجرعة مع معلقة عسل طبيعي واشربها بهدوء.',
-            ];
-        }
+        $flatMethods = collect($preparation)->flatMap(fn ($p) => $p['methods'])->take(8)->values()->all();
 
         $warnings = [];
         $meds = $intake['medications'] ?? [];
@@ -230,13 +243,27 @@ PROMPT;
         };
 
         return $this->normalize([
-            'headline' => 'خطتك من عطارة سند',
-            'goal_summary' => 'رتّبنا لك جرعات وخلطات من الأصناف اللي معاك بما يناسب هدفك، مع أيام راحة عشان الدورة تفضل مريحة.',
+            'headline' => 'خطتك للصلابة والقوة من عطارة سند',
+            'goal_summary' => 'رتّبنا لك جرعات وخلطات وطرق تحضير متعددة تدعم إحساس الصلابة والنشاط الجنسي، مع أيام راحة عشان الدورة تفضل قوية وثابتة.',
+            'sexual_benefits' => [
+                'دعم أوضح لإحساس الصلابة والثبات',
+                'تعزيز الثقة قبل العلاقة ومعاها',
+                'إيقاع منظم يساعد على نشاط أقوى مش عشوائي',
+                'تحسين الإحساس بالانتصاب مع الانتظام',
+                'رفع الطاقة الجنسية من غير استنزاف',
+                'خلطات وطرق متعددة تناسب ذوقك وروتينك',
+            ],
+            'expected_effects' => [
+                ['phase' => 'الأيام ١–٣', 'effect' => 'تدفئة ونشاط خفيف، والجسم بيبدأ يتعوّد على الإيقاع المسائي.'],
+                ['phase' => 'بعد أسبوع', 'effect' => 'إحساس أوضح بالصلابة والرغبة مع ثبات الميعاد.'],
+                ['phase' => 'بعد أسبوعين+', 'effect' => 'قوة وثقة أحسن في العلاقة لما التكملة منتظمة.'],
+            ],
             'warnings' => $warnings,
             'competitor_reply' => $competitorReply,
             'product_doses' => $productDoses,
             'blends' => $blends,
-            'usage_methods' => $methods,
+            'preparation_by_product' => $preparation,
+            'usage_methods' => $flatMethods,
             'dose_grams' => $primary['dose_grams'],
             'take_days' => $primary['take_days'],
             'rest_days' => $primary['rest_days'],
@@ -246,7 +273,7 @@ PROMPT;
                 'اشرب مية كويس ونام بدري قدر الإمكان.',
                 'لو حاسس إن الجرعة ثقيلة، قلّلها وكلّمنا نعدّل الجدول.',
             ],
-            'encouragement' => 'إحنا معاك — أي استفسار عن الخلطة أو الجرعة، واتساب سند مفتوح.',
+            'encouragement' => 'كمّل الجدول بثبات — الصلابة والقوة بتيجي مع الروتين الصح، وإحنا معاك على واتساب سند.',
         ], $intake, 'fallback');
     }
 
@@ -298,6 +325,48 @@ PROMPT;
             ->values()
             ->all();
 
+        $preparation = collect(Arr::get($raw, 'preparation_by_product', []))
+            ->map(function ($row) use ($intake) {
+                $product = trim((string) Arr::get($row, 'product', 'منتج'));
+                $methods = collect(Arr::get($row, 'methods', []))
+                    ->map(fn ($m) => [
+                        'title' => trim((string) Arr::get($m, 'title', 'طريقة')),
+                        'body' => trim((string) Arr::get($m, 'body', '')),
+                    ])
+                    ->filter(fn ($m) => $m['title'] !== '' || $m['body'] !== '')
+                    ->values()
+                    ->all();
+
+                if (count($methods) < 6) {
+                    $methods = $this->defaultPreparationMethods(
+                        $product,
+                        2.0,
+                        'مساءً',
+                        $intake['taste'] ?? 'any',
+                    );
+                }
+
+                return [
+                    'product' => $product,
+                    'methods' => array_slice($methods, 0, 8),
+                ];
+            })
+            ->filter(fn ($row) => $row['product'] !== '')
+            ->values()
+            ->all();
+
+        if ($preparation === [] && $productDoses !== []) {
+            $preparation = collect($productDoses)->map(fn ($dose) => [
+                'product' => $dose['name'],
+                'methods' => $this->defaultPreparationMethods(
+                    $dose['name'],
+                    (float) $dose['dose_grams'],
+                    (string) $dose['timing'],
+                    $intake['taste'] ?? 'any',
+                ),
+            ])->all();
+        }
+
         $methods = collect(Arr::get($raw, 'usage_methods', []))
             ->map(fn ($m) => [
                 'title' => trim((string) Arr::get($m, 'title', 'طريقة')),
@@ -307,16 +376,54 @@ PROMPT;
             ->values()
             ->all();
 
+        if ($methods === [] && $preparation !== []) {
+            $methods = collect($preparation)->flatMap(fn ($p) => $p['methods'])->take(8)->values()->all();
+        }
+
+        $sexualBenefits = collect(Arr::get($raw, 'sexual_benefits', []))
+            ->map(fn ($t) => trim((string) $t))
+            ->filter()
+            ->values()
+            ->all();
+        if (count($sexualBenefits) < 4) {
+            $sexualBenefits = [
+                'دعم أوضح لإحساس الصلابة والثبات',
+                'تعزيز الثقة قبل وأثناء العلاقة',
+                'تحسين الإحساس بثبات الانتصاب مع الانتظام',
+                'رفع النشاط والقوة الجنسية بشكل منظم',
+                'تحمل أحسن من غير استنزاف',
+            ];
+        }
+
+        $expectedEffects = collect(Arr::get($raw, 'expected_effects', []))
+            ->map(fn ($e) => [
+                'phase' => trim((string) Arr::get($e, 'phase', '')),
+                'effect' => trim((string) Arr::get($e, 'effect', '')),
+            ])
+            ->filter(fn ($e) => $e['phase'] !== '' || $e['effect'] !== '')
+            ->values()
+            ->all();
+        if ($expectedEffects === []) {
+            $expectedEffects = [
+                ['phase' => 'الأيام ١–٣', 'effect' => 'تدفئة ونشاط خفيف مع بداية التعوّد على الروتين.'],
+                ['phase' => 'بعد أسبوع', 'effect' => 'إحساس أوضح بالصلابة والرغبة.'],
+                ['phase' => 'بعد أسبوعين+', 'effect' => 'ثبات وقوة أحسن مع استمرار الجدول.'],
+            ];
+        }
+
         $primary = $productDoses[0] ?? null;
 
         return [
             'source' => $source,
             'headline' => trim((string) Arr::get($raw, 'headline', 'خطتك من عطارة سند')),
             'goal_summary' => trim((string) Arr::get($raw, 'goal_summary', 'خطة جرعات وخلطات حسب طلبك.')),
+            'sexual_benefits' => $sexualBenefits,
+            'expected_effects' => $expectedEffects,
             'warnings' => collect(Arr::get($raw, 'warnings', []))->map(fn ($w) => trim((string) $w))->filter()->values()->all(),
             'competitor_reply' => trim((string) Arr::get($raw, 'competitor_reply', '')),
             'product_doses' => $productDoses,
             'blends' => $blends,
+            'preparation_by_product' => $preparation,
             'usage_methods' => $methods,
             'dose_grams' => max(0.25, (float) Arr::get($raw, 'dose_grams', $primary['dose_grams'] ?? 2)),
             'take_days' => max(1, min(14, (int) Arr::get($raw, 'take_days', $primary['take_days'] ?? 5))),
@@ -324,6 +431,49 @@ PROMPT;
             'timing' => trim((string) Arr::get($raw, 'timing', $primary['timing'] ?? 'مساءً')) ?: 'مساءً',
             'tips' => collect(Arr::get($raw, 'tips', []))->map(fn ($t) => trim((string) $t))->filter()->values()->all(),
             'encouragement' => trim((string) Arr::get($raw, 'encouragement', 'بالتوفيق مع سند.')),
+        ];
+    }
+
+    /** @return list<array{title: string, body: string}> */
+    protected function defaultPreparationMethods(string $product, float $dose, string $timing, ?string $taste): array
+    {
+        $doseLabel = rtrim(rtrim(number_format($dose, 2, '.', ''), '0'), '.');
+        $preferHoney = in_array($taste, ['honey', 'no_bitter'], true);
+        $preferMilk = $taste === 'milk';
+
+        return [
+            [
+                'title' => 'ماء دافئ مسائي',
+                'body' => "حرّك {$doseLabel} جرام من {$product} في كوباية ماء دافئ {$timing}. هدوء بعد الجرعة بيدعم الإحساس بالصلابة.",
+            ],
+            [
+                'title' => 'مع عسل نحل',
+                'body' => ($preferHoney ? 'الأنسب لذوقك: ' : '')."امزج {$doseLabel} جرام مع معلقة عسل. العسل بيكسر المرارة وبيخلي الروتين ثابت.",
+            ],
+            [
+                'title' => 'لبن دافئ',
+                'body' => ($preferMilk ? 'حسب تفضيلك: ' : '')."قلّب الجرعة في لبن دافئ خفيف {$timing} — مناسب لليلة هادية قبل النوم.",
+            ],
+            [
+                'title' => 'منقوع فاتر',
+                'body' => "انقع {$doseLabel} جرام في ماء فاتر ٥–٧ دقايق، صفّي واشرب. طريقة ألطف للمعدة.",
+            ],
+            [
+                'title' => 'مع قطعة تمر',
+                'body' => 'خد الجرعة وبعدها تمرة أو اتنين. سكريات طبيعية بسيطة مع دعم النشاط الجنسي.',
+            ],
+            [
+                'title' => 'قبل العلاقة بساعة',
+                'body' => "لو ميعاد العلاقة معروف: حضّر {$doseLabel} جرام في ماء دافئ قبلها بحوالي ساعة، وارتاح شوية.",
+            ],
+            [
+                'title' => 'روتين ثابت كل يوم',
+                'body' => 'اربط الجرعة بعادة يومية (بعد العشا الخفيف مثلًا). الثبات هنا أهم من تغيير الطريقة كل شوية.',
+            ],
+            [
+                'title' => 'مع زنجبيل خفيف',
+                'body' => 'لو بتحب الدفا: نقطة زنجبيل مبشور خفيف مع الماء الدافئ والجرعة — تدفئة ونشاط من غير مبالغة.',
+            ],
         ];
     }
 

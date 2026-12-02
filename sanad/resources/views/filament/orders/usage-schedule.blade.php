@@ -122,6 +122,41 @@
             background:var(--brand-soft); border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
             border-radius:.55rem; padding:.22rem .55rem; font-size:.84rem; font-weight:700; color:var(--brand);
         }
+        .benefits-grid { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
+        .benefit-item {
+            border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+            background: linear-gradient(160deg, var(--brand-soft), #fff 72%);
+            border-radius:.8rem; padding:.7rem .8rem; font-weight:700; font-size:.92rem;
+        }
+        .effect-row {
+            display:grid; grid-template-columns: 7.5rem 1fr; gap:.65rem; padding:.55rem 0;
+            border-bottom:1px dashed var(--line); align-items:start;
+        }
+        .effect-row:last-child { border-bottom:0; }
+        .effect-phase {
+            font-size:.78rem; font-weight:800; color:var(--brand);
+            background:var(--brand-soft); border-radius:.55rem; padding:.28rem .45rem; text-align:center;
+        }
+        .prep-product { margin-bottom:1rem; }
+        .prep-product h4 {
+            margin:0 0 .55rem; font-size:1.02rem; color:var(--brand);
+            padding-bottom:.35rem; border-bottom:1px solid var(--line);
+        }
+        .prep-grid { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
+        .prep-card {
+            border:1px solid var(--line); border-radius:.85rem; padding:.75rem .85rem;
+            background:linear-gradient(180deg,#fff,#fafaf7); min-height:100%;
+        }
+        .prep-card .num {
+            display:inline-flex; align-items:center; justify-content:center;
+            width:1.35rem; height:1.35rem; border-radius:999px; margin-left:.35rem;
+            background:var(--brand); color:#FBF4E6; font-size:.72rem; font-weight:800;
+        }
+        .prep-card h5 { margin:0 0 .35rem; font-size:.95rem; display:flex; align-items:center; }
+        .prep-card p { margin:0; font-size:.88rem; color:var(--ink); }
+        @media (max-width:760px) {
+            .benefits-grid, .prep-grid, .effect-row { grid-template-columns:1fr; }
+        }
         table.doses { width:100%; border-collapse:separate; border-spacing:0; font-size:.9rem; overflow:hidden; border-radius:.8rem; }
         table.doses th, table.doses td { padding:.65rem .5rem; border-bottom:1px solid var(--line); text-align:right; }
         table.doses th { background:#f6f7f2; color:var(--muted); font-weight:700; font-size:.72rem; }
@@ -314,6 +349,29 @@
             </div>
         @endif
 
+        @if (!empty($coach['sexual_benefits']))
+            <div class="box">
+                <h3>الفوايد الجنسية اللي هتركّز عليها الخطة</h3>
+                <div class="benefits-grid">
+                    @foreach ($coach['sexual_benefits'] as $benefit)
+                        <div class="benefit-item">{{ $benefit }}</div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        @if (!empty($coach['expected_effects']))
+            <div class="box">
+                <h3>إيه اللي متوقع يظهر مع الانتظام</h3>
+                @foreach ($coach['expected_effects'] as $effect)
+                    <div class="effect-row">
+                        <div class="effect-phase">{{ $effect['phase'] }}</div>
+                        <div>{{ $effect['effect'] }}</div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         @if (!empty($coach['blends']))
             <div class="box">
                 <h3>الخلطات</h3>
@@ -341,15 +399,34 @@
             </div>
         @endif
 
-        @if (!empty($coach['usage_methods']))
+        @if (!empty($coach['preparation_by_product']))
             <div class="box">
-                <h3>طرق التحضير</h3>
-                @foreach ($coach['usage_methods'] as $method)
-                    <div class="blend">
-                        <h4>{{ $method['title'] }}</h4>
-                        <div>{!! nl2br(e($method['body'])) !!}</div>
+                <h3>طرق التحضير (٦+ لكل منتج)</h3>
+                @foreach ($coach['preparation_by_product'] as $prep)
+                    <div class="prep-product">
+                        <h4>{{ $prep['product'] }} · {{ count($prep['methods']) }} طرق</h4>
+                        <div class="prep-grid">
+                            @foreach ($prep['methods'] as $i => $method)
+                                <div class="prep-card">
+                                    <h5><span class="num">{{ $i + 1 }}</span>{{ $method['title'] }}</h5>
+                                    <p>{!! nl2br(e($method['body'])) !!}</p>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endforeach
+            </div>
+        @elseif (!empty($coach['usage_methods']))
+            <div class="box">
+                <h3>طرق التحضير</h3>
+                <div class="prep-grid">
+                    @foreach ($coach['usage_methods'] as $i => $method)
+                        <div class="prep-card">
+                            <h5><span class="num">{{ $i + 1 }}</span>{{ $method['title'] }}</h5>
+                            <p>{!! nl2br(e($method['body'])) !!}</p>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         @endif
 

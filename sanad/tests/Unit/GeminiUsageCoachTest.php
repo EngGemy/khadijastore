@@ -34,5 +34,9 @@ class GeminiUsageCoachTest extends TestCase
         $this->assertNotEmpty($plan['blends']);
         $this->assertNotEmpty($plan['competitor_reply']);
         $this->assertGreaterThan(0, $plan['dose_grams']);
+        $this->assertGreaterThanOrEqual(5, count($plan['sexual_benefits']));
+        $this->assertNotEmpty($plan['expected_effects']);
+        $this->assertNotEmpty($plan['preparation_by_product']);
+        $this->assertGreaterThanOrEqual(6, count($plan['preparation_by_product'][0]['methods']));
     }
 }
