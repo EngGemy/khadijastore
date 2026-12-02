@@ -36,6 +36,38 @@ if (! function_exists('egp')) {
     }
 }
 
+if (! function_exists('phone_digits')) {
+    function phone_digits(?string $phone): string
+    {
+        return preg_replace('/\D+/', '', strtr((string) $phone, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        ])) ?? '';
+    }
+}
+
+if (! function_exists('country_options')) {
+    /** @return array<string, string> EG => «🇪🇬 مصر» */
+    function country_options(): array
+    {
+        $out = [];
+        foreach (config('countries', []) as $code => $meta) {
+            $out[$code] = trim(($meta['flag'] ?? '').' '.($meta['name'] ?? $code));
+        }
+
+        return $out;
+    }
+}
+
+if (! function_exists('country_dial')) {
+    function country_dial(?string $countryCode): string
+    {
+        $code = $countryCode ?: 'EG';
+
+        return (string) (config("countries.{$code}.dial") ?? '');
+    }
+}
+
 if (! function_exists('normalize_eg_phone')) {
     /**
      * Egyptian mobile → international storage form «00201xxxxxxxxx».
@@ -43,10 +75,7 @@ if (! function_exists('normalize_eg_phone')) {
      */
     function normalize_eg_phone(?string $phone): ?string
     {
-        $digits = preg_replace('/\D+/', '', strtr((string) $phone, [
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-        ])) ?? '';
+        $digits = phone_digits($phone);
 
         if ($digits === '') {
             return null;
@@ -72,6 +101,44 @@ if (! function_exists('normalize_eg_phone')) {
     }
 }
 
+if (! function_exists('normalize_phone')) {
+    /**
+     * Normalize a phone for storage as 00{dial}{national}.
+     * Egypt keeps the strict mobile rules; other countries accept loose national numbers.
+     */
+    function normalize_phone(?string $phone, ?string $countryCode = 'EG'): ?string
+    {
+        $country = $countryCode ?: 'EG';
+        if ($country === 'EG') {
+            return normalize_eg_phone($phone);
+        }
+
+        $digits = phone_digits($phone);
+        if ($digits === '' || strlen($digits) < 6) {
+            return null;
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+
+        $dial = country_dial($country);
+        if ($dial === '') {
+            // Free-form international: keep as 00…
+            return '00'.ltrim($digits, '0');
+        }
+
+        if (str_starts_with($digits, $dial)) {
+            return '00'.$digits;
+        }
+
+        // Drop a single leading 0 from national format (05… → 5…)
+        $national = str_starts_with($digits, '0') ? substr($digits, 1) : $digits;
+
+        return '00'.$dial.$national;
+    }
+}
+
 if (! function_exists('eg_phone_local')) {
     /** «00201xxxxxxxxx» or any accepted form → local «01xxxxxxxxx». */
     function eg_phone_local(?string $phone): ?string
@@ -85,11 +152,41 @@ if (! function_exists('eg_phone_local')) {
     }
 }
 
+if (! function_exists('phone_display_local')) {
+    /** Show a national-looking number for inputs (Egypt → 01…, else without 00). */
+    function phone_display_local(?string $phone, ?string $countryCode = 'EG'): ?string
+    {
+        if (($countryCode ?: 'EG') === 'EG') {
+            return eg_phone_local($phone) ?? $phone;
+        }
+
+        $normalized = normalize_phone($phone, $countryCode);
+        if (! $normalized) {
+            return $phone;
+        }
+
+        $digits = ltrim($normalized, '0');
+        $dial = country_dial($countryCode);
+        if ($dial !== '' && str_starts_with($digits, $dial)) {
+            return '0'.substr($digits, strlen($dial));
+        }
+
+        return $digits;
+    }
+}
+
 if (! function_exists('eg_phone_wa')) {
     /** Digits for wa.me / E.164 without +: «2010xxxxxxxxx». */
     function eg_phone_wa(?string $phone): ?string
     {
-        $normalized = normalize_eg_phone($phone);
+        return phone_wa($phone, 'EG');
+    }
+}
+
+if (! function_exists('phone_wa')) {
+    function phone_wa(?string $phone, ?string $countryCode = 'EG'): ?string
+    {
+        $normalized = normalize_phone($phone, $countryCode);
 
         return $normalized ? ltrim($normalized, '0') : null;
     }
