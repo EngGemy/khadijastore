@@ -5,6 +5,7 @@ namespace App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Resources\OrderResource;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\DeletionAuditor;
 use App\Services\GeminiUsageCoach;
 use App\Services\UsagePlanGenerator;
 use App\Support\CustomerIntakeQuestions;
@@ -238,7 +239,22 @@ class EditOrder extends EditRecord
             Actions\Action::make('wa')->label('واتساب نص')->icon('heroicon-o-chat-bubble-left-right')->color('gray')
                 ->url(fn () => $this->record->whatsapp_url, shouldOpenInNewTab: true),
             Actions\Action::make('call')->label('اتصال')->icon('heroicon-o-phone')->color('gray')->url(fn () => 'tel:'.$this->record->phone),
-            Actions\DeleteAction::make(),
+            Actions\DeleteAction::make()
+                ->label('حذف الطلب')
+                ->modalHeading('حذف الطلب '.$this->record->code)
+                ->modalDescription('الحذف بيتسجل في تقرير الحذف باسم الأدمن والسبب. الطلب بيختفي من القائمة العادية.')
+                ->form([
+                    Forms\Components\Textarea::make('deletion_reason')
+                        ->label('سبب الحذف')
+                        ->required()
+                        ->minLength(5)
+                        ->rows(3)
+                        ->placeholder('مثال: طلب مكرر / تجربة / طلب غلط'),
+                ])
+                ->before(function (array $data) {
+                    DeletionAuditor::setReason($data['deletion_reason'] ?? null);
+                })
+                ->successNotificationTitle('تم حذف الطلب وتسجيله في تقرير الحذف'),
         ];
     }
 

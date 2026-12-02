@@ -656,6 +656,21 @@ class OrderResource extends Resource
                     ->color('gray')
                     ->url(fn (Order $r) => route('filament.admin.orders.invoice', $r), shouldOpenInNewTab: true),
                 Tables\Actions\EditAction::make()->label(''),
+                Tables\Actions\DeleteAction::make()
+                    ->label('')
+                    ->tooltip('حذف')
+                    ->modalHeading('حذف الطلب')
+                    ->modalDescription('الحذف بيتسجل في تقرير الحذف.')
+                    ->form([
+                        Forms\Components\Textarea::make('deletion_reason')
+                            ->label('سبب الحذف')
+                            ->required()
+                            ->minLength(5)
+                            ->rows(3),
+                    ])
+                    ->before(function (array $data) {
+                        \App\Services\DeletionAuditor::setReason($data['deletion_reason'] ?? null);
+                    }),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -671,7 +686,32 @@ class OrderResource extends Resource
 
                             return redirect()->to(route('filament.admin.orders.invoices', ['ids' => $ids]));
                         }),
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\BulkAction::make('delete_logged')
+                        ->label('حذف المحدد')
+                        ->icon('heroicon-o-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading('حذف الطلبات المحددة')
+                        ->modalDescription('كل حذف بيتسجل في تقرير الحذف باسمك.')
+                        ->form([
+                            Forms\Components\Textarea::make('deletion_reason')
+                                ->label('سبب الحذف')
+                                ->required()
+                                ->minLength(5)
+                                ->rows(3),
+                        ])
+                        ->action(function (Collection $records, array $data) {
+                            $reason = $data['deletion_reason'] ?? null;
+                            $records->each(function (Order $record) use ($reason) {
+                                \App\Services\DeletionAuditor::setReason($reason);
+                                $record->delete();
+                            });
+                            Notification::make()
+                                ->title('تم حذف '.$records->count().' طلب وتسجيلهم في تقرير الحذف')
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
                 ]),
             ])
             ->emptyStateHeading('لسه مفيش طلبات')

@@ -2,17 +2,43 @@
 
 namespace App\Models;
 
+use App\Services\DeletionAuditor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = [];
 
     protected $casts = [
         'last_ordered_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Customer $customer) {
+            if ($customer->isForceDeleting()) {
+                return;
+            }
+
+            DeletionAuditor::record($customer);
+
+            // Free unique phone indexes while keeping the audit snapshot.
+            $suffix = '__del_'.$customer->id.'_'.time();
+            $customer->phone = substr(($customer->phone ?: 'x').$suffix, 0, 40);
+            if (filled($customer->phone_alt)) {
+                $customer->phone_alt = substr($customer->phone_alt.$suffix, 0, 40);
+            }
+            if (filled($customer->whatsapp)) {
+                $customer->whatsapp = substr($customer->whatsapp.$suffix, 0, 40);
+            }
+            $customer->saveQuietly();
+        });
+    }
 
     public function orders(): HasMany
     {
