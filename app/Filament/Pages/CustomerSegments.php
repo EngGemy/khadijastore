@@ -14,13 +14,13 @@ class CustomerSegments extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-chart-pie';
 
-    protected static ?string $navigationGroup = 'المبيعات';
+    protected static ?string $navigationGroup = 'العملاء';
 
-    protected static ?string $navigationLabel = 'شرائح العملاء';
+    protected static ?string $navigationLabel = 'الشرائح';
 
     protected static ?string $title = 'شرائح العملاء';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 2;
 
     protected static string $view = 'filament.pages.customer-segments';
 

@@ -21,11 +21,11 @@ class QuoteBuilder extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'المبيعات';
 
-    protected static ?string $navigationLabel = 'عرض السعر';
+    protected static ?string $navigationLabel = 'عرض سعر';
 
     protected static ?string $title = 'عرض السعر';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 4;
 
     protected static string $view = 'filament.pages.quote-builder';
 

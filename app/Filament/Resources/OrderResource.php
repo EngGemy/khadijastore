@@ -34,7 +34,7 @@ class OrderResource extends Resource
 
     protected static ?string $pluralModelLabel = 'الطلبات';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 1; // الطلبات
 
     protected static ?string $recordTitleAttribute = 'code';
 

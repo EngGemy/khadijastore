@@ -14,13 +14,13 @@ class ReorderReminders extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-bell-alert';
 
-    protected static ?string $navigationGroup = 'المبيعات';
+    protected static ?string $navigationGroup = 'العملاء';
 
-    protected static ?string $navigationLabel = 'تذكير إعادة الطلب';
+    protected static ?string $navigationLabel = 'تذكير إعادة طلب';
 
     protected static ?string $title = 'تذكير إعادة الطلب';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 3;
 
     protected static string $view = 'filament.pages.reorder-reminders';
 

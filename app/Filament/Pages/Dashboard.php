@@ -20,6 +20,8 @@ class Dashboard extends BaseDashboard
 
     protected static ?string $navigationLabel = 'الرئيسية';
 
+    protected static ?int $navigationSort = -1;
+
     protected static ?string $title = 'لوحة التشغيل';
 
     public function getSubheading(): ?string

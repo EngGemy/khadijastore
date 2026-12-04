@@ -22,6 +22,8 @@ class BannerResource extends Resource
 
     protected static ?string $pluralModelLabel = 'بانرات الموقع';
 
+    protected static ?string $navigationLabel = 'البانرات';
+
     protected static ?int $navigationSort = 5;
 
     public static function form(Form $form): Form

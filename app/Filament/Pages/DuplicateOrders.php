@@ -12,7 +12,7 @@ class DuplicateOrders extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-document-duplicate';
 
-    protected static ?string $navigationGroup = 'التشغيل';
+    protected static ?string $navigationGroup = 'المبيعات';
 
     protected static ?string $navigationLabel = 'طلبات مكررة';
 

@@ -22,7 +22,9 @@ class ReviewResource extends Resource
 
     protected static ?string $pluralModelLabel = 'آراء العملاء';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?string $navigationLabel = 'التقييمات';
+
+    protected static ?int $navigationSort = 3;
 
     public static function getNavigationBadge(): ?string
     {

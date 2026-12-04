@@ -11,7 +11,7 @@ class SeoHealth extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-magnifying-glass-circle';
 
-    protected static ?string $navigationGroup = 'التقارير والظهور';
+    protected static ?string $navigationGroup = 'التقارير';
 
     protected static ?string $navigationLabel = 'صحة SEO';
 

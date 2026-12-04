@@ -17,13 +17,13 @@ class DeletionLogs extends Page implements HasTable
 
     protected static ?string $navigationIcon = 'heroicon-o-shield-exclamation';
 
-    protected static ?string $navigationGroup = 'التقارير والظهور';
+    protected static ?string $navigationGroup = 'التقارير';
 
-    protected static ?string $navigationLabel = 'تقرير الحذف';
+    protected static ?string $navigationLabel = 'سجل الحذف';
 
     protected static ?string $title = 'تقرير الحذف';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 5;
 
     protected static string $view = 'filament.pages.deletion-logs';
 

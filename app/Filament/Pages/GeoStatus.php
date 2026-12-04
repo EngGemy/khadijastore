@@ -18,13 +18,13 @@ class GeoStatus extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-cpu-chip';
 
-    protected static ?string $navigationGroup = 'التقارير والظهور';
+    protected static ?string $navigationGroup = 'التقارير';
 
-    protected static ?string $navigationLabel = 'الظهور في الذكاء الاصطناعي';
+    protected static ?string $navigationLabel = 'الظهور للـ AI';
 
     protected static ?string $title = 'الظهور في الذكاء الاصطناعي (GEO)';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 4;
 
     protected static string $view = 'filament.pages.geo-status';
 

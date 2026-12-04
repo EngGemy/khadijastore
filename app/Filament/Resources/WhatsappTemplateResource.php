@@ -23,7 +23,9 @@ class WhatsappTemplateResource extends Resource
 
     protected static ?string $pluralModelLabel = 'قوالب واتساب';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?string $navigationLabel = 'قوالب واتساب';
+
+    protected static ?int $navigationSort = 4;
 
     public static function form(Form $form): Form
     {

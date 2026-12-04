@@ -21,6 +21,8 @@ class StoreSettings extends Page implements HasForms
 
     protected static ?string $navigationLabel = 'إعدادات المتجر';
 
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $title = 'إعدادات المتجر';
 
     protected static string $view = 'filament.pages.store-settings';

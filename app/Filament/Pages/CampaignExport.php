@@ -18,13 +18,13 @@ class CampaignExport extends Page implements HasForms
 
     protected static ?string $navigationIcon = 'heroicon-o-megaphone';
 
-    protected static ?string $navigationGroup = 'المبيعات';
+    protected static ?string $navigationGroup = 'العملاء';
 
-    protected static ?string $navigationLabel = 'تصدير حملات';
+    protected static ?string $navigationLabel = 'تصدير أرقام';
 
     protected static ?string $title = 'تصدير أرقام للحملات';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 4;
 
     protected static string $view = 'filament.pages.campaign-export';
 

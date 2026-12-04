@@ -22,9 +22,9 @@ class Reports extends Page implements HasForms
 
     protected static ?string $navigationIcon = 'heroicon-o-chart-bar-square';
 
-    protected static ?string $navigationGroup = 'التقارير والظهور';
+    protected static ?string $navigationGroup = 'التقارير';
 
-    protected static ?string $navigationLabel = 'التقارير';
+    protected static ?string $navigationLabel = 'ملخص المبيعات';
 
     protected static ?string $title = 'التقارير';
 

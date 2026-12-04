@@ -22,6 +22,8 @@ class FaqResource extends Resource
 
     protected static ?string $pluralModelLabel = 'الأسئلة الشائعة';
 
+    protected static ?string $navigationLabel = 'الأسئلة الشائعة';
+
     protected static ?int $navigationSort = 6;
 
     public static function form(Form $form): Form

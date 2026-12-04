@@ -20,7 +20,7 @@ class ProfitReport extends Page implements HasForms
 
     protected static ?string $navigationIcon = 'heroicon-o-banknotes';
 
-    protected static ?string $navigationGroup = 'التقارير والظهور';
+    protected static ?string $navigationGroup = 'التقارير';
 
     protected static ?string $navigationLabel = 'هامش الربح';
 

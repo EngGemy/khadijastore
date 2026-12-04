@@ -22,7 +22,7 @@ class BulkPriceUpdate extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'الكتالوج';
 
-    protected static ?string $navigationLabel = 'تحديث أسعار جملة';
+    protected static ?string $navigationLabel = 'تحديث أسعار';
 
     protected static ?string $title = 'تحديث الأسعار بالجملة';
 

@@ -63,11 +63,12 @@ class AdminPanelProvider extends PanelProvider
                 ]),
             )
             ->navigationGroups([
-                NavigationGroup::make('المبيعات'),
-                NavigationGroup::make('التشغيل'),
-                NavigationGroup::make('الكتالوج'),
-                NavigationGroup::make('التقارير والظهور'),
-                NavigationGroup::make('الإعدادات'),
+                NavigationGroup::make('المبيعات')->collapsible(),
+                NavigationGroup::make('العملاء')->collapsible(),
+                NavigationGroup::make('التشغيل')->collapsible(),
+                NavigationGroup::make('الكتالوج')->collapsible(),
+                NavigationGroup::make('التقارير')->collapsible(),
+                NavigationGroup::make('الإعدادات')->collapsible()->collapsed(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

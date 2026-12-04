@@ -18,6 +18,10 @@ class GovernorateResource extends Resource
 
     protected static ?string $navigationGroup = 'الإعدادات';
 
+    protected static ?string $navigationLabel = 'المحافظات والشحن';
+
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $modelLabel = 'محافظة';
 
     protected static ?string $pluralModelLabel = 'الشحن والمحافظات';

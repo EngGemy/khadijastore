@@ -22,7 +22,9 @@ class BlockedPhoneResource extends Resource
 
     protected static ?string $pluralModelLabel = 'أرقام محظورة';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?string $navigationLabel = 'أرقام محظورة';
+
+    protected static ?int $navigationSort = 5;
 
     public static function form(Form $form): Form
     {
