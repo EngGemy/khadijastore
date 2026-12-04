@@ -27,10 +27,6 @@ class ProductExporter extends Exporter
             ExportColumn::make('is_featured')->label('منتج الأسبوع')
                 ->formatStateUsing(fn ($state) => $state ? 'نعم' : 'لا'),
             ExportColumn::make('sort')->label('الترتيب'),
-            ExportColumn::make('variants_count')->label('عدد الاختيارات')
-                ->state(fn (Product $r) => $r->variants()->count()),
-            ExportColumn::make('min_price')->label('أقل سعر')
-                ->state(fn (Product $r) => $r->variants()->whereNotNull('price')->min('price')),
             ExportColumn::make('cost_per_gram')->label('تكلفة الجرام'),
             ExportColumn::make('price_per_gram')->label('سعر الجرام'),
             ExportColumn::make('discount_price_per_gram')->label('سعر الجرام بعد الخصم'),
