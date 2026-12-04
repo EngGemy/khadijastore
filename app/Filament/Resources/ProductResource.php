@@ -379,13 +379,12 @@ class ProductResource extends Resource
                                         ->label('ولّد الأوزان من السعر')
                                         ->icon('heroicon-o-scale')
                                         ->color('primary')
-                                        ->key('regen_weights_btn')
                                         ->action(function ($livewire) {
                                             if (method_exists($livewire, 'regenerateWeightsFromPricing')) {
                                                 $livewire->regenerateWeightsFromPricing();
                                             }
                                         }),
-                                ])->key('weight_pricing_actions')->verticallyAlignEnd(),
+                                ])->verticallyAlignEnd(),
                             ]),
                         ]),
 
