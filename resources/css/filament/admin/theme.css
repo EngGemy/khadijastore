@@ -46,6 +46,74 @@
     min-height: 220px;
 }
 
+/* ── Products list: tight product cell, no huge empty gaps ───────────── */
+
+.fi-resource-products .fi-ta-table {
+    table-layout: auto;
+}
+
+.fi-resource-products .fi-product-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    max-width: 22rem;
+}
+
+.fi-resource-products .fi-product-thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.65rem;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #f5f5f4;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.fi-resource-products .fi-product-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.fi-resource-products .fi-product-title {
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fi-resource-products .fi-product-sub {
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: rgb(120 113 108);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dark .fi-resource-products .fi-product-sub {
+    color: rgb(168 162 158);
+}
+
+.fi-resource-products .fi-ta-actions {
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+}
+
+.fi-resource-products .fi-ta-header-cell,
+.fi-resource-products .fi-ta-cell {
+    vertical-align: middle;
+}
+
+.fi-resource-products .fi-ta-text-summary,
+.fi-resource-products .fi-badge {
+    white-space: nowrap;
+}
+
 /* ── Sanad order admin theme ─────────────────────────────────────────── */
 
 .fi-sanad-price input,

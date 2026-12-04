@@ -29,6 +29,9 @@ class ProductResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /** Standard storefront packs generated from per-gram pricing (same as catalog seeder). */
+    public const WEIGHT_PACKS_GRAMS = [100, 250, 500];
+
     /** Convert a per-kilo or per-gram entry into a per-gram value (4 decimals), or null when empty. */
     public static function toPerGram(mixed $value, ?string $unit): ?float
     {
@@ -48,6 +51,135 @@ class ProductResource extends Resource
         }
 
         return $data;
+    }
+
+    /**
+     * Build 100 / 250 / 500 جرام + 1 كيلو (جملة) rows from per-gram pricing.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function buildWeightVariantRows(?float $pricePerGram, ?float $discountPerGram = null, ?float $costPerGram = null): array
+    {
+        if ($pricePerGram === null || $pricePerGram <= 0) {
+            return [];
+        }
+
+        $sale = ($discountPerGram !== null && $discountPerGram > 0) ? $discountPerGram : $pricePerGram;
+        $hasDiscount = $discountPerGram !== null && $discountPerGram > 0 && $discountPerGram < $pricePerGram;
+        $rows = [];
+
+        foreach (self::WEIGHT_PACKS_GRAMS as $i => $grams) {
+            $rows[] = [
+                'name' => $grams.' جرام',
+                'price' => (int) round($sale * $grams),
+                'old_price' => $hasDiscount ? (int) round($pricePerGram * $grams) : null,
+                'cost' => $costPerGram !== null ? round($costPerGram * $grams, 2) : null,
+                'is_offer' => false,
+                'is_active' => true,
+                'free_shipping' => false,
+                'sort' => $i,
+            ];
+        }
+
+        $rows[] = [
+            'name' => '1 كيلو (جملة)',
+            'price' => (int) round($sale * 1000),
+            'old_price' => $hasDiscount ? (int) round($pricePerGram * 1000) : null,
+            'cost' => $costPerGram !== null ? round($costPerGram * 1000, 2) : null,
+            'is_offer' => false,
+            'is_active' => true,
+            'free_shipping' => false,
+            'sort' => count(self::WEIGHT_PACKS_GRAMS),
+        ];
+
+        return $rows;
+    }
+
+    /** True when a variant name is one of the auto-generated weight packs. */
+    public static function isStandardWeightName(?string $name): bool
+    {
+        $name = trim((string) $name);
+        if ($name === '') {
+            return true;
+        }
+        if (preg_match('/^(\d+)\s*جرام$/u', $name, $m) && in_array((int) $m[1], self::WEIGHT_PACKS_GRAMS, true)) {
+            return true;
+        }
+
+        return (bool) preg_match('/^\d+\s*كيلو/u', $name);
+    }
+
+    /**
+     * Merge auto weights into the form repeater, keeping offer rows.
+     * Skips when the user already typed custom non-offer names (e.g. بالوحدة).
+     */
+    public static function maybeSyncWeightVariants(Set $set, Get $get, bool $force = false): void
+    {
+        $ppg = is_numeric($get('price_per_gram'))
+            ? (float) $get('price_per_gram')
+            : self::toPerGram($get('price_per_kilo'), 'kg');
+
+        if ($ppg === null || $ppg <= 0) {
+            return;
+        }
+
+        $discount = is_numeric($get('discount_price_per_gram'))
+            ? (float) $get('discount_price_per_gram')
+            : self::toPerGram($get('discount_price_per_kilo'), 'kg');
+
+        $cost = is_numeric($get('cost_per_gram')) ? (float) $get('cost_per_gram') : null;
+
+        $variants = collect($get('variants') ?? []);
+        $offers = $variants->filter(fn ($v) => ! empty($v['is_offer']))->values()->all();
+        $nonOffers = $variants->reject(fn ($v) => ! empty($v['is_offer']));
+
+        if (! $force) {
+            $hasCustom = $nonOffers->contains(
+                fn ($v) => filled($v['name'] ?? null) && ! self::isStandardWeightName($v['name'] ?? null)
+            );
+            if ($hasCustom) {
+                return;
+            }
+        }
+
+        $set('variants', array_values(array_merge(
+            self::buildWeightVariantRows($ppg, $discount, $cost),
+            $offers,
+        )));
+    }
+
+    /** Persist missing weight packs after create/save when price_per_gram is set. Returns true when rows were written. */
+    public static function ensureWeightVariants(Product $product, bool $force = false): bool
+    {
+        if (! $product->price_per_gram || $product->price_per_gram <= 0) {
+            return false;
+        }
+
+        $nonOffers = $product->variants()->where('is_offer', false)->get();
+
+        if (! $force) {
+            $hasCustom = $nonOffers->contains(
+                fn ($v) => filled($v->name) && ! self::isStandardWeightName($v->name)
+            );
+            $hasPricedWeights = $nonOffers->contains(
+                fn ($v) => self::isStandardWeightName($v->name) && $v->price !== null
+            );
+            if ($hasCustom || $hasPricedWeights) {
+                return false;
+            }
+        }
+
+        $product->variants()->where('is_offer', false)->delete();
+
+        foreach (self::buildWeightVariantRows(
+            (float) $product->price_per_gram,
+            $product->discount_price_per_gram ? (float) $product->discount_price_per_gram : null,
+            $product->cost_per_gram ? (float) $product->cost_per_gram : null,
+        ) as $row) {
+            $product->variants()->create($row);
+        }
+
+        return true;
     }
 
     public static function form(Form $form): Form
@@ -141,28 +273,41 @@ class ProductResource extends Resource
 
                 Forms\Components\Tabs\Tab::make('العروض والأسعار')->icon('heroicon-o-tag')->schema([
                     Forms\Components\Section::make('التسعير بالوزن (داخلي)')
-                        ->description('اكتب التكلفة بالكيلو أو بالجرام وسعر البيع بالكيلو، وسعر الجرام بيتحسب لوحده ويبقى متاح في عروض الأسعار والبيع. مش بيظهر في المتجر.')
+                        ->description('اكتب سعر البيع بالكيلو → سعر الجرام بيتحسب لوحده، والأوزان (100 / 250 / 500 جرام + كيلو) بتتضاف أوتوماتيك في الاختيارات تحت. العروض اليدوية مش بتتلغي.')
                         ->icon('heroicon-o-scale')->collapsible()->compact()
                         ->schema([
                             Forms\Components\Grid::make(3)->schema([
                                 Forms\Components\ToggleButtons::make('cost_unit')->label('التكلفة محسوبة بـ')->inline()->grouped()
                                     ->options(['kg' => 'الكيلو', 'gram' => 'الجرام'])->default('kg')->dehydrated(false)->live()
-                                    ->afterStateUpdated(fn (Set $set, Get $get) => $set('cost_per_gram', self::toPerGram($get('cost_entry'), $get('cost_unit')))),
+                                    ->afterStateUpdated(function (Set $set, Get $get) {
+                                        $set('cost_per_gram', self::toPerGram($get('cost_entry'), $get('cost_unit')));
+                                        self::maybeSyncWeightVariants($set, $get);
+                                    }),
                                 Forms\Components\TextInput::make('cost_entry')
                                     ->label(fn (Get $get) => $get('cost_unit') === 'gram' ? 'التكلفة للجرام' : 'التكلفة للكيلو')
                                     ->numeric()->minValue(0)->step('any')->suffix('ج')->dehydrated(false)->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Set $set, Get $get) => $set('cost_per_gram', self::toPerGram($get('cost_entry'), $get('cost_unit')))),
+                                    ->afterStateUpdated(function (Set $set, Get $get) {
+                                        $set('cost_per_gram', self::toPerGram($get('cost_entry'), $get('cost_unit')));
+                                        self::maybeSyncWeightVariants($set, $get);
+                                    }),
                                 Forms\Components\TextInput::make('cost_per_gram')->label('التكلفة للجرام (تلقائي)')
                                     ->numeric()->readOnly()->suffix('ج')->placeholder('—'),
                             ]),
                             Forms\Components\Grid::make(3)->schema([
                                 Forms\Components\TextInput::make('price_per_kilo')->label('سعر بيع الكيلو')
                                     ->numeric()->minValue(0)->step('any')->suffix('ج')->dehydrated(false)->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Set $set, Get $get) => $set('price_per_gram', self::toPerGram($get('price_per_kilo'), 'kg'))),
+                                    ->helperText('بعد ما تكتبه، الأوزان بتتولد تحت لوحدها')
+                                    ->afterStateUpdated(function (Set $set, Get $get) {
+                                        $set('price_per_gram', self::toPerGram($get('price_per_kilo'), 'kg'));
+                                        self::maybeSyncWeightVariants($set, $get);
+                                    }),
                                 Forms\Components\TextInput::make('discount_price_per_kilo')->label('سعر الكيلو بعد الخصم (اختياري)')
                                     ->numeric()->minValue(0)->step('any')->suffix('ج')->dehydrated(false)->live(onBlur: true)
                                     ->lt('price_per_kilo')
-                                    ->afterStateUpdated(fn (Set $set, Get $get) => $set('discount_price_per_gram', self::toPerGram($get('discount_price_per_kilo'), 'kg'))),
+                                    ->afterStateUpdated(function (Set $set, Get $get) {
+                                        $set('discount_price_per_gram', self::toPerGram($get('discount_price_per_kilo'), 'kg'));
+                                        self::maybeSyncWeightVariants($set, $get);
+                                    }),
                                 Forms\Components\Placeholder::make('profit_hint')->label('هامش الربح للكيلو')
                                     ->content(function (Get $get) {
                                         $cost = self::toPerGram($get('cost_entry'), $get('cost_unit'));
@@ -180,15 +325,23 @@ class ProductResource extends Resource
                                     ->numeric()->readOnly()->suffix('ج')->placeholder('—'),
                                 Forms\Components\TextInput::make('discount_price_per_gram')->label('سعر الجرام بعد الخصم (تلقائي)')
                                     ->numeric()->readOnly()->suffix('ج')->placeholder('—'),
+                                Forms\Components\Actions::make([
+                                    Forms\Components\Actions\Action::make('regen_weights')
+                                        ->label('ولّد الأوزان من السعر')
+                                        ->icon('heroicon-o-scale')
+                                        ->color('primary')
+                                        ->action(fn (Set $set, Get $get) => self::maybeSyncWeightVariants($set, $get, force: true)),
+                                ])->verticallyAlignEnd(),
                             ]),
                         ]),
 
                     Forms\Components\Repeater::make('variants')->label('كل اختيار هنا العميل يقدر يشتريه: حجم، باقة، أو عرض')
                         ->relationship()->orderColumn('sort')->reorderableWithDragAndDrop()->collapsible()->cloneable()
                         ->itemLabel(fn (array $state) => ($state['name'] ?? 'اختيار').(isset($state['price']) && $state['price'] ? ' · '.$state['price'].' ج' : ' · بدون سعر'))
-                        ->addActionLabel('أضف حجم أو عرض')->defaultItems(1)->minItems(1)
+                        ->addActionLabel('أضف حجم أو عرض')->defaultItems(0)->minItems(0)
+                        ->helperText('لو حطيت سعر الكيلو فوق، الأوزان بتتملّا لوحدها. العروض بتتضاف يدوي بزر «أضف حجم أو عرض».')
                         ->schema([
-                            Forms\Components\Grid::make(5)->schema([
+                            Forms\Components\Grid::make(6)->schema([
                                 Forms\Components\TextInput::make('name')->label('الاسم')->required()->placeholder('200 جرام / عرض القوة')->columnSpan(2),
                                 Forms\Components\TextInput::make('price')->label('السعر')->numeric()->suffix('ج')->minValue(1)
                                     ->helperText('فاضي = «اسأل عن السعر» على واتساب'),
@@ -196,6 +349,9 @@ class ProductResource extends Resource
                                     ->gt('price')->helperText('اكتبه بس لو ده سعر حقيقي اتباع بيه قبل كده'),
                                 Forms\Components\TextInput::make('cost')->label('التكلفة (داخلي)')->numeric()->suffix('ج')->minValue(0)
                                     ->helperText('للتاجر بس، مش بيظهر للعميل'),
+                                Forms\Components\TextInput::make('stock')->label('المخزون')
+                                    ->numeric()->minValue(0)
+                                    ->helperText('فاضي = مش متابع'),
                             ]),
                             Forms\Components\TextInput::make('note')->label('تفاصيل')->placeholder('200 جرام جنسنج + 50 جرام تونكات علي'),
                             Forms\Components\Grid::make(4)->schema([
@@ -221,36 +377,124 @@ class ProductResource extends Resource
         return $table
             ->defaultSort('sort')
             ->reorderable('sort')
+            ->striped()
+            ->paginated([25, 50, 100])
+            ->recordUrl(fn (Product $record): string => static::getUrl('edit', ['record' => $record]))
             ->columns([
-                Tables\Columns\ImageColumn::make('images.path')->label('')->limit(1)->square()->size(52),
-                Tables\Columns\TextColumn::make('name')->label('المنتج')->searchable()->weight('bold')
-                    ->description(fn (Product $r) => $r->subtitle),
-                Tables\Columns\TextColumn::make('category.name')->label('القسم')->badge()->color('gray'),
-                Tables\Columns\TextColumn::make('variants_min_price')->label('يبدأ من')->min('variants', 'price')->suffix(' ج')->placeholder('بدون سعر')->sortable(),
-                Tables\Columns\TextColumn::make('variants_count')->label('اختيارات')->counts('variants')->alignCenter(),
-                Tables\Columns\IconColumn::make('video')->label('فيديو')->boolean()->state(fn (Product $r) => (bool) $r->video)->alignCenter(),
-                Tables\Columns\ToggleColumn::make('is_featured')->label('منتج الأسبوع'),
-                Tables\Columns\ToggleColumn::make('is_active')->label('ظاهر'),
+                Tables\Columns\TextColumn::make('name')
+                    ->label('المنتج')
+                    ->html()
+                    ->formatStateUsing(function (string $state, Product $record): string {
+                        $src = e($record->cover);
+                        $name = e(Str::limit($state, 48));
+                        $sub = filled($record->subtitle)
+                            ? '<div class="fi-product-sub">'.e(Str::limit($record->subtitle, 42)).'</div>'
+                            : '';
+
+                        return <<<HTML
+                            <div class="fi-product-cell">
+                                <img src="{$src}" alt="" class="fi-product-thumb" loading="lazy" />
+                                <div class="fi-product-meta">
+                                    <div class="fi-product-title">{$name}</div>
+                                    {$sub}
+                                </div>
+                            </div>
+                        HTML;
+                    })
+                    ->searchable()
+                    ->sortable()
+                    ->wrap(),
+                Tables\Columns\TextColumn::make('category.name')
+                    ->label('القسم')
+                    ->badge()
+                    ->color('gray')
+                    ->sortable()
+                    ->grow(false)
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('variants_min_price')
+                    ->label('يبدأ من')
+                    ->min('variants', 'price')
+                    ->suffix(' ج')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->alignEnd()
+                    ->grow(false)
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('variants_count')
+                    ->label('اختيارات')
+                    ->counts('variants')
+                    ->alignCenter()
+                    ->grow(false)
+                    ->toggleable(),
+                Tables\Columns\IconColumn::make('video')
+                    ->label('فيديو')
+                    ->boolean()
+                    ->state(fn (Product $r) => (bool) $r->video)
+                    ->alignCenter()
+                    ->grow(false)
+                    ->toggleable(),
+                Tables\Columns\ToggleColumn::make('is_featured')
+                    ->label('الأسبوع')
+                    ->onColor('warning')
+                    ->grow(false)
+                    ->toggleable(),
+                Tables\Columns\ToggleColumn::make('is_active')
+                    ->label('ظاهر')
+                    ->onColor('success')
+                    ->grow(false)
+                    ->toggleable(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('category')->label('القسم')->relationship('category', 'name'),
-                Tables\Filters\TernaryFilter::make('is_active')->label('ظاهر في المتجر'),
+                Tables\Filters\SelectFilter::make('category')->label('القسم')->relationship('category', 'name')->searchable()->preload(),
+                Tables\Filters\TernaryFilter::make('is_active')->label('ظاهر في المتجر')->trueLabel('ظاهر فقط')->falseLabel('مخفي فقط')->placeholder('الكل'),
+                Tables\Filters\TernaryFilter::make('is_featured')->label('منتج الأسبوع')->trueLabel('نعم')->falseLabel('لا')->placeholder('الكل'),
+                Tables\Filters\TernaryFilter::make('has_video')->label('فيه فيديو')
+                    ->queries(
+                        true: fn (\Illuminate\Database\Eloquent\Builder $q) => $q->whereNotNull('video')->where('video', '!=', ''),
+                        false: fn (\Illuminate\Database\Eloquent\Builder $q) => $q->where(fn ($q) => $q->whereNull('video')->orWhere('video', '')),
+                    ),
+                Tables\Filters\Filter::make('has_offer')->label('فيه عروض')
+                    ->query(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereHas('variants', fn ($v) => $v->where('is_offer', true))),
                 Tables\Filters\Filter::make('no_price')->label('منتجات من غير سعر')
                     ->query(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereDoesntHave('variants', fn ($v) => $v->whereNotNull('price'))),
-            ])
+            ], layout: Tables\Enums\FiltersLayout::Dropdown)
+            ->filtersFormColumns(2)
             ->actions([
-                Tables\Actions\Action::make('view')->label('افتح في المتجر')->icon('heroicon-o-arrow-top-right-on-square')->color('gray')
+                Tables\Actions\EditAction::make()
+                    ->label('تعديل')
+                    ->iconButton()
+                    ->tooltip('تعديل'),
+                Tables\Actions\Action::make('view')
+                    ->label('المتجر')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->color('gray')
+                    ->iconButton()
+                    ->tooltip('افتح في المتجر')
                     ->url(fn (Product $r) => route('product', $r), shouldOpenInNewTab: true),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\ReplicateAction::make()->label('نسخ')
-                    ->beforeReplicaSaved(fn (Product $replica) => $replica->fill(['slug' => $replica->slug.'-'.Str::lower(Str::random(4)), 'is_active' => false])),
+                Tables\Actions\ReplicateAction::make()
+                    ->label('نسخ')
+                    ->iconButton()
+                    ->tooltip('نسخ')
+                    ->beforeReplicaSaved(fn (Product $replica) => $replica->fill([
+                        'slug' => $replica->slug.'-'.Str::lower(Str::random(4)),
+                        'is_active' => false,
+                    ])),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\BulkAction::make('hide')->label('إخفاء')->icon('heroicon-o-eye-slash')->action(fn ($records) => $records->each->update(['is_active' => false])),
+                    Tables\Actions\BulkAction::make('show')->label('إظهار')->icon('heroicon-o-eye')
+                        ->action(fn ($records) => $records->each->update(['is_active' => true])),
+                    Tables\Actions\BulkAction::make('hide')->label('إخفاء')->icon('heroicon-o-eye-slash')
+                        ->action(fn ($records) => $records->each->update(['is_active' => false])),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()
+            ->with(['images', 'category']);
     }
 
     public static function getPages(): array

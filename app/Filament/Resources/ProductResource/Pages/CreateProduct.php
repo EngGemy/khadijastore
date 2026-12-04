@@ -13,4 +13,9 @@ class CreateProduct extends CreateRecord
     {
         return $this->getResource()::getUrl('edit', ['record' => $this->record]);
     }
+
+    protected function afterCreate(): void
+    {
+        ProductResource::ensureWeightVariants($this->record);
+    }
 }
