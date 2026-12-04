@@ -130,7 +130,7 @@ class ProductResource extends Resource
         $cost = is_numeric($get('cost_per_gram')) ? (float) $get('cost_per_gram') : null;
 
         $variants = collect($get('variants') ?? []);
-        $offers = $variants->filter(fn ($v) => ! empty($v['is_offer']))->values()->all();
+        $offers = $variants->filter(fn ($v) => ! empty($v['is_offer']));
         $nonOffers = $variants->reject(fn ($v) => ! empty($v['is_offer']));
 
         if (! $force) {
@@ -142,13 +142,36 @@ class ProductResource extends Resource
             }
         }
 
-        $set('variants', array_values(array_merge(
-            self::buildWeightVariantRows($ppg, $discount, $cost),
-            $offers,
-        )));
+        $weights = collect(self::buildWeightVariantRows($ppg, $discount, $cost))
+            ->mapWithKeys(fn (array $row) => [(string) Str::uuid() => $row]);
+
+        $set('variants', $weights->union($offers)->all());
     }
 
-    /** Persist missing weight packs after create/save when price_per_gram is set. Returns true when rows were written. */
+    /**
+     * Resolve per-gram pricing from raw form state (includes dehydrated kilo helpers).
+     *
+     * @param  array<string, mixed>  $state
+     * @return array{0: ?float, 1: ?float, 2: ?float}
+     */
+    public static function pricingFromFormState(array $state): array
+    {
+        $ppg = is_numeric($state['price_per_gram'] ?? null)
+            ? (float) $state['price_per_gram']
+            : self::toPerGram($state['price_per_kilo'] ?? null, 'kg');
+
+        $discount = is_numeric($state['discount_price_per_gram'] ?? null)
+            ? (float) $state['discount_price_per_gram']
+            : self::toPerGram($state['discount_price_per_kilo'] ?? null, 'kg');
+
+        $cost = is_numeric($state['cost_per_gram'] ?? null)
+            ? (float) $state['cost_per_gram']
+            : self::toPerGram($state['cost_entry'] ?? null, $state['cost_unit'] ?? 'kg');
+
+        return [$ppg, $discount, $cost];
+    }
+
+    /** Persist weight packs after create/save. Upserts by name — never deletes (safe with order history). */
     public static function ensureWeightVariants(Product $product, bool $force = false): bool
     {
         if (! $product->price_per_gram || $product->price_per_gram <= 0) {
@@ -162,24 +185,50 @@ class ProductResource extends Resource
                 fn ($v) => filled($v->name) && ! self::isStandardWeightName($v->name)
             );
             $hasPricedWeights = $nonOffers->contains(
-                fn ($v) => self::isStandardWeightName($v->name) && $v->price !== null
+                fn ($v) => self::isStandardWeightName($v->name) && $v->price !== null && $v->name !== ''
             );
             if ($hasCustom || $hasPricedWeights) {
                 return false;
             }
         }
 
-        $product->variants()->where('is_offer', false)->delete();
+        $written = false;
 
         foreach (self::buildWeightVariantRows(
             (float) $product->price_per_gram,
             $product->discount_price_per_gram ? (float) $product->discount_price_per_gram : null,
             $product->cost_per_gram ? (float) $product->cost_per_gram : null,
         ) as $row) {
-            $product->variants()->create($row);
+            $existing = $product->variants()
+                ->where('is_offer', false)
+                ->where('name', $row['name'])
+                ->first();
+
+            if ($existing) {
+                $existing->update([
+                    'price' => $row['price'],
+                    'old_price' => $row['old_price'],
+                    'cost' => $row['cost'],
+                    'is_active' => true,
+                    'sort' => $row['sort'],
+                ]);
+            } else {
+                $product->variants()->create($row);
+            }
+
+            $written = true;
         }
 
-        return true;
+        if ($force) {
+            $product->variants()
+                ->where('is_offer', false)
+                ->where(function ($q) {
+                    $q->whereNull('name')->orWhere('name', '');
+                })
+                ->delete();
+        }
+
+        return $written;
     }
 
     public static function form(Form $form): Form
@@ -330,8 +379,13 @@ class ProductResource extends Resource
                                         ->label('ولّد الأوزان من السعر')
                                         ->icon('heroicon-o-scale')
                                         ->color('primary')
-                                        ->action(fn (Set $set, Get $get) => self::maybeSyncWeightVariants($set, $get, force: true)),
-                                ])->verticallyAlignEnd(),
+                                        ->key('regen_weights_btn')
+                                        ->action(function ($livewire) {
+                                            if (method_exists($livewire, 'regenerateWeightsFromPricing')) {
+                                                $livewire->regenerateWeightsFromPricing();
+                                            }
+                                        }),
+                                ])->key('weight_pricing_actions')->verticallyAlignEnd(),
                             ]),
                         ]),
 
