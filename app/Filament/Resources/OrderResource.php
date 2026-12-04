@@ -538,7 +538,22 @@ class OrderResource extends Resource
                         ->label('')
                         ->rows(4)
                         ->placeholder('اتكلم معاه الساعة 5، عايز يستلم بالليل…'),
+                    Forms\Components\TextInput::make('cancel_reason')
+                        ->label('سبب الإلغاء / المرتجع')
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->visible(fn (?Order $r) => filled($r?->cancel_reason)),
                 ]),
+
+                Forms\Components\Section::make('سجل الحالات')
+                    ->collapsed()
+                    ->visible(fn (?Order $r) => filled($r))
+                    ->schema([
+                        Forms\Components\View::make('filament.orders.status-timeline')
+                            ->viewData(fn (?Order $record): array => [
+                                'logs' => $record?->statusLogs()->with('user')->limit(20)->get() ?? collect(),
+                            ]),
+                    ]),
 
                 Forms\Components\Section::make('معلومات')->collapsed()->schema([
                     Forms\Components\Placeholder::make('code_meta')
@@ -715,10 +730,25 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-x-circle')
                     ->color('gray')
                     ->visible(fn (Order $r) => ! $r->status->isTerminal())
-                    ->requiresConfirmation()
                     ->modalHeading(fn (Order $r) => 'إلغاء الطلب '.$r->code)
-                    ->action(function (Order $r) {
-                        $r->update(['status' => OrderStatus::Cancelled]);
+                    ->form([
+                        Forms\Components\Select::make('cancel_reason')
+                            ->label('سبب الإلغاء')
+                            ->required()
+                            ->options(self::cancelReasons()),
+                        Forms\Components\TextInput::make('cancel_reason_other')
+                            ->label('سبب آخر')
+                            ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
+                            ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
+                    ])
+                    ->action(function (Order $r, array $data) {
+                        $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
+                            ? ($data['cancel_reason_other'] ?? 'أخرى')
+                            : ($data['cancel_reason'] ?? null);
+                        $r->update([
+                            'status' => OrderStatus::Cancelled,
+                            'cancel_reason' => $reason,
+                        ]);
                         Notification::make()->title("الطلب {$r->code}: ملغي")->success()->send();
                     }),
                 Tables\Actions\Action::make('return')
@@ -727,10 +757,25 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('danger')
                     ->visible(fn (Order $r) => in_array($r->status, [OrderStatus::Shipped, OrderStatus::Delivered], true))
-                    ->requiresConfirmation()
                     ->modalHeading(fn (Order $r) => 'تسجيل مرتجع '.$r->code)
-                    ->action(function (Order $r) {
-                        $r->update(['status' => OrderStatus::Returned]);
+                    ->form([
+                        Forms\Components\Select::make('cancel_reason')
+                            ->label('سبب المرتجع')
+                            ->required()
+                            ->options(self::returnReasons()),
+                        Forms\Components\TextInput::make('cancel_reason_other')
+                            ->label('سبب آخر')
+                            ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
+                            ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
+                    ])
+                    ->action(function (Order $r, array $data) {
+                        $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
+                            ? ($data['cancel_reason_other'] ?? 'أخرى')
+                            : ($data['cancel_reason'] ?? null);
+                        $r->update([
+                            'status' => OrderStatus::Returned,
+                            'cancel_reason' => $reason,
+                        ]);
                         Notification::make()->title("الطلب {$r->code}: مرتجع")->success()->send();
                     }),
                 Tables\Actions\Action::make('invoice')
@@ -739,6 +784,33 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-printer')
                     ->color('gray')
                     ->url(fn (Order $r) => route('filament.admin.orders.invoice', $r), shouldOpenInNewTab: true),
+                Tables\Actions\Action::make('packing')
+                    ->label('')
+                    ->tooltip('بوليصة تعبئة')
+                    ->icon('heroicon-o-archive-box')
+                    ->color('gray')
+                    ->url(fn (Order $r) => route('filament.admin.orders.packing-slip', $r), shouldOpenInNewTab: true),
+                Tables\Actions\Action::make('wa_template')
+                    ->label('')
+                    ->tooltip('قالب واتساب')
+                    ->icon('heroicon-o-chat-bubble-bottom-center-text')
+                    ->color('success')
+                    ->form([
+                        Forms\Components\Select::make('template_id')
+                            ->label('القالب')
+                            ->required()
+                            ->options(fn () => \App\Models\WhatsappTemplate::active()->pluck('name', 'id')),
+                    ])
+                    ->action(function (Order $r, array $data) {
+                        $tpl = \App\Models\WhatsappTemplate::find($data['template_id'] ?? null);
+                        if (! $tpl) {
+                            Notification::make()->title('القالب مش موجود')->danger()->send();
+
+                            return;
+                        }
+
+                        return redirect()->away($tpl->waUrl($r));
+                    }),
                 Tables\Actions\EditAction::make()->label(''),
                 Tables\Actions\RestoreAction::make()->label('')->tooltip('استرجاع'),
                 Tables\Actions\DeleteAction::make()
@@ -763,6 +835,15 @@ class OrderResource extends Resource
                     Tables\Actions\BulkAction::make('status')->label('غيّر الحالة')->icon('heroicon-o-arrow-path')
                         ->form([Forms\Components\Select::make('status')->label('الحالة')->options(OrderStatus::class)->required()])
                         ->action(fn (Collection $records, array $data) => $records->each->update(['status' => $data['status']]))
+                        ->deselectRecordsAfterCompletion(),
+                    Tables\Actions\BulkAction::make('print_packing')
+                        ->label('بوالص تعبئة')
+                        ->icon('heroicon-o-archive-box')
+                        ->action(function (Collection $records) {
+                            $ids = $records->pluck('id')->implode(',');
+
+                            return redirect()->to(route('filament.admin.orders.packing-slips', ['ids' => $ids]));
+                        })
                         ->deselectRecordsAfterCompletion(),
                     Tables\Actions\BulkAction::make('print_invoices')
                         ->label('طباعة الفواتير')
@@ -1009,4 +1090,34 @@ class OrderResource extends Resource
         $set('line_total', (int) $get('price') * $qty);
     }
 
+    /** @return array<string, string> */
+    public static function cancelReasons(): array
+    {
+        $reasons = [
+            'العميل مش بيرد',
+            'رقم غلط',
+            'غير رأيه',
+            'السعر',
+            'التوصيل بعيد / غالي',
+            'طلب مكرر',
+            'أخرى',
+        ];
+
+        return array_combine($reasons, $reasons);
+    }
+
+    /** @return array<string, string> */
+    public static function returnReasons(): array
+    {
+        $reasons = [
+            'رفض الاستلام',
+            'منتج تالف',
+            'طلب غلط',
+            'العميل رجّع',
+            'أخرى',
+        ];
+
+        return array_combine($reasons, $reasons);
+    }
 }
+

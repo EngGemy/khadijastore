@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Models\BlockedPhone;
 use App\Models\Governorate;
 use App\Models\Order;
 use App\Models\Variant;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class OrderPlacer
 {
@@ -17,6 +19,9 @@ class OrderPlacer
     {
         return DB::transaction(function () use ($lines, $customer, $source, $shippingFee) {
             $phone = normalize_phone($customer['phone'], 'EG') ?? $customer['phone'];
+            if (BlockedPhone::isBlocked($phone, 'EG')) {
+                throw new RuntimeException('مش هنقدر نستقبل الطلب من الرقم ده. لو في مشكلة كلمنا على واتساب.');
+            }
 
             $order = Order::create([
                 'status' => OrderStatus::New,

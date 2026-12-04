@@ -91,6 +91,11 @@ class Order extends Model
         return $this->hasMany(UsagePlan::class)->latest();
     }
 
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(OrderStatusLog::class)->latest();
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

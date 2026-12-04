@@ -18,6 +18,17 @@ class Customer extends Model
         'last_ordered_at' => 'datetime',
     ];
 
+    public const TIERS = [
+        'regular' => 'عادي',
+        'repeat' => 'متكرر',
+        'vip' => 'VIP',
+    ];
+
+    public function tierLabel(): string
+    {
+        return self::TIERS[$this->tier ?? 'regular'] ?? 'عادي';
+    }
+
     protected static function booted(): void
     {
         static::deleting(function (Customer $customer) {
@@ -111,6 +122,11 @@ class Customer extends Model
         $customer->orders_count = Order::query()
             ->where(fn ($q) => $q->where('customer_id', $customer->id)->orWhere('phone', $phone))
             ->count();
+
+        if (($customer->tier ?? 'regular') !== 'vip' && $customer->orders_count >= 2) {
+            $customer->tier = 'repeat';
+        }
+
         $customer->saveQuietly();
 
         $orderPatch = [

@@ -64,6 +64,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->navigationGroups([
                 NavigationGroup::make('المبيعات'),
+                NavigationGroup::make('التشغيل'),
                 NavigationGroup::make('الكتالوج'),
                 NavigationGroup::make('التقارير والظهور'),
                 NavigationGroup::make('الإعدادات'),
@@ -79,6 +80,10 @@ class AdminPanelProvider extends PanelProvider
                     ->name('orders.invoices');
                 \Illuminate\Support\Facades\Route::get('/orders/{order}/invoice', [\App\Http\Controllers\Admin\OrderInvoiceController::class, 'show'])
                     ->name('orders.invoice');
+                \Illuminate\Support\Facades\Route::get('/orders/packing-slips', [\App\Http\Controllers\Admin\OrderPackingSlipController::class, 'bulk'])
+                    ->name('orders.packing-slips');
+                \Illuminate\Support\Facades\Route::get('/orders/{order}/packing-slip', [\App\Http\Controllers\Admin\OrderPackingSlipController::class, 'show'])
+                    ->name('orders.packing-slip');
                 \Illuminate\Support\Facades\Route::get('/orders/{order}/usage-schedule', [\App\Http\Controllers\Admin\OrderUsageScheduleController::class, 'show'])
                     ->name('orders.usage-schedule');
                 \Illuminate\Support\Facades\Route::get('/orders/{order}/usage-plans/{plan}', [\App\Http\Controllers\Admin\OrderUsageScheduleController::class, 'showSaved'])

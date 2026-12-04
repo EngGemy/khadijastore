@@ -421,6 +421,14 @@ class ProductResource extends Resource
                     Forms\Components\TextInput::make('meta_title')->label('عنوان جوجل')->maxLength(70),
                     Forms\Components\Textarea::make('meta_description')->label('وصف جوجل')->maxLength(160)->rows(2),
                 ]),
+
+                Forms\Components\Tabs\Tab::make('داخلي')->icon('heroicon-o-lock-closed')->schema([
+                    Forms\Components\Textarea::make('internal_notes')
+                        ->label('ملاحظات داخلية (للأدمن بس)')
+                        ->rows(5)
+                        ->helperText('مش بتظهر في الموقع — للمورد، الجودة، تنبيهات الفريق…')
+                        ->columnSpanFull(),
+                ]),
             ]),
         ]);
     }

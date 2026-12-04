@@ -200,6 +200,30 @@
     @endif
 </section>
 
+@php($promoBanners = store_banners('home'))
+@if ($promoBanners->isNotEmpty())
+    <div class="container my-6 space-y-3">
+        @foreach ($promoBanners as $banner)
+            <div class="overflow-hidden rounded-2xl" style="background: {{ $banner->bg_color ?: '#2F4A10' }}">
+                <div class="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+                    <div class="text-cream">
+                        <h2 class="font-display text-xl font-bold md:text-2xl">{{ $banner->title }}</h2>
+                        @if ($banner->subtitle)
+                            <p class="mt-1 text-sm text-cream/85 md:text-base">{{ $banner->subtitle }}</p>
+                        @endif
+                        @if ($banner->cta_label && $banner->cta_url)
+                            <a href="{{ url($banner->cta_url) }}" class="mt-3 inline-flex rounded-xl bg-gold px-4 py-2 text-sm font-bold text-ink">{{ $banner->cta_label }}</a>
+                        @endif
+                    </div>
+                    @if ($banner->image_url)
+                        <img src="{{ $banner->image_url }}" alt="" class="h-28 w-full rounded-xl object-cover md:h-32 md:w-48" loading="lazy">
+                    @endif
+                </div>
+            </div>
+        @endforeach
+    </div>
+@endif
+
 {{-- 2) Trust strip --}}
 @if ($badges)
 <section aria-label="مميزات سند" class="section-cream">
@@ -339,7 +363,7 @@
             <div>
                 <h2 class="font-display text-2xl font-bold">أسئلة بتتسأل كتير</h2>
                 <div class="mt-4 space-y-2">
-                    @foreach ($faq->take(4) as $f)
+                    @foreach ($faq->filter(fn ($f) => ($f['home'] ?? true))->take(4) as $f)
                         <details class="group rounded-[20px] bg-cream/[.06]" @if ($loop->first) open @endif>
                             <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">{{ $f['q'] }}<span class="text-xl text-gold-light transition group-open:rotate-45" aria-hidden="true">+</span></summary>
                             <p class="px-5 pb-4 leading-8 text-cream/85">{{ $f['a'] }}</p>

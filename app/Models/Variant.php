@@ -71,4 +71,37 @@ class Variant extends Model
     {
         return $this->product->name.' — '.$this->name;
     }
+
+    /** null stock = unlimited / not tracked. */
+    public function tracksStock(): bool
+    {
+        return $this->stock !== null;
+    }
+
+    public function inStock(int $qty = 1): bool
+    {
+        return ! $this->tracksStock() || $this->stock >= $qty;
+    }
+
+    public function lowStockThreshold(): int
+    {
+        return (int) ($this->low_stock_threshold ?? 5);
+    }
+
+    public function isLowStock(?int $threshold = null): bool
+    {
+        $limit = $threshold ?? $this->lowStockThreshold();
+
+        return $this->tracksStock() && $this->stock > 0 && $this->stock <= $limit;
+    }
+
+    public function isOutOfStock(): bool
+    {
+        return $this->tracksStock() && $this->stock <= 0;
+    }
+
+    public function stockMovements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(StockMovement::class)->latest();
+    }
 }

@@ -36,7 +36,11 @@ class CheckoutController extends Controller
         }
 
         $gov = Governorate::find($request->integer('governorate_id'));
-        $order = $this->placer->place($lines->all(), $request->validated(), 'checkout', $this->cart->shippingFor($gov));
+        try {
+            $order = $this->placer->place($lines->all(), $request->validated(), 'checkout', $this->cart->shippingFor($gov));
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->withErrors(['phone' => $e->getMessage()]);
+        }
         $this->cart->clear();
         session()->put('last_order', $order->code);
 
@@ -51,7 +55,11 @@ class CheckoutController extends Controller
         $gov = Governorate::find($request->integer('governorate_id'));
         $fee = $this->placer->shippingForSingle($variant, $gov, $variant->price * $qty);
 
-        $order = $this->placer->place([['variant' => $variant, 'qty' => $qty]], $request->validated(), 'quick', $fee);
+        try {
+            $order = $this->placer->place([['variant' => $variant, 'qty' => $qty]], $request->validated(), 'quick', $fee);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
         session()->put('last_order', $order->code);
 
         return response()->json(['redirect' => route('order.done', $order->code)]);

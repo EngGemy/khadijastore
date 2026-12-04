@@ -415,14 +415,37 @@ if (! function_exists('setting_list')) {
 }
 
 if (! function_exists('store_faq')) {
-    /** The «السؤال|الإجابة» lines from the dashboard as [['q' => ..., 'a' => ...], ...]. */
+    /** Active FAQs from the dashboard as [['q' => ..., 'a' => ...], ...]. Falls back to settings text. */
     function store_faq(): \Illuminate\Support\Collection
     {
+        if (\Illuminate\Support\Facades\Schema::hasTable('faqs')) {
+            $rows = \App\Models\Faq::active()->get(['question', 'answer', 'show_on_home']);
+            if ($rows->isNotEmpty()) {
+                return $rows->map(fn ($f) => [
+                    'q' => $f->question,
+                    'a' => $f->answer,
+                    'home' => (bool) $f->show_on_home,
+                ])->values();
+            }
+        }
+
         return collect(preg_split('/\r?\n/', (string) setting('faq')))->filter()->map(function ($line) {
             [$q, $a] = array_pad(explode('|', $line, 2), 2, '');
 
-            return ['q' => trim($q), 'a' => trim($a)];
+            return ['q' => trim($q), 'a' => trim($a), 'home' => true];
         })->filter(fn ($f) => $f['q'] !== '' && $f['a'] !== '')->values();
+    }
+}
+
+if (! function_exists('store_banners')) {
+    /** Live banners for a placement (home|strip). */
+    function store_banners(string $placement = 'home'): \Illuminate\Support\Collection
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('banners')) {
+            return collect();
+        }
+
+        return \App\Models\Banner::live()->where('placement', $placement)->get();
     }
 }
 

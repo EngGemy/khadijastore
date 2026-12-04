@@ -98,6 +98,20 @@
 <div class="statusbar-shim" aria-hidden="true"></div>
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-gold focus:px-4 focus:py-2 focus:text-night">تخطي للمحتوى</a>
 
+@php($stripBanners = store_banners('strip'))
+@foreach ($stripBanners as $strip)
+    <div class="px-3 py-2 text-center text-sm font-bold text-cream" style="background: {{ $strip->bg_color ?: '#2F4A10' }}">
+        @if ($strip->cta_url)
+            <a href="{{ url($strip->cta_url) }}" class="underline-offset-2 hover:underline">
+                {{ $strip->title }}@if($strip->subtitle) — {{ $strip->subtitle }}@endif
+                @if ($strip->cta_label) · {{ $strip->cta_label }} @endif
+            </a>
+        @else
+            {{ $strip->title }}@if($strip->subtitle) — {{ $strip->subtitle }}@endif
+        @endif
+    </div>
+@endforeach
+
 {{-- announcement marquee (hidden on home mobile so the product theater owns the first screen) --}}
 @if ($announcements->isNotEmpty())
 <div @class([

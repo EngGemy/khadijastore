@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\AlertsOverview;
 use App\Filament\Widgets\ExpiringOffers;
 use App\Filament\Widgets\GovernoratesChart;
 use App\Filament\Widgets\LatestOrders;
@@ -38,6 +39,7 @@ class Dashboard extends BaseDashboard
     public function getWidgets(): array
     {
         return [
+            AlertsOverview::class,
             StatsOverview::class,
             OpsOverview::class,
             OrdersChart::class,

@@ -107,6 +107,11 @@ class CustomerResource extends Resource
                 ->visible(fn (Get $get) => ($get('country_code') ?: 'EG') === 'EG'),
             Forms\Components\TextInput::make('area')->label('المنطقة'),
             Forms\Components\TextInput::make('address')->label('العنوان')->columnSpanFull(),
+            Forms\Components\Select::make('tier')
+                ->label('الدرجة')
+                ->options(Customer::TIERS)
+                ->default('regular')
+                ->required(),
             Forms\Components\Textarea::make('notes')->label('ملاحظات')->rows(3)->columnSpanFull(),
         ])->columns(['default' => 1, 'md' => 12]);
     }
@@ -117,6 +122,15 @@ class CustomerResource extends Resource
             ->defaultSort('last_ordered_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('العميل')->searchable()->sortable()->weight('bold'),
+                Tables\Columns\TextColumn::make('tier')
+                    ->label('الدرجة')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state, Customer $r) => $r->tierLabel())
+                    ->color(fn (?string $state) => match ($state) {
+                        'vip' => 'warning',
+                        'repeat' => 'success',
+                        default => 'gray',
+                    }),
                 Tables\Columns\TextColumn::make('country_code')
                     ->label('الدولة')
                     ->badge()
