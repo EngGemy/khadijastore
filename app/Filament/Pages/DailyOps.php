@@ -32,12 +32,19 @@ class DailyOps extends Page
         $staleNew = Order::query()->where('status', OrderStatus::New)->where('created_at', '<', now()->subHours(2))->count();
         $confirmed = Order::query()->where('status', OrderStatus::Confirmed)->count();
         $shipped = Order::query()->where('status', OrderStatus::Shipped)->count();
-        $lowStock = Variant::query()->whereNotNull('stock')->where('is_active', true)
-            ->where(function ($q) {
-                $q->where('stock', '<=', 0)
-                    ->orWhereColumn('stock', '<=', 'low_stock_threshold')
-                    ->orWhere(fn ($x) => $x->whereNull('low_stock_threshold')->where('stock', '<=', 5));
-            })->count();
+        $lowStock = 0;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('variants', 'stock')) {
+                $lowStock = Variant::query()->whereNotNull('stock')->where('is_active', true)
+                    ->where(function ($q) {
+                        $q->where('stock', '<=', 0)
+                            ->orWhereColumn('stock', '<=', 'low_stock_threshold')
+                            ->orWhere(fn ($x) => $x->whereNull('low_stock_threshold')->where('stock', '<=', 5));
+                    })->count();
+            }
+        } catch (\Throwable) {
+            $lowStock = 0;
+        }
         $reviews = Review::where('is_approved', false)->count();
         $expiring = Variant::query()->where('is_offer', true)->where('is_active', true)
             ->whereNotNull('offer_ends_at')->whereBetween('offer_ends_at', [now(), now()->addDays(7)])->count();

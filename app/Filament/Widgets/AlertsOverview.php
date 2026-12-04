@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\Review;
 use App\Models\Variant;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\Schema;
 
 class AlertsOverview extends Widget
 {
@@ -34,13 +35,15 @@ class AlertsOverview extends Widget
             $alerts[] = ['level' => 'danger', 'label' => "{$stale} طلب جديد متأخر أكتر من ساعتين", 'url' => OrderResource::getUrl('index')];
         }
 
-        $low = Variant::query()->whereNotNull('stock')->where('is_active', true)
-            ->where(fn ($q) => $q->where('stock', '<=', 0)
-                ->orWhereColumn('stock', '<=', 'low_stock_threshold')
-                ->orWhere(fn ($x) => $x->whereNull('low_stock_threshold')->where('stock', '<=', 5)))
-            ->count();
-        if ($low) {
-            $alerts[] = ['level' => 'warning', 'label' => "{$low} صنف مخزونه منخفض أو نفد", 'url' => InventoryHub::getUrl()];
+        if (Schema::hasColumn('variants', 'stock')) {
+            $low = Variant::query()->whereNotNull('stock')->where('is_active', true)
+                ->where(fn ($q) => $q->where('stock', '<=', 0)
+                    ->orWhereColumn('stock', '<=', 'low_stock_threshold')
+                    ->orWhere(fn ($x) => $x->whereNull('low_stock_threshold')->where('stock', '<=', 5)))
+                ->count();
+            if ($low) {
+                $alerts[] = ['level' => 'warning', 'label' => "{$low} صنف مخزونه منخفض أو نفد", 'url' => InventoryHub::getUrl()];
+            }
         }
 
         $dupes = DuplicateOrders::duplicateGroups(24)->count();
