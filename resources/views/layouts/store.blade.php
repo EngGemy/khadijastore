@@ -98,9 +98,12 @@
 <div class="statusbar-shim" aria-hidden="true"></div>
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-gold focus:px-4 focus:py-2 focus:text-night">تخطي للمحتوى</a>
 
-{{-- announcement marquee --}}
+{{-- announcement marquee (hidden on home mobile so the product theater owns the first screen) --}}
 @if ($announcements->isNotEmpty())
-<div class="flex h-9 items-center overflow-hidden whitespace-nowrap bg-gold text-[13px] font-bold text-night" aria-label="إعلانات">
+<div @class([
+    'flex h-9 items-center overflow-hidden whitespace-nowrap bg-gold text-[13px] font-bold text-night',
+    'max-md:hidden' => request()->routeIs('home'),
+]) aria-label="إعلانات">
     <div class="inline-flex animate-marquee gap-12 px-6">
         @foreach ([1, 2] as $_)
             @foreach ($announcements as $a)<span>{{ $a }}</span><span aria-hidden="true">•</span>@endforeach

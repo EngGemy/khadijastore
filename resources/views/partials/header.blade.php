@@ -2,16 +2,19 @@
     $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['offers', 'العروض'], ['contact', 'تواصل']];
     $isHome = request()->routeIs('home');
 @endphp
-<header id="appbar" class="appbar sticky z-30 border-b border-cream/10 bg-night/85 backdrop-blur-xl">
-    <div class="container flex h-16 items-center gap-2 md:h-[72px] md:gap-8">
-        {{-- mobile: app-style back button on inner pages --}}
+<header id="appbar" @class([
+    'appbar sticky z-30 backdrop-blur-xl transition-[background-color,border-color] duration-300',
+    'border-b border-transparent bg-night/25' => $isHome,
+    'border-b border-cream/10 bg-night/85' => ! $isHome,
+])>
+    <div class="container flex h-14 items-center gap-2 md:h-[72px] md:gap-8">
         @unless ($isHome)
             <button type="button" data-back data-fallback="{{ route('shop') }}" aria-label="رجوع" class="tap -me-1 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-cream/5 md:hidden"><x-icon name="back" class="h-6 w-6"/></button>
         @endunless
 
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5" aria-label="{{ setting('store_name') }} – الرئيسية">
-            <img src="{{ asset('icons/icon-192.png') }}" alt="شعار {{ setting('store_name') }}" width="44" height="44" class="h-10 w-10 rounded-full object-cover md:h-11 md:w-11">
-            <span @class(['font-display text-xl font-extrabold md:text-2xl', 'max-md:hidden' => ! $isHome])>{{ setting('store_name') }}</span>
+            <img src="{{ asset('icons/icon-192.png') }}" alt="شعار {{ setting('store_name') }}" width="44" height="44" class="h-9 w-9 rounded-full object-cover ring-1 ring-cream/15 md:h-11 md:w-11">
+            <span class="font-display text-xl font-extrabold max-md:hidden md:text-2xl">{{ setting('store_name') }}</span>
         </a>
 
         <nav class="hidden flex-1 items-center gap-1 md:flex" aria-label="القائمة الرئيسية">
@@ -30,10 +33,10 @@
             <x-icon name="search" class="pointer-events-none absolute left-3.5 top-3 h-5 w-5 text-cream/50"/>
         </form>
 
-        <div class="ms-auto flex shrink-0 items-center gap-2">
-            <button type="button" x-data @click="$store.search.show()" aria-label="بحث" class="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 lg:hidden"><x-icon name="search"/></button>
-            <a href="tel:{{ setting('phone') }}" aria-label="اتصل بينا" class="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5"><x-icon name="phone"/></a>
-            <a href="{{ wa_link() }}" target="_blank" rel="noopener" aria-label="واتساب" class="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wa text-white"><x-icon name="wa"/></a>
+        <div class="ms-auto flex shrink-0 items-center gap-1.5 md:gap-2">
+            <button type="button" x-data @click="$store.search.show()" aria-label="بحث" class="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 md:h-11 md:w-11 lg:hidden"><x-icon name="search"/></button>
+            <a href="tel:{{ setting('phone') }}" aria-label="اتصل بينا" @class(['tap shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5', 'hidden md:grid h-11 w-11' => $isHome, 'grid h-10 w-10 md:h-11 md:w-11' => ! $isHome])><x-icon name="phone"/></a>
+            <a href="{{ wa_link() }}" target="_blank" rel="noopener" aria-label="واتساب" @class(['tap shrink-0 place-items-center rounded-full bg-wa text-white', 'hidden md:grid h-11 w-11' => $isHome, 'grid h-10 w-10 md:h-11 md:w-11' => ! $isHome])><x-icon name="wa"/></a>
             <a href="{{ route('cart') }}" x-data aria-label="السلة" class="relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 md:grid">
                 <x-icon name="cart"/>
                 <span x-cloak x-show="$store.cart.count" x-text="$store.cart.count" class="absolute -left-1 -top-1 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-gold px-1 text-[11px] font-extrabold leading-none text-night"></span>

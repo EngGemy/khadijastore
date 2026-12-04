@@ -24,39 +24,62 @@
 
 @section('content')
 
-{{-- 1) Hero slider from live offers --}}
-<section aria-label="عروض سند" class="relative overflow-hidden bg-night"
+{{-- 1) Mobbin-style luxury hero: full-bleed, autoplay + progress --}}
+<section aria-label="عروض سند" class="hero-stage"
     x-data="{
-        i: 0, n: {{ max(1, $heroDeals->count()) }}, t: null, raf: null, io: null,
-        visible: false, paused: false, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        i: 0,
+        n: {{ max(1, $heroDeals->count()) }},
+        progress: 0,
+        dur: 4800,
+        raf: null,
+        syncRaf: null,
+        io: null,
+        visible: true,
+        paused: false,
+        reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        startAt: 0,
         init() {
-            if (this.n <= 1 || this.reduce) return;
+            this.$nextTick(() => this.play());
             this.io = new IntersectionObserver(([e]) => {
-                this.visible = !!(e?.isIntersecting && e.intersectionRatio >= 0.35);
-                this.visible ? this.play() : this.stop();
-            }, { threshold: [0, 0.35, 0.6] });
+                this.visible = !!e?.isIntersecting;
+                this.visible && !this.paused ? this.play() : this.stop();
+            }, { threshold: 0.2 });
             this.io.observe(this.$el);
             const onVis = () => { document.hidden ? this.stop() : this.play(); };
             document.addEventListener('visibilitychange', onVis);
             return () => { this.stop(); this.io?.disconnect(); document.removeEventListener('visibilitychange', onVis); };
         },
         play() {
-            if (this.reduce || this.n <= 1 || !this.visible || this.paused || document.hidden) return;
+            if (this.n <= 1 || this.paused || !this.visible || document.hidden) return;
             this.stop();
-            this.t = setInterval(() => this.go((this.i + 1) % this.n), 5200);
+            this.startAt = performance.now() - (this.progress * this.dur);
+            const tick = (now) => {
+                this.progress = Math.min(1, (now - this.startAt) / this.dur);
+                if (this.progress >= 1) {
+                    this.progress = 0;
+                    this.go((this.i + 1) % this.n, false);
+                    this.startAt = performance.now();
+                }
+                this.raf = requestAnimationFrame(tick);
+            };
+            this.raf = requestAnimationFrame(tick);
         },
-        stop() { clearInterval(this.t); this.t = null; },
-        go(k) {
+        stop() {
+            cancelAnimationFrame(this.raf);
+            this.raf = null;
+        },
+        go(k, reset = true) {
             this.i = ((k % this.n) + this.n) % this.n;
+            if (reset) this.progress = 0;
             const r = this.$refs.rail, el = r?.children[this.i];
             if (!r || !el) return;
-            // Scroll the track only (never the window — that yanks the page while reading).
             const delta = el.getBoundingClientRect().left - r.getBoundingClientRect().left;
             r.scrollTo({ left: r.scrollLeft + delta, behavior: this.reduce ? 'auto' : 'smooth' });
+            if (reset) this.play();
         },
         sync() {
-            cancelAnimationFrame(this.raf);
-            this.raf = requestAnimationFrame(() => {
+            cancelAnimationFrame(this.syncRaf);
+            this.syncRaf = requestAnimationFrame(() => {
                 const r = this.$refs.rail; if (!r) return;
                 const c = r.getBoundingClientRect();
                 const rtl = getComputedStyle(r).direction === 'rtl';
@@ -66,72 +89,85 @@
                     const x = rtl ? Math.abs(b.right - c.right) : Math.abs(b.left - c.left);
                     if (x < d) { d = x; best = k; }
                 });
-                this.i = best;
+                if (best !== this.i) { this.i = best; this.progress = 0; }
             });
         },
         pause() { this.paused = true; this.stop(); },
         resume() { this.paused = false; this.play(); },
     }"
-    @pointerdown="pause()" @pointerup="resume()" @pointercancel="resume()"
+    @touchstart.passive="pause()" @touchend.passive="resume()" @touchcancel.passive="resume()"
     @mouseenter="pause()" @mouseleave="resume()">
-    <div x-ref="rail" @scroll.passive="sync()" class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
+    <div x-ref="rail" @scroll.passive="sync()" class="hero-rail no-scrollbar">
         @forelse ($heroDeals as $d)
-            @php $accent = offer_accent($d); $q = quick_item($d->product, $d); @endphp
-            <article class="relative min-w-full shrink-0 snap-center" style="background: linear-gradient(135deg, {{ $accent }}33 0%, #0E1A07 70%)">
-                <div class="container grid items-center gap-6 py-10 md:grid-cols-2 md:gap-12 md:py-16">
-                    <div class="relative order-1 md:order-2">
-                        <div class="absolute inset-6 rounded-full opacity-35 blur-3xl" style="background: {{ $accent }}" aria-hidden="true"></div>
-                        <div class="relative mx-auto aspect-[4/3] max-w-xl overflow-hidden rounded-[20px] bg-cream/10 shadow-soft">
-                            <img src="{{ $d->image_url }}" alt="{{ $d->name }}{{ $d->note ? ' — '.$d->note : '' }}" width="800" height="600"
-                                 @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif decoding="async" class="h-full w-full object-cover">
-                        </div>
+            @php $q = quick_item($d->product, $d); @endphp
+            <article class="hero-slide" :class="{ 'is-active': i === {{ $loop->index }} }">
+                <img
+                    src="{{ $d->image_url }}"
+                    alt="{{ $d->name }}{{ $d->note ? ' — '.$d->note : '' }}"
+                    width="1200" height="1500"
+                    @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif
+                    decoding="async"
+                    class="hero-media"
+                >
+                <div class="hero-scrim" aria-hidden="true"></div>
+                <div class="hero-copy">
+                    <p class="hero-brand">{{ setting('store_name') }}</p>
+                    @if ($loop->first)
+                        <h1 class="hero-title">{{ $d->name }}</h1>
+                    @else
+                        <h2 class="hero-title">{{ $d->name }}</h2>
+                    @endif
+                    @if ($d->note)<p class="hero-note">{{ $d->note }}</p>@endif
+                    <div class="hero-price">
+                        <b>{{ money($d->price) }}</b>
+                        @if ($d->old_price)<s>{{ money($d->old_price) }}</s>@endif
+                        @if ($d->saving)<span>وفّر {{ money($d->saving) }}</span>@endif
                     </div>
-                    <div class="order-2 space-y-4 md:order-1">
-                        <p class="inline-flex items-center gap-2 rounded-full bg-cream/10 px-3 py-1.5 text-sm font-bold text-gold-light ring-1 ring-cream/15">
-                            <span class="h-2.5 w-2.5 rounded-full" style="background: {{ $accent }}" aria-hidden="true"></span>
-                            عروض النهارده
-                        </p>
-                        @if ($loop->first)
-                            <h1 class="font-display text-3xl font-extrabold leading-tight md:text-5xl">{{ $d->name }}</h1>
+                    <div class="hero-actions">
+                        @if ($q)
+                            <button type="button" x-data @click="$store.quick.show(@js($q))" class="btn-gold hero-cta">اطلب العرض</button>
                         @else
-                            <h2 class="font-display text-3xl font-extrabold leading-tight md:text-5xl">{{ $d->name }}</h2>
+                            <a href="{{ route('offers') }}" class="btn-gold hero-cta">شوف العروض</a>
                         @endif
-                        @if ($d->note)<p class="text-base leading-8 text-cream/80 md:text-lg">{{ $d->note }}</p>@endif
-                        <div class="flex flex-wrap items-baseline gap-3">
-                            <b class="font-display text-4xl text-gold-light">{{ money($d->price) }}</b>
-                            @if ($d->old_price)<s class="text-cream/50">{{ money($d->old_price) }}</s>@endif
-                            @if ($d->saving)<span class="rounded-full px-3 py-1 text-sm font-bold text-white" style="background: {{ $accent }}">وفّر {{ money($d->saving) }}</span>@endif
-                        </div>
-                        <div class="flex flex-wrap gap-3 pt-1">
-                            <a href="{{ route('offers') }}" class="btn-gold h-12 px-6 font-display">شوف العروض</a>
-                            @if ($q)
-                                <button type="button" x-data @click="$store.quick.show(@js($q))" class="btn-ghost h-12 px-5">اطلب العرض</button>
-                            @endif
-                        </div>
+                        <a href="{{ route('offers') }}" class="hero-more">كل العروض</a>
                     </div>
                 </div>
             </article>
         @empty
-            <article class="relative min-w-full shrink-0">
-                <img src="{{ media_url(setting('hero_image')) }}" alt="{{ setting('store_name') }}" class="absolute inset-0 h-full w-full object-cover" fetchpriority="high">
-                <div class="absolute inset-0 bg-night/70"></div>
-                <div class="container relative py-16 md:py-24">
-                    <p class="inline-flex rounded-full border border-gold/60 px-3.5 py-1.5 text-[13px] font-semibold text-gold-light">{{ site_text('hero_badge') }}</p>
-                    <h1 class="mt-4 font-display text-4xl font-extrabold leading-tight md:text-6xl">{{ setting('hero_title') }} <span class="text-gold-light">{{ setting('hero_highlight') }}</span></h1>
-                    <p class="mt-4 max-w-xl text-base leading-8 text-cream/85 md:text-lg">{{ setting('hero_text') }}</p>
-                    <div class="mt-7 flex flex-wrap gap-3">
-                        <a href="{{ route('offers') }}" class="btn-gold h-12 px-6 font-display">شوف العروض</a>
-                        <a href="{{ route('shop') }}" class="btn-ghost h-12 px-5">المتجر</a>
+            <article class="hero-slide is-active">
+                <img
+                    src="{{ media_url(setting('hero_image')) }}"
+                    alt="{{ setting('store_name') }}"
+                    width="1600" height="1200"
+                    fetchpriority="high"
+                    decoding="async"
+                    class="hero-media"
+                >
+                @if (setting('hero_video'))
+                    <video src="{{ media_url(setting('hero_video')) }}" autoplay muted loop playsinline preload="metadata" class="hero-video-fill" aria-label="فيديو العرض"></video>
+                @endif
+                <div class="hero-scrim" aria-hidden="true"></div>
+                <div class="hero-copy">
+                    <p class="hero-brand">{{ setting('store_name') }}</p>
+                    <h1 class="hero-title">{{ setting('hero_title') }} {{ setting('hero_highlight') }}</h1>
+                    <p class="hero-note">{{ setting('hero_text') }}</p>
+                    <div class="hero-actions">
+                        <a href="{{ route('offers') }}" class="btn-gold hero-cta">عروض النهارده</a>
+                        <a href="{{ route('shop') }}" class="hero-more">المتجر</a>
                     </div>
                 </div>
             </article>
         @endforelse
     </div>
+
     @if ($heroDeals->count() > 1)
-        <div class="absolute inset-x-0 bottom-4 flex justify-center gap-2" role="tablist" aria-label="اختار العرض">
+        <div class="hero-progress" role="tablist" aria-label="اختار العرض">
             @foreach ($heroDeals as $k => $_)
-                <button type="button" role="tab" @click="go({{ $k }})" :aria-selected="i === {{ $k }}" class="grid h-6 w-6 place-items-center" aria-label="شريحة {{ $k + 1 }}">
-                    <span class="block h-2.5 rounded-full transition-all" :class="i === {{ $k }} ? 'w-7 bg-gold' : 'w-2.5 bg-cream/30'"></span>
+                <button type="button" class="hero-seg" role="tab" @click="go({{ $k }})" :aria-selected="i === {{ $k }}" aria-label="شريحة {{ $k + 1 }}">
+                    <span class="hero-seg-track">
+                        <span class="hero-seg-fill"
+                              :style="i === {{ $k }} ? 'transform: scaleX(' + progress + ')' : (i > {{ $k }} ? 'transform: scaleX(1)' : 'transform: scaleX(0)')"></span>
+                    </span>
                 </button>
             @endforeach
         </div>
