@@ -45,7 +45,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { scrollbar-width: none; }
 
-    /* ---- Mobbin-style luxury hero (full-bleed + live progress) ---- */
+    /* ---- Hero: mobile full-bleed + desktop split composition ---- */
     .hero-stage {
         position: relative;
         isolation: isolate;
@@ -62,6 +62,7 @@
     }
     .hero-slide {
         position: relative;
+        display: grid;
         min-width: 100%;
         flex-shrink: 0;
         scroll-snap-align: center;
@@ -69,6 +70,12 @@
         max-height: 820px;
         overflow: hidden;
         background: #0E1A07;
+    }
+    .hero-visual {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
     }
     .hero-media,
     .hero-video-fill {
@@ -94,20 +101,24 @@
         inset: 0;
         z-index: 2;
         background:
-            linear-gradient(180deg, rgb(14 26 7 / .35) 0%, rgb(14 26 7 / .08) 32%, rgb(14 26 7 / .45) 58%, rgb(14 26 7 / .92) 100%),
-            linear-gradient(90deg, rgb(14 26 7 / .4) 0%, transparent 55%);
+            linear-gradient(180deg, rgb(14 26 7 / .3) 0%, rgb(14 26 7 / .05) 34%, rgb(14 26 7 / .5) 60%, rgb(14 26 7 / .94) 100%);
         pointer-events: none;
     }
     .hero-copy {
-        position: absolute;
-        inset-inline: 0;
-        bottom: 0;
+        position: relative;
         z-index: 3;
         display: flex;
         flex-direction: column;
         align-items: stretch;
+        justify-content: flex-end;
         padding: 1.25rem 1.15rem 5.75rem;
         animation: rise .75s cubic-bezier(.2, .8, .2, 1) both;
+    }
+    .hero-kicker {
+        margin-bottom: .35rem;
+        font-size: .8rem;
+        font-weight: 700;
+        color: #F2CD7E;
     }
     .hero-brand {
         font-family: Alexandria, sans-serif;
@@ -175,12 +186,22 @@
         text-decoration: underline;
         text-underline-offset: 3px;
     }
-    .hero-progress {
+    .hero-trust {
+        display: none;
+    }
+    .hero-controls {
         position: absolute;
         inset-inline: 1rem;
-        bottom: 4.15rem; /* clears install banner + tabbar on mobile */
+        bottom: 4.15rem;
         z-index: 4;
         display: flex;
+        align-items: center;
+        gap: .55rem;
+    }
+    .hero-nav { display: none; }
+    .hero-progress {
+        display: flex;
+        flex: 1;
         gap: .35rem;
     }
     .hero-seg {
@@ -208,44 +229,116 @@
         will-change: transform;
     }
 
+    /* Desktop: complete split — copy on RTL start (right), product theater on the left */
     @media (min-width: 768px) {
         .hero-slide {
-            min-height: min(86vh, 760px);
+            grid-template-columns: minmax(22rem, 0.92fr) minmax(0, 1.18fr);
+            min-height: min(82vh, 720px);
             max-height: none;
         }
         .hero-copy {
-            inset-inline: auto 0;
-            width: min(42%, 520px);
-            padding: 3rem 2.5rem 3.5rem;
-            justify-content: flex-end;
+            grid-column: 1;
+            justify-content: center;
+            padding: 3.25rem 2.75rem 3.5rem 2rem;
+            background:
+                linear-gradient(180deg, #13210A 0%, #0E1A07 55%, #0B1506 100%);
+            animation: none;
         }
-        .hero-brand { font-size: clamp(3.2rem, 5vw, 4.5rem); }
+        .hero-visual {
+            position: relative;
+            grid-column: 2;
+            inset: auto;
+            min-height: 100%;
+        }
+        .hero-scrim {
+            background:
+                linear-gradient(90deg, rgb(14 26 7 / .55) 0%, rgb(14 26 7 / .12) 42%, transparent 70%);
+        }
+        .hero-kicker {
+            margin-bottom: .55rem;
+            font-size: .9rem;
+        }
+        .hero-brand {
+            font-size: clamp(3.2rem, 5vw, 4.6rem);
+            text-shadow: none;
+        }
         .hero-title {
-            margin-top: .7rem;
-            font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+            margin-top: .75rem;
+            font-size: clamp(1.7rem, 2.3vw, 2.35rem);
             max-width: 14ch;
         }
         .hero-note {
+            margin-top: .7rem;
             font-size: 1.05rem;
             line-height: 1.7;
             -webkit-line-clamp: 3;
-            max-width: 32ch;
+            max-width: 34ch;
+            color: rgb(251 244 230 / .82);
         }
-        .hero-price { margin-top: 1.2rem; }
-        .hero-price b { font-size: 2.45rem; }
+        .hero-price { margin-top: 1.25rem; }
+        .hero-price b { font-size: 2.5rem; }
         .hero-actions {
-            margin-top: 1.35rem;
+            margin-top: 1.5rem;
             flex-direction: row;
             align-items: center;
-            gap: 1rem;
+            gap: 1.1rem;
         }
-        .hero-cta { width: auto; min-width: 12.5rem; }
+        .hero-cta {
+            width: auto;
+            min-width: 12.75rem;
+            height: 3.35rem;
+        }
         .hero-more { align-self: auto; }
-        .hero-copy { padding-bottom: 3.5rem; }
-        .hero-progress {
-            inset-inline: 28% 1.5rem;
-            bottom: 1.35rem;
+        .hero-trust {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .55rem 1.15rem;
+            margin-top: 1.75rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid rgb(251 244 230 / .12);
+            list-style: none;
+            font-size: .88rem;
+            font-weight: 600;
+            color: rgb(251 244 230 / .72);
         }
+        .hero-trust li {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+        }
+        .hero-trust li::before {
+            content: "";
+            width: .4rem;
+            height: .4rem;
+            border-radius: 9999px;
+            background: #E8A33D;
+        }
+        .hero-controls {
+            inset-inline: auto 1.5rem;
+            bottom: 1.35rem;
+            width: min(42%, 420px);
+            gap: .65rem;
+        }
+        .hero-nav {
+            display: grid;
+            place-items: center;
+            width: 2.5rem;
+            height: 2.5rem;
+            flex-shrink: 0;
+            border-radius: 9999px;
+            border: 1px solid rgb(251 244 230 / .22);
+            background: rgb(14 26 7 / .55);
+            color: #FBF4E6;
+            backdrop-filter: blur(8px);
+        }
+        .hero-nav:hover { background: rgb(14 26 7 / .8); border-color: #E8A33D; }
+    }
+
+    @media (min-width: 1100px) {
+        .hero-slide {
+            grid-template-columns: minmax(26rem, 0.88fr) minmax(0, 1.22fr);
+        }
+        .hero-copy { padding-inline: 3.5rem 2.5rem; }
     }
 
     /* ---- mobile "app home" utilities ---- */

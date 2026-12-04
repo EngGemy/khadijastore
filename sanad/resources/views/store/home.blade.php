@@ -101,16 +101,8 @@
         @forelse ($heroDeals as $d)
             @php $q = quick_item($d->product, $d); @endphp
             <article class="hero-slide" :class="{ 'is-active': i === {{ $loop->index }} }">
-                <img
-                    src="{{ $d->image_url }}"
-                    alt="{{ $d->name }}{{ $d->note ? ' — '.$d->note : '' }}"
-                    width="1200" height="1500"
-                    @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif
-                    decoding="async"
-                    class="hero-media"
-                >
-                <div class="hero-scrim" aria-hidden="true"></div>
                 <div class="hero-copy">
+                    <p class="hero-kicker">عروض النهارده</p>
                     <p class="hero-brand">{{ setting('store_name') }}</p>
                     @if ($loop->first)
                         <h1 class="hero-title">{{ $d->name }}</h1>
@@ -120,7 +112,7 @@
                     @if ($d->note)<p class="hero-note">{{ $d->note }}</p>@endif
                     <div class="hero-price">
                         <b>{{ money($d->price) }}</b>
-                        @if ($d->old_price)<s>{{ money($d->old_price) }}</s>@endif
+                        @if ($d->old_price && $d->price !== null)<s>{{ money($d->old_price) }}</s>@endif
                         @if ($d->saving)<span>وفّر {{ money($d->saving) }}</span>@endif
                     </div>
                     <div class="hero-actions">
@@ -131,23 +123,29 @@
                         @endif
                         <a href="{{ route('offers') }}" class="hero-more">كل العروض</a>
                     </div>
+                    <ul class="hero-trust" aria-label="مميزات سريعة">
+                        <li>دفع عند الاستلام</li>
+                        <li>توصيل لكل مصر</li>
+                        <li>طبيعي 100%</li>
+                    </ul>
+                </div>
+
+                <div class="hero-visual">
+                    <img
+                        src="{{ $d->image_url }}"
+                        alt="{{ $d->name }}{{ $d->note ? ' — '.$d->note : '' }}"
+                        width="1200" height="1500"
+                        @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif
+                        decoding="async"
+                        class="hero-media"
+                    >
+                    <div class="hero-scrim" aria-hidden="true"></div>
                 </div>
             </article>
         @empty
             <article class="hero-slide is-active">
-                <img
-                    src="{{ media_url(setting('hero_image')) }}"
-                    alt="{{ setting('store_name') }}"
-                    width="1600" height="1200"
-                    fetchpriority="high"
-                    decoding="async"
-                    class="hero-media"
-                >
-                @if (setting('hero_video'))
-                    <video src="{{ media_url(setting('hero_video')) }}" autoplay muted loop playsinline preload="metadata" class="hero-video-fill" aria-label="فيديو العرض"></video>
-                @endif
-                <div class="hero-scrim" aria-hidden="true"></div>
                 <div class="hero-copy">
+                    <p class="hero-kicker">{{ site_text('hero_badge') }}</p>
                     <p class="hero-brand">{{ setting('store_name') }}</p>
                     <h1 class="hero-title">{{ setting('hero_title') }} {{ setting('hero_highlight') }}</h1>
                     <p class="hero-note">{{ setting('hero_text') }}</p>
@@ -155,21 +153,49 @@
                         <a href="{{ route('offers') }}" class="btn-gold hero-cta">عروض النهارده</a>
                         <a href="{{ route('shop') }}" class="hero-more">المتجر</a>
                     </div>
+                    <ul class="hero-trust" aria-label="مميزات سريعة">
+                        <li>دفع عند الاستلام</li>
+                        <li>توصيل لكل مصر</li>
+                        <li>طبيعي 100%</li>
+                    </ul>
+                </div>
+
+                <div class="hero-visual">
+                    <img
+                        src="{{ media_url(setting('hero_image')) }}"
+                        alt="{{ setting('store_name') }}"
+                        width="1600" height="1200"
+                        fetchpriority="high"
+                        decoding="async"
+                        class="hero-media"
+                    >
+                    @if (setting('hero_video'))
+                        <video src="{{ media_url(setting('hero_video')) }}" autoplay muted loop playsinline preload="metadata" class="hero-video-fill" aria-label="فيديو العرض"></video>
+                    @endif
+                    <div class="hero-scrim" aria-hidden="true"></div>
                 </div>
             </article>
         @endforelse
     </div>
 
     @if ($heroDeals->count() > 1)
-        <div class="hero-progress" role="tablist" aria-label="اختار العرض">
-            @foreach ($heroDeals as $k => $_)
-                <button type="button" class="hero-seg" role="tab" @click="go({{ $k }})" :aria-selected="i === {{ $k }}" aria-label="شريحة {{ $k + 1 }}">
-                    <span class="hero-seg-track">
-                        <span class="hero-seg-fill"
-                              :style="i === {{ $k }} ? 'transform: scaleX(' + progress + ')' : (i > {{ $k }} ? 'transform: scaleX(1)' : 'transform: scaleX(0)')"></span>
-                    </span>
-                </button>
-            @endforeach
+        <div class="hero-controls">
+            <button type="button" class="hero-nav" @click="go(i - 1)" aria-label="العرض السابق">
+                <x-icon name="next" class="h-5 w-5"/>
+            </button>
+            <div class="hero-progress" role="tablist" aria-label="اختار العرض">
+                @foreach ($heroDeals as $k => $_)
+                    <button type="button" class="hero-seg" role="tab" @click="go({{ $k }})" :aria-selected="i === {{ $k }}" aria-label="شريحة {{ $k + 1 }}">
+                        <span class="hero-seg-track">
+                            <span class="hero-seg-fill"
+                                  :style="i === {{ $k }} ? 'transform: scaleX(' + progress + ')' : (i > {{ $k }} ? 'transform: scaleX(1)' : 'transform: scaleX(0)')"></span>
+                        </span>
+                    </button>
+                @endforeach
+            </div>
+            <button type="button" class="hero-nav" @click="go(i + 1)" aria-label="العرض التالي">
+                <x-icon name="back" class="h-5 w-5"/>
+            </button>
         </div>
     @endif
 </section>
