@@ -116,6 +116,10 @@
             // totals
             text('المنتجات', W - P, y, { size: 28, color: MUTED });
             text(money(data.subtotal), P, y, { size: 28, color: MUTED, align: 'left' }); y += 48;
+            if (Number(data.discount || 0) > 0) {
+                text(data.discount_label || 'خصم', W - P, y, { size: 28, color: MUTED });
+                text('-' + money(data.discount), P, y, { size: 28, color: MUTED, align: 'left' }); y += 48;
+            }
             text('الشحن', W - P, y, { size: 28, color: MUTED });
             text(data.shipping ? money(data.shipping) : 'مجانًا', P, y, { size: 28, color: MUTED, align: 'left' }); y += 56;
 

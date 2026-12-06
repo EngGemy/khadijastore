@@ -24,6 +24,11 @@ class Order extends Model
         'confirmed_at' => 'datetime',
         'shipped_at' => 'datetime',
         'delivered_at' => 'datetime',
+        'discount_value' => 'integer',
+        'discount' => 'integer',
+        'subtotal' => 'integer',
+        'shipping_fee' => 'integer',
+        'total' => 'integer',
     ];
 
     protected static function booted(): void
@@ -109,8 +114,38 @@ class Order extends Model
     public function recalc(): void
     {
         $this->subtotal = (int) $this->items()->sum('line_total');
-        $this->total = $this->subtotal + $this->shipping_fee;
+        $this->discount = $this->computeDiscountAmount($this->subtotal);
+        $this->total = max(0, $this->subtotal - $this->discount) + (int) $this->shipping_fee;
         $this->saveQuietly();
+    }
+
+    /** مبلغ الخصم بالجنيه حسب النوع (نسبة أو ثابت) على المجموع الفرعي. */
+    public function computeDiscountAmount(?int $subtotal = null): int
+    {
+        $subtotal ??= (int) $this->subtotal;
+        $value = max(0, (float) ($this->discount_value ?? 0));
+
+        if (($this->discount_type ?? 'percent') === 'fixed') {
+            return (int) min($value, $subtotal);
+        }
+
+        return (int) round($subtotal * min($value, 100) / 100);
+    }
+
+    public function discountLabel(): string
+    {
+        $value = (float) ($this->discount_value ?? 0);
+        if ($value <= 0 && (int) ($this->discount ?? 0) <= 0) {
+            return 'خصم';
+        }
+
+        if (($this->discount_type ?? 'percent') === 'fixed') {
+            return 'خصم';
+        }
+
+        $pct = rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
+
+        return 'خصم '.$pct.'%';
     }
 
     /** Digits for wa.me / tel: links («2010xxxxxxxxx»). Prefers dedicated WhatsApp. */
@@ -257,6 +292,8 @@ class Order extends Model
                 'total' => $i->line_total,
             ])->values()->all(),
             'subtotal' => $this->subtotal,
+            'discount' => (int) $this->discount,
+            'discount_label' => $this->discountLabel(),
             'shipping' => $this->shipping_fee,
             'total' => $this->total,
             'message' => $this->whatsappMessage(),

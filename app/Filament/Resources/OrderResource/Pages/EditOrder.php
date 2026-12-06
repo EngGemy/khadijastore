@@ -304,5 +304,13 @@ class EditOrder extends EditRecord
     {
         $this->record->recalc();
         $this->record->refresh();
+        $this->refreshFormData([
+            'subtotal',
+            'discount',
+            'discount_type',
+            'discount_value',
+            'shipping_fee',
+            'total',
+        ]);
     }
 }

@@ -81,6 +81,12 @@
 
     <div class="totals">
         <div class="row"><span>المجموع الفرعي</span><span>{{ money((int) $order->subtotal) }}</span></div>
+        @if ((int) $order->discount > 0)
+            <div class="row">
+                <span>{{ $order->discountLabel() }}</span>
+                <span>-{{ money((int) $order->discount) }}</span>
+            </div>
+        @endif
         <div class="row">
             <span>الشحن</span>
             <span>{{ (int) $order->shipping_fee > 0 ? money((int) $order->shipping_fee) : 'شحن مجاني' }}</span>
