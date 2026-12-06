@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Governorate;
 use App\Models\Product;
@@ -65,7 +66,17 @@ class Llms
         $out[] = '- [العروض]('.route('offers').'): العروض الحالية والأسعار';
         $out[] = '- [من نحن]('.route('about').'): مين هو المتجر، الدفع والشحن والاسترجاع، والأقسام والأسعار';
         $out[] = '- [تواصل والأسئلة الشائعة]('.route('contact').'): التليفون وواتساب والأسئلة المتكررة';
+        $out[] = '- [المدونة]('.route('blog').'): مقالات يومية عن فوائد المنتجات وطرق الاستخدام (SEO/GEO)';
         $out[] = '';
+
+        $posts = BlogPost::published()->take(10)->get();
+        if ($posts->isNotEmpty()) {
+            $out[] = '## أحدث مقالات المدونة';
+            foreach ($posts as $post) {
+                $out[] = "- [{$post->title}](".route('blog.show', $post).'): '.Seo::plain($post->geo_answer ?: $post->excerpt, 160);
+            }
+            $out[] = '';
+        }
 
         $cats = Category::active()->get();
         if ($cats->isNotEmpty()) {

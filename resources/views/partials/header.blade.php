@@ -1,5 +1,5 @@
 @php
-    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['compare', 'قارن'], ['quiz', 'اختبار'], ['offers', 'العروض'], ['guides', 'أدلة'], ['contact', 'تواصل']];
+    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['compare', 'قارن'], ['quiz', 'اختبار'], ['offers', 'العروض'], ['blog', 'مدونة'], ['guides', 'أدلة'], ['contact', 'تواصل']];
     $isHome = request()->routeIs('home');
 @endphp
 <header id="appbar" @class([

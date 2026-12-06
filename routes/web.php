@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ReviewController;
@@ -33,6 +34,8 @@ Route::get('/compare', [WellnessController::class, 'compareIndex'])->name('compa
 Route::get('/compare/{comparison}', [WellnessController::class, 'compareShow'])->name('compare.show');
 Route::get('/guides', [WellnessController::class, 'guides'])->name('guides');
 Route::get('/guides/{guide}', [WellnessController::class, 'guide'])->name('guides.show');
+Route::get('/blog', [BlogController::class, 'index'])->name('blog');
+Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/quiz', [WellnessController::class, 'quiz'])->name('quiz');
 Route::get('/wishlist', [WellnessController::class, 'wishlist'])->name('wishlist');
 Route::middleware('throttle:30,1')->group(function () {

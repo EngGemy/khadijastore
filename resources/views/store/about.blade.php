@@ -40,8 +40,8 @@
     <p class="mt-3 leading-8 text-cream/75">{{ site_text('about_text') }}</p>
 
     <ul class="mt-6 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-gold-light" x-data="heritageCount(50)" x-text="n">٥٠</b><span class="text-sm text-cream/75">عام خبرة</span></li>
         <li class="panel px-3 py-4"><b class="block font-display text-3xl text-gold-light">{{ $productCount }}</b><span class="text-sm text-cream/75">منتج</span></li>
-        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-gold-light">{{ $categories->count() }}</b><span class="text-sm text-cream/75">قسم</span></li>
         <li class="panel px-3 py-4"><b class="block font-display text-3xl text-gold-light">{{ $govCount }}</b><span class="text-sm text-cream/75">محافظة بنوصلها</span></li>
         <li class="panel px-3 py-4">
             @if ($rating)

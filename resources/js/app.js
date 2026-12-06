@@ -164,6 +164,51 @@ document.addEventListener('alpine:init', () => {
         reset() { this.done = null; this.errors = {}; },
     }));
 
+    // ------------------------------------------------------------ heritage counter (hero + about)
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const arDigits = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+    const animateCount = (ctx, to, ms = 1400) => {
+        if (ctx._done) return;
+        ctx._done = true;
+        if (reduceMotion) { ctx.n = arDigits(to); return; }
+        const start = performance.now();
+        const tick = (now) => {
+            const t = Math.min(1, (now - start) / ms);
+            const eased = 1 - Math.pow(1 - t, 3);
+            ctx.n = arDigits(Math.round(to * eased));
+            if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    };
+
+    Alpine.data('heritageCount', (to = 50) => ({
+        n: reduceMotion ? arDigits(to) : '٠',
+        _done: false,
+        init() {
+            const io = new IntersectionObserver(([e]) => {
+                if (!e?.isIntersecting) return;
+                animateCount(this, to);
+                io.disconnect();
+            }, { threshold: 0.35 });
+            io.observe(this.$el);
+        },
+    }));
+
+    Alpine.data('aboutStory', (to = 50) => ({
+        shown: false,
+        n: reduceMotion ? arDigits(to) : '٠',
+        _done: false,
+        init() {
+            const io = new IntersectionObserver(([e]) => {
+                if (!e?.isIntersecting) return;
+                this.shown = true;
+                animateCount(this, to, 1600);
+                io.disconnect();
+            }, { threshold: 0.25, rootMargin: '0px 0px -8% 0px' });
+            io.observe(this.$el);
+        },
+    }));
+
     // ------------------------------------------------------------ product page
     Alpine.data('product', (variants, media) => ({
         variants: variants || [], media: media || [], vi: 0, qty: 1, m: 0,

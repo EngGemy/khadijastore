@@ -7,12 +7,12 @@ use App\Support\ProductBenefits;
 use Illuminate\Database\Seeder;
 
 /**
- * Fills rich «فوايد» lists (≈20–30 for core vitality SKUs), with strong sexual/vitality copy
- * for ginseng, tongkat, goat weed, maca, hell stone, etc.
+ * Local fallback bank for «فوايد». Prefer Gemini for richer per-product sexual copy:
  *
+ *   php artisan sanad:generate-product-benefits
+ *
+ * Fallback bank:
  *   php artisan db:seed --class=ProductBenefitsSeeder --force
- *
- * Safe to re-run: matches products by slug and overwrites the benefits JSON only.
  */
 class ProductBenefitsSeeder extends Seeder
 {

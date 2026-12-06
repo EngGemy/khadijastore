@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Comparison;
 use App\Models\HerbGuide;
@@ -40,6 +41,7 @@ class SeoController extends Controller
             [route('offers'), now(), '0.9', 'daily', []],
             [route('compare'), now(), '0.85', 'weekly', []],
             [route('guides'), now(), '0.85', 'weekly', []],
+            [route('blog'), now(), '0.9', 'daily', []],
             [route('quiz'), now(), '0.8', 'weekly', []],
             [route('about'), null, '0.6', 'monthly', []],
             [route('contact'), null, '0.5', 'monthly', []],
@@ -56,6 +58,10 @@ class SeoController extends Controller
         }
         foreach (HerbGuide::active()->get() as $guide) {
             $urls->push([route('guides.show', $guide), $guide->updated_at, '0.75', 'weekly', []]);
+        }
+        foreach (BlogPost::published()->get() as $post) {
+            $images = $post->cover_url ? [[abs_url($post->cover_url), $post->title]] : [];
+            $urls->push([route('blog.show', $post), $post->updated_at, '0.8', 'weekly', $images]);
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";

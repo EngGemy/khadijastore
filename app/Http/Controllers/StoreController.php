@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Comparison;
 use App\Models\Governorate;
@@ -37,6 +38,7 @@ class StoreController extends Controller
             'reviews' => Review::visible()->where('is_featured', true)->with('product')->take(8)->get(),
             'comparisons' => Comparison::active()->where('is_featured', true)->take(3)->get(),
             'guides' => HerbGuide::active()->where('is_featured', true)->take(3)->get(),
+            'posts' => BlogPost::published()->take(3)->get(),
             'recent' => $recent,
         ]);
     }
