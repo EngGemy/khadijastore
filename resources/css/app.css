@@ -440,3 +440,59 @@ html.is-standalone .app-hide { display: none !important; }
 
 /* Cross-document View Transitions (@view-transition navigation:auto) were removed:
    Chromium aborts them with InvalidStateError in embedded browsers / fast navigations. */
+
+/* ---- Shareable product catalogue ---- */
+.catalog-cover__media {
+    transform: scale(1.06);
+    animation: kenburns 18s ease-in-out infinite alternate;
+}
+.catalog-product__img {
+    transition: transform 1.1s cubic-bezier(.2, .8, .2, 1);
+}
+.catalog-product:hover .catalog-product__img {
+    transform: scale(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+    .catalog-cover__media,
+    .catalog-product__img { animation: none !important; transition: none !important; transform: none !important; }
+}
+
+@media print {
+    @page { margin: 12mm; }
+    body { background: #fff !important; color: #1E2A14 !important; font-size: 11.5pt; }
+    .appbar, .tabbar, #nav-progress, #ptr,
+    .catalog-toc, .catalog-actions, .buybar,
+    [x-cloak] { display: none !important; }
+    .catalog-page { padding: 0 !important; }
+    .catalog-cover {
+        min-height: auto !important;
+        break-after: page;
+        background: #0E1A07 !important;
+        color: #FBF4E6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .catalog-cover .container { min-height: auto !important; padding-top: 2rem !important; padding-bottom: 2rem !important; }
+    .catalog-product {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 1.25rem;
+        border: 1px solid #d8cfba !important;
+        background: #fff !important;
+        color: #1E2A14 !important;
+    }
+    .catalog-product .text-cream\/88,
+    .catalog-product .text-cream\/90,
+    .catalog-product .text-cream\/95,
+    .catalog-product .text-cream\/70,
+    .catalog-product p,
+    .catalog-product li,
+    .catalog-product span { color: #1E2A14 !important; }
+    .catalog-product .eyebrow,
+    .catalog-product .text-gold-light,
+    .catalog-product h4 { color: #2F4A10 !important; }
+    .catalog-product h3 { color: #0E1A07 !important; }
+    .catalog-close { break-before: page; }
+    footer { display: none !important; }
+    a { text-decoration: none !important; color: inherit !important; }
+}

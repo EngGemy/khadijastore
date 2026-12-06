@@ -104,5 +104,7 @@ class DatabaseSeeder extends Seeder
             'hero_video' => $this->media('videos/power.mp4'),
             'brand_video' => $this->media('videos/dori.mp4'),
         ]);
+
+        $this->call(WellnessCommerceSeeder::class);
     }
 }

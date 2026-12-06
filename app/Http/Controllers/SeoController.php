@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Comparison;
+use App\Models\HerbGuide;
 use App\Models\Product;
 use App\Support\AiCrawlers;
 use App\Support\IndexNow;
@@ -34,7 +36,11 @@ class SeoController extends Controller
         $urls = collect([
             [url('/'), now(), '1.0', 'daily', []],
             [route('shop'), now(), '0.9', 'daily', []],
+            [route('catalog'), now(), '0.9', 'weekly', []],
             [route('offers'), now(), '0.9', 'daily', []],
+            [route('compare'), now(), '0.85', 'weekly', []],
+            [route('guides'), now(), '0.85', 'weekly', []],
+            [route('quiz'), now(), '0.8', 'weekly', []],
             [route('about'), null, '0.6', 'monthly', []],
             [route('contact'), null, '0.5', 'monthly', []],
         ]);
@@ -44,6 +50,12 @@ class SeoController extends Controller
         }
         foreach ($products as $p) {
             $urls->push([route('product', $p), $p->updated_at, '0.8', 'weekly', $p->images->map(fn ($i) => [abs_url($i->url), $i->alt ?: $p->name])->all()]);
+        }
+        foreach (Comparison::active()->get() as $cmp) {
+            $urls->push([route('compare.show', $cmp), $cmp->updated_at, '0.75', 'weekly', []]);
+        }
+        foreach (HerbGuide::active()->get() as $guide) {
+            $urls->push([route('guides.show', $guide), $guide->updated_at, '0.75', 'weekly', []]);
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";

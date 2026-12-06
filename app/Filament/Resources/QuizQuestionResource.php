@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\QuizQuestionResource\Pages;
+use App\Models\Product;
+use App\Models\QuizQuestion;
+use App\Support\HerbEffects;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+
+class QuizQuestionResource extends Resource
+{
+    protected static ?string $model = QuizQuestion::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-sparkles';
+
+    protected static ?string $navigationGroup = 'الكتالوج';
+
+    protected static ?string $modelLabel = 'سؤال اختبار';
+
+    protected static ?string $pluralModelLabel = 'اختبار الأعشاب';
+
+    protected static ?string $navigationLabel = 'اختبار الهدف';
+
+    protected static ?int $navigationSort = 9;
+
+    public static function form(Form $form): Form
+    {
+        $scoreFields = [];
+        foreach (HerbEffects::dimensions() as $key => $meta) {
+            $scoreFields[] = Forms\Components\TextInput::make("scores.{$key}")
+                ->label($meta['label'])
+                ->numeric()->minValue(0)->maxValue(10)->default(0);
+        }
+
+        return $form->schema([
+            Forms\Components\TextInput::make('question')->label('السؤال')->required()->maxLength(200)->columnSpanFull(),
+            Forms\Components\Repeater::make('options')->label('الإجابات')
+                ->required()->minItems(2)->maxItems(6)
+                ->schema([
+                    Forms\Components\TextInput::make('label')->label('نص الإجابة')->required(),
+                    Forms\Components\Grid::make(3)->schema($scoreFields),
+                    Forms\Components\Select::make('product_slugs')->label('تعزيز منتجات')
+                        ->multiple()->searchable()
+                        ->options(fn () => Product::query()->orderBy('name')->pluck('name', 'slug')),
+                ])
+                ->columnSpanFull()
+                ->addActionLabel('أضف إجابة'),
+            Forms\Components\TextInput::make('sort')->label('الترتيب')->numeric()->default(0),
+            Forms\Components\Toggle::make('is_active')->label('ظاهر')->default(true),
+        ])->columns(2);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('sort')
+            ->reorderable('sort')
+            ->columns([
+                Tables\Columns\TextColumn::make('question')->label('السؤال')->searchable()->limit(60),
+                Tables\Columns\TextColumn::make('options')->label('إجابات')
+                    ->formatStateUsing(fn ($state) => is_array($state) ? count($state) : 0),
+                Tables\Columns\ToggleColumn::make('is_active')->label('ظاهر'),
+                Tables\Columns\TextColumn::make('sort')->label('#')->sortable(),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ManageQuizQuestions::route('/'),
+        ];
+    }
+}

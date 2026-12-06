@@ -417,6 +417,45 @@ class ProductResource extends Resource
                         ]),
                 ]),
 
+                Forms\Components\Tabs\Tab::make('مقارنة وبيع')->icon('heroicon-o-scale')->schema([
+                    Forms\Components\Section::make('درجات التأثير (للمقارنة والاختبار)')
+                        ->description('من 0 لـ 10 — بتظهر في صفحة المقارنة واختبار «إيه المناسب ليك؟». بلاش وعود علاجية.')
+                        ->schema([
+                            Forms\Components\Grid::make(3)->schema([
+                                Forms\Components\TextInput::make('effect_energy')->label('طاقة')->numeric()->minValue(0)->maxValue(10),
+                                Forms\Components\TextInput::make('effect_vitality')->label('حيوية')->numeric()->minValue(0)->maxValue(10),
+                                Forms\Components\TextInput::make('effect_focus')->label('تركيز')->numeric()->minValue(0)->maxValue(10),
+                                Forms\Components\TextInput::make('effect_immunity')->label('مناعة')->numeric()->minValue(0)->maxValue(10),
+                                Forms\Components\TextInput::make('effect_libido')->label('قدرة')->numeric()->minValue(0)->maxValue(10),
+                                Forms\Components\TextInput::make('effect_calm')->label('هدوء وتأمل')->numeric()->minValue(0)->maxValue(10),
+                            ]),
+                        ]),
+                    Forms\Components\Grid::make(3)->schema([
+                        Forms\Components\TextInput::make('origin_country')->label('المنشأ')->placeholder('كوريا / ماليزيا / بيرو'),
+                        Forms\Components\TextInput::make('purity_note')->label('ملاحظة جودة')->placeholder('جذور كاملة · بدون إضافات'),
+                        Forms\Components\Select::make('form_type')->label('الشكل')
+                            ->options(collect(\App\Support\HerbEffects::formTypes())->mapWithKeys(fn ($v) => [$v => $v]))
+                            ->searchable(),
+                    ]),
+                    Forms\Components\TagsInput::make('best_for')->label('أفضل لـ')
+                        ->suggestions(\App\Support\HerbEffects::bestForSuggestions())
+                        ->helperText('وسوم بيع سريعة تظهر في صفحة المنتج والمقارنة'),
+                    Forms\Components\Select::make('pairs_with')->label('يكمل مع (تجميع ذكي)')
+                        ->multiple()
+                        ->searchable()
+                        ->preload()
+                        ->options(fn (?Product $record) => Product::query()
+                            ->when($record, fn ($q) => $q->whereKeyNot($record->id))
+                            ->orderBy('name')
+                            ->pluck('name', 'id')),
+                    Forms\Components\Textarea::make('compare_blurb')->label('جملة مقارنة قصيرة')->rows(2)
+                        ->placeholder('أقوى في الطاقة اليومية من التونكات، وأهدى من الشاي المنبّه'),
+                    Forms\Components\Grid::make(2)->schema([
+                        Forms\Components\Toggle::make('show_dose_calculator')->label('حاسبة الجرعة في صفحة المنتج')->default(true),
+                        Forms\Components\TextInput::make('urgency_label')->label('شارة إلحاح')->placeholder('كمية محدودة هالأسبوع'),
+                    ]),
+                ]),
+
                 Forms\Components\Tabs\Tab::make('SEO')->icon('heroicon-o-magnifying-glass')->schema([
                     Forms\Components\TextInput::make('meta_title')->label('عنوان جوجل')->maxLength(70),
                     Forms\Components\Textarea::make('meta_description')->label('وصف جوجل')->maxLength(160)->rows(2),

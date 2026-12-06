@@ -242,6 +242,51 @@
 </section>
 @endif
 
+{{-- Wellness commerce: compare / quiz / guides --}}
+<section class="section border-t border-cream/10">
+    <div class="container">
+        <p class="eyebrow">اختار صح</p>
+        <h2 class="h2 mt-1 mb-5">جينسنج ولا تونكات؟ ولا هدوء وتأمل؟</h2>
+        <div class="grid gap-3 md:grid-cols-3">
+            <a href="{{ route('compare') }}" class="rounded-[22px] border border-gold/30 bg-gold/10 p-5 transition hover:bg-gold/15">
+                <x-icon name="root" class="mb-3 h-7 w-7 text-gold-light"/>
+                <h3 class="font-display text-xl font-bold">قارن الأعشاب</h3>
+                <p class="mt-2 text-sm leading-6 text-cream/75">جدول جنب جنب: طاقة، تركيز، قدرة، هدوء — عشان تشتري وأنت فاهم الفرق.</p>
+            </a>
+            <a href="{{ route('quiz') }}" class="rounded-[22px] border border-cream/10 bg-cream/[.06] p-5 transition hover:border-gold/35">
+                <x-icon name="star" class="mb-3 h-7 w-7 text-gold-light"/>
+                <h3 class="font-display text-xl font-bold">إيه المناسب ليك؟</h3>
+                <p class="mt-2 text-sm leading-6 text-cream/75">اختبار دقيقة واحدة يرشّحلك منتج حسب هدفك وروتينك.</p>
+            </a>
+            <a href="{{ route('guides') }}" class="rounded-[22px] border border-cream/10 bg-cream/[.06] p-5 transition hover:border-gold/35">
+                <x-icon name="cup" class="mb-3 h-7 w-7 text-gold-light"/>
+                <h3 class="font-display text-xl font-bold">أدلة الاستخدام</h3>
+                <p class="mt-2 text-sm leading-6 text-cream/75">مقارنات جاهزة، طرق التحضير، وروتين هدوء يكمّل الأعشاب.</p>
+            </a>
+        </div>
+        @if (($comparisons ?? collect())->isNotEmpty())
+            <div class="mt-5 flex flex-wrap gap-2">
+                @foreach ($comparisons as $c)
+                    <a href="{{ route('compare.show', $c) }}" class="rounded-full border border-cream/15 px-4 py-2 text-sm font-semibold hover:border-gold/40">{{ $c->title }}</a>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</section>
+
+@if (($recent ?? collect())->isNotEmpty())
+<section class="section border-t border-cream/10">
+    <div class="container">
+        <h2 class="h2 mb-5">اتفرجت عليهم قريب</h2>
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+            @foreach ($recent as $p)
+                @include('partials.product-card', ['p' => $p])
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- 3) Categories --}}
 @if ($categories->isNotEmpty())
 <section class="section">

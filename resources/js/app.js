@@ -51,6 +51,22 @@ document.addEventListener('alpine:init', () => {
         },
     });
 
+    Alpine.store('wishlist', {
+        items: [],
+        init() {
+            try { this.items = JSON.parse(localStorage.getItem('sanad_wishlist') || '[]'); } catch (_) { this.items = []; }
+        },
+        persist() { localStorage.setItem('sanad_wishlist', JSON.stringify(this.items)); },
+        has(id) { return this.items.some((x) => Number(x.id) === Number(id)); },
+        toggle(item) {
+            if (!item?.id) return;
+            if (this.has(item.id)) this.items = this.items.filter((x) => Number(x.id) !== Number(item.id));
+            else this.items.unshift({ id: item.id, name: item.name, slug: item.slug, cover: item.cover, price: item.price ?? null });
+            this.persist();
+            Alpine.store('toast').show(this.has(item.id) ? 'اتضاف للمفضلة' : 'اتشال من المفضلة', { action: 'المفضلة', href: '/wishlist' });
+        },
+    });
+
     // ------------------------------------------------------------ quick order bottom sheet
     Alpine.store('quick', {
         open: false, item: null, qty: 1, sending: false, errors: {}, quote: null,

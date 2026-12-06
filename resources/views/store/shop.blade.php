@@ -29,12 +29,15 @@
             <p class="eyebrow">{{ $products->count() }} منتج</p>
             <h1 class="h2 mt-1">{{ $category?->name ?? ($term ? 'نتايج «'.$term.'»' : 'كل المنتجات') }}</h1>
         </div>
-        <form action="{{ route('shop') }}" class="relative w-full md:w-72" role="search">
-            @if ($category)<input type="hidden" name="category" value="{{ $category->slug }}">@endif
-            <label for="shop-q" class="sr-only">دوّر على منتج</label>
-            <input id="shop-q" name="q" value="{{ $term }}" placeholder="دوّر على منتج" class="field h-12 pe-11">
-            <x-icon name="search" class="pointer-events-none absolute left-4 top-3.5 text-cream/50"/>
-        </form>
+        <div class="flex w-full flex-wrap items-center gap-2 md:w-auto">
+            <a href="{{ route('catalog') }}" class="btn-ghost h-12 shrink-0 px-4 text-sm"><x-icon name="grid" class="h-5 w-5"/>كتالوج للمشاركة</a>
+            <form action="{{ route('shop') }}" class="relative min-w-0 flex-1 md:w-72 md:flex-none" role="search">
+                @if ($category)<input type="hidden" name="category" value="{{ $category->slug }}">@endif
+                <label for="shop-q" class="sr-only">دوّر على منتج</label>
+                <input id="shop-q" name="q" value="{{ $term }}" placeholder="دوّر على منتج" class="field h-12 pe-11">
+                <x-icon name="search" class="pointer-events-none absolute left-4 top-3.5 text-cream/50"/>
+            </form>
+        </div>
     </div>
 
     <nav class="chips-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto overscroll-x-contain bg-night/90 px-4 py-2.5 backdrop-blur-xl md:mx-0 md:px-0" aria-label="الأقسام"

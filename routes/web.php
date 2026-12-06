@@ -6,6 +6,7 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SalesRequestController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\WellnessController;
 use Illuminate\Support\Facades\Route;
 
 // SEO / AI-search / PWA plumbing
@@ -22,10 +23,23 @@ Route::controller(SeoController::class)->group(function () {
 
 Route::get('/', [StoreController::class, 'home'])->name('home');
 Route::get('/shop', [StoreController::class, 'shop'])->name('shop');
+Route::get('/catalog', [StoreController::class, 'catalog'])->name('catalog');
 Route::get('/offers', [StoreController::class, 'offers'])->name('offers');
 Route::get('/p/{product}', [StoreController::class, 'product'])->name('product');
 Route::get('/contact', [StoreController::class, 'contact'])->name('contact');
 Route::get('/about', [StoreController::class, 'about'])->name('about');
+
+Route::get('/compare', [WellnessController::class, 'compareIndex'])->name('compare');
+Route::get('/compare/{comparison}', [WellnessController::class, 'compareShow'])->name('compare.show');
+Route::get('/guides', [WellnessController::class, 'guides'])->name('guides');
+Route::get('/guides/{guide}', [WellnessController::class, 'guide'])->name('guides.show');
+Route::get('/quiz', [WellnessController::class, 'quiz'])->name('quiz');
+Route::get('/wishlist', [WellnessController::class, 'wishlist'])->name('wishlist');
+Route::middleware('throttle:30,1')->group(function () {
+    Route::post('/quiz', [WellnessController::class, 'quizResult'])->name('quiz.result');
+    Route::post('/p/{product}/ask', [WellnessController::class, 'askQuestion'])->name('product.ask');
+    Route::post('/recent', [WellnessController::class, 'trackRecent'])->name('recent.track');
+});
 
 Route::get('/cart', [CartController::class, 'show'])->name('cart');
 Route::middleware('throttle:60,1')->group(function () {

@@ -12,6 +12,7 @@ use App\Filament\Widgets\ReviewsQueue;
 use App\Filament\Widgets\StatsOverview;
 use App\Filament\Widgets\TopProducts;
 use App\Filament\Widgets\UtmSourcesChart;
+use App\Filament\Widgets\WellnessConversionOverview;
 use Filament\Pages\Dashboard as BaseDashboard;
 
 class Dashboard extends BaseDashboard
@@ -43,6 +44,7 @@ class Dashboard extends BaseDashboard
         return [
             AlertsOverview::class,
             StatsOverview::class,
+            WellnessConversionOverview::class,
             OpsOverview::class,
             OrdersChart::class,
             TopProducts::class,

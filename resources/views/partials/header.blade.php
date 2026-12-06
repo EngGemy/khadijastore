@@ -1,5 +1,5 @@
 @php
-    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['offers', 'العروض'], ['contact', 'تواصل']];
+    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['compare', 'قارن'], ['quiz', 'اختبار'], ['offers', 'العروض'], ['guides', 'أدلة'], ['contact', 'تواصل']];
     $isHome = request()->routeIs('home');
 @endphp
 <header id="appbar" @class([
@@ -34,6 +34,10 @@
         </form>
 
         <div class="ms-auto flex shrink-0 items-center gap-1.5 md:gap-2">
+            <a href="{{ route('wishlist') }}" x-data aria-label="المفضلة" class="tap relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 md:grid">
+                <x-icon name="star"/>
+                <span x-cloak x-show="$store.wishlist.items.length" x-text="$store.wishlist.items.length" class="absolute -left-1 -top-1 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-leaf px-1 text-[11px] font-extrabold leading-none text-cream"></span>
+            </a>
             <button type="button" x-data @click="$store.search.show()" aria-label="بحث" class="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 md:h-11 md:w-11 lg:hidden"><x-icon name="search"/></button>
             <a href="tel:{{ setting('phone') }}" aria-label="اتصل بينا" @class(['tap shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5', 'hidden md:grid h-11 w-11' => $isHome, 'grid h-10 w-10 md:h-11 md:w-11' => ! $isHome])><x-icon name="phone"/></a>
             <a href="{{ wa_link() }}" target="_blank" rel="noopener" aria-label="واتساب" @class(['tap shrink-0 place-items-center rounded-full bg-wa text-white', 'hidden md:grid h-11 w-11' => $isHome, 'grid h-10 w-10 md:h-11 md:w-11' => ! $isHome])><x-icon name="wa"/></a>

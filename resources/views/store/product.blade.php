@@ -173,6 +173,38 @@
                 <a :href="v.wa" target="_blank" rel="noopener" class="btn-wa mt-5 h-12 w-full font-display text-lg">اسأل عن السعر واطلب واتساب</a>
             </template>
 
+            @if ($product->urgency_label)
+                <p class="mt-4 rounded-[14px] border border-gold/35 bg-gold/10 px-3 py-2 text-sm font-semibold text-gold-light">{{ $product->urgency_label }}</p>
+            @endif
+
+            @if ($product->origin_country || $product->purity_note || $product->form_type)
+            <ul class="mt-4 flex flex-wrap gap-2 text-[12px]">
+                @if ($product->form_type)<li class="rounded-full bg-cream/10 px-3 py-1">{{ $product->form_type }}</li>@endif
+                @if ($product->origin_country)<li class="rounded-full bg-cream/10 px-3 py-1">منشأ: {{ $product->origin_country }}</li>@endif
+                @if ($product->purity_note)<li class="rounded-full bg-cream/10 px-3 py-1">{{ $product->purity_note }}</li>@endif
+            </ul>
+            @endif
+
+            @if ($product->best_for)
+            <div class="mt-3 flex flex-wrap gap-1.5">
+                @foreach ($product->best_for as $tag)
+                    <span class="rounded-full bg-leaf/25 px-2.5 py-1 text-[11px] font-semibold">أفضل لـ {{ $tag }}</span>
+                @endforeach
+            </div>
+            @endif
+
+            <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" class="btn-ghost h-10 px-4 text-sm"
+                    x-data
+                    @click="$store.wishlist.toggle(@js(['id'=>$product->id,'name'=>$product->name,'slug'=>$product->slug,'cover'=>$product->cover,'price'=>$product->defaultVariant?->price]))">
+                    <x-icon name="star" class="h-4 w-4"/><span x-text="$store.wishlist.has({{ $product->id }}) ? 'في المفضلة' : 'المفضلة'"></span>
+                </button>
+                <a href="{{ route('compare', ['ids' => $product->id]) }}" class="btn-ghost h-10 px-4 text-sm"><x-icon name="root" class="h-4 w-4"/>قارن</a>
+                @if ($compareCandidates->isNotEmpty())
+                    <a href="{{ route('compare', ['ids' => $product->id.','.$compareCandidates->first()->id]) }}" class="btn-ghost h-10 px-4 text-sm">مع {{ $compareCandidates->first()->name }}</a>
+                @endif
+            </div>
+
             @php $badges = setting_list('trust_badges'); @endphp
             @if (count($badges))
             <ul class="mt-5 grid grid-cols-2 gap-2 text-center text-xs md:grid-cols-4">
@@ -184,26 +216,27 @@
         </div>
     </div>
 
-    {{-- عن المنتج --}}
+    {{-- Semantic product stack: عن المنتج → الفوايد → طريقة الاستخدام (same order as /catalog) --}}
     @if ($product->description)
-    <section class="mt-12">
-        <h2 class="mb-4 font-display text-2xl font-bold md:text-3xl">عن المنتج</h2>
+    <section id="about" class="mt-12 scroll-mt-24" aria-labelledby="about-title">
+        <p class="eyebrow">التفاصيل</p>
+        <h2 id="about-title" class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">عن المنتج</h2>
         <div class="cream-card grid items-center gap-5 overflow-hidden p-5 md:grid-cols-[200px_1fr] md:p-6">
-            <img src="{{ $product->cover }}" alt="{{ $product->name }}" width="400" height="400" loading="lazy" decoding="async" class="aspect-square w-full rounded-[16px] object-cover">
+            <img src="{{ $product->cover }}" alt="{{ $product->name }}" width="400" height="400" loading="lazy" decoding="async" class="aspect-square w-full rounded-[16px] object-cover transition duration-700 hover:scale-[1.03]">
             <p class="text-[15px] leading-8 text-ink/90">{{ $product->description }}</p>
         </div>
     </section>
     @endif
 
-    {{-- الفوايد --}}
     @if ($product->benefits)
-    <section class="relative mt-12 overflow-hidden rounded-[20px] py-8">
+    <section id="benefits" class="relative mt-12 scroll-mt-24 overflow-hidden rounded-[20px] py-8" aria-labelledby="benefits-title">
         <img src="{{ $product->cover }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.08]" loading="lazy">
         <div class="relative">
-            <h2 class="mb-4 font-display text-2xl font-bold md:text-3xl">الفوايد</h2>
+            <p class="eyebrow">ليه تختاره</p>
+            <h2 id="benefits-title" class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">الفوايد</h2>
             <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
                 @foreach ($product->benefits as $b)
-                    <li class="flex min-h-[100px] flex-col items-start gap-2 rounded-[20px] bg-cream/[.08] p-4 ring-1 ring-cream/10 backdrop-blur-sm">
+                    <li class="flex min-h-[100px] flex-col items-start gap-2 rounded-[20px] bg-cream/[.08] p-4 ring-1 ring-cream/10 backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:bg-cream/[.12] hover:ring-gold/30">
                         <span class="grid h-10 w-10 place-items-center rounded-full bg-leaf/80 text-cream"><x-icon :name="benefit_icon($b)" class="h-5 w-5"/></span>
                         <span class="text-[14px] font-semibold leading-6">{{ $b }}</span>
                     </li>
@@ -213,13 +246,50 @@
     </section>
     @endif
 
-    {{-- طريقة الاستخدام --}}
-    @if ($howSteps)
-    <section class="mt-12">
+    @if (\App\Support\HerbEffects::hasAny($product))
+    <section class="mt-12 scroll-mt-24" aria-labelledby="effects-title">
+        <p class="eyebrow">بروفايل التأثير</p>
+        <h2 id="effects-title" class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">إزاي بيحسّس؟</h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+            @foreach ($dimensions as $key => $meta)
+                @php $score = \App\Support\HerbEffects::score($product, $key); @endphp
+                @continue($score === null)
+                <div class="rounded-[16px] bg-cream/[.06] p-4 ring-1 ring-cream/10">
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-2 font-semibold"><x-icon :name="$meta['icon']" class="h-4 w-4 text-gold-light"/>{{ $meta['label'] }}</span>
+                        <b class="text-gold-light">{{ $score }}/10</b>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-cream/10"><div class="h-full rounded-full bg-gold" style="width:{{ $score * 10 }}%"></div></div>
+                    <p class="mt-1.5 text-[12px] text-cream/55">{{ $meta['hint'] }}</p>
+                </div>
+            @endforeach
+        </div>
+        <a href="{{ route('compare', ['ids' => $product->id]) }}" class="mt-4 inline-flex text-sm font-bold text-gold-light hover:underline">قارن مع أعشاب تانية ←</a>
+    </section>
+    @endif
+
+    @if (!empty($product->usage_methods))
+    <section id="usage-methods" class="mt-12 scroll-mt-24">
+        <p class="eyebrow">أكتر من طريقة</p>
+        <h2 class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">طرق الاستخدام</h2>
+        <div class="grid gap-3 md:grid-cols-2">
+            @foreach ($product->usage_methods as $method)
+                <div class="rounded-[18px] border border-cream/10 bg-cream/[.05] p-4">
+                    <h3 class="font-display text-lg font-bold text-gold-light">{{ $method['title'] ?? 'طريقة' }}</h3>
+                    <p class="mt-2 text-[15px] leading-7 text-cream/85">{{ $method['body'] ?? '' }}</p>
+                </div>
+            @endforeach
+        </div>
+    </section>
+    @elseif ($howSteps)
+    <section id="how-to-use" class="mt-12 scroll-mt-24" aria-labelledby="how-title">
         <div class="rounded-[20px] border border-gold/25 bg-gold/10 p-5 md:p-6">
             <div class="mb-4 flex items-center gap-3">
                 <span class="grid h-11 w-11 place-items-center rounded-full bg-gold text-night"><x-icon name="cup" class="h-6 w-6"/></span>
-                <h2 class="font-display text-2xl font-bold">طريقة الاستخدام</h2>
+                <div>
+                    <p class="text-[13px] font-semibold text-gold-light">الاستخدام</p>
+                    <h2 id="how-title" class="font-display text-2xl font-bold">طريقة الاستخدام</h2>
+                </div>
             </div>
             <ol class="space-y-3">
                 @foreach ($howSteps as $i => $step)
@@ -230,6 +300,19 @@
                 @endforeach
             </ol>
             <a href="{{ wa_link('عندي سؤال عن '.$product->name) }}" target="_blank" rel="noopener" class="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-wa"><x-icon name="wa"/>عندك سؤال؟ اسألنا واتساب</a>
+        </div>
+    </section>
+    @endif
+
+    @if ($product->show_dose_calculator && $product->dose_grams)
+    <section class="mt-12" x-data="{ days: {{ max(7, (int) $product->take_days ?: 7) }}, dose: {{ (float) $product->dose_grams }} }">
+        <div class="rounded-[20px] border border-cream/10 bg-cream/[.05] p-5 md:p-6">
+            <h2 class="font-display text-xl font-bold md:text-2xl">حاسبة الكمية التقريبية</h2>
+            <p class="mt-1 text-sm text-cream/65">حسب الجرعة الافتراضية للمنتج — استشرنا لو عندك حالة خاصة.</p>
+            <label class="mt-4 block text-sm" for="dose-days">كام يوم هتستخدم؟</label>
+            <input id="dose-days" type="range" min="7" max="60" step="1" x-model.number="days" class="mt-2 w-full accent-[#E8A33D]">
+            <p class="mt-3 text-[15px]">هتحتاج تقريبًا <b class="text-gold-light" x-text="Math.ceil(days * dose) + ' جرام'"></b>
+                · حوالي <b x-text="egp(Math.ceil(days * dose) * {{ (float) ($product->price_per_gram ?: 0) }})"></b></p>
         </div>
     </section>
     @endif
@@ -248,6 +331,17 @@
 
     <p class="mt-10 text-xs leading-6 text-cream/55">{{ site_text('disclaimer') }}</p>
 
+    @if (($boughtWith ?? collect())->isNotEmpty() || ($paired ?? collect())->isNotEmpty())
+    <section class="mt-12">
+        <h2 class="h2 mb-4 text-2xl md:text-3xl">{{ ($boughtWith ?? collect())->isNotEmpty() ? 'بيتطلب معاه كتير' : 'يكمل معاه حلو' }}</h2>
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+            @foreach (($boughtWith->isNotEmpty() ? $boughtWith : $paired) as $p)
+                @include('partials.product-card', ['p' => $p])
+            @endforeach
+        </div>
+    </section>
+    @endif
+
     {{-- FAQ --}}
     @if ($faq->isNotEmpty())
     <section class="mt-12" aria-labelledby="faq-title">
@@ -262,6 +356,31 @@
         </div>
     </section>
     @endif
+
+    <section class="mt-12" aria-labelledby="ask-title">
+        <h2 id="ask-title" class="mb-3 font-display text-2xl font-bold">اسأل عن المنتج</h2>
+        @if (session('ok'))
+            <p class="mb-3 rounded-[14px] bg-leaf/30 px-4 py-3 text-sm">{{ session('ok') }}</p>
+        @endif
+        @if (($questions ?? collect())->isNotEmpty())
+            <div class="mb-5 space-y-2 md:max-w-3xl">
+                @foreach ($questions as $q)
+                    <details class="group rounded-[20px] bg-cream/[.06]">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">{{ $q->question }}<span class="text-xl text-gold-light transition group-open:rotate-45">+</span></summary>
+                        <p class="px-5 pb-4 leading-8 text-cream/85">{{ $q->answer }}</p>
+                    </details>
+                @endforeach
+            </div>
+        @endif
+        <form method="POST" action="{{ route('product.ask', $product) }}" class="panel grid gap-3 p-5 md:max-w-2xl md:grid-cols-2">
+            @csrf
+            <div><label class="mb-1 block text-sm" for="ask-name">اسمك</label><input id="ask-name" name="name" required class="field" value="{{ old('name') }}"></div>
+            <div><label class="mb-1 block text-sm" for="ask-phone">موبايل (اختياري)</label><input id="ask-phone" name="phone" type="tel" dir="ltr" class="field text-right" value="{{ old('phone') }}"></div>
+            <div class="md:col-span-2"><label class="mb-1 block text-sm" for="ask-q">سؤالك</label><textarea id="ask-q" name="question" rows="3" required class="field h-auto py-3" maxlength="500">{{ old('question') }}</textarea></div>
+            <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
+            <button class="btn-gold h-12 md:col-span-2">ابعت السؤال</button>
+        </form>
+    </section>
 
     {{-- Reviews --}}
     <section id="reviews" class="mt-12 scroll-mt-24" x-data="{ form: false }">

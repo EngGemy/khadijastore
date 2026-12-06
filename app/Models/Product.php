@@ -22,6 +22,9 @@ class Product extends Model
         'take_days' => 'integer',
         'rest_days' => 'integer',
         'usage_methods' => 'array',
+        'best_for' => 'array',
+        'pairs_with' => 'array',
+        'show_dose_calculator' => 'boolean',
     ];
 
     /** Whether this product has enough defaults to auto-build a usage schedule. */
@@ -63,6 +66,31 @@ class Product extends Model
     public function approvedReviews(): HasMany
     {
         return $this->reviews()->where('is_approved', true)->latest();
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(ProductQuestion::class);
+    }
+
+    public function publishedQuestions(): HasMany
+    {
+        return $this->questions()->published();
+    }
+
+    /** Complementary products from pairs_with product IDs. */
+    public function pairedProducts(int $limit = 4)
+    {
+        $ids = collect($this->pairs_with ?: [])->map(fn ($id) => (int) $id)->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return static::active()->with(['images', 'activeVariants', 'category'])
+            ->whereIn('id', $ids)
+            ->whereKeyNot($this->id)
+            ->take($limit)
+            ->get();
     }
 
     public function scopeActive(Builder $q): Builder
