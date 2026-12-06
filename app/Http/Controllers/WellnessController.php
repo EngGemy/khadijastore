@@ -84,12 +84,19 @@ class WellnessController extends Controller
     {
         $questions = QuizQuestion::active()->get()->map(fn (QuizQuestion $q) => [
             'id' => $q->id,
+            'key' => $q->key,
             'question' => $q->question,
-            'options' => collect($q->options)->pluck('label')->values()->all(),
+            'show_if' => $q->show_if,
+            'options' => collect($q->options)->map(fn ($o) => [
+                'label' => $o['label'] ?? '',
+                'value' => $o['value'] ?? null,
+                'for_gender' => $o['for_gender'] ?? null,
+            ])->values()->all(),
         ])->values()->all();
 
         return view('store.quiz', [
             'questions' => $questions,
+            'aiEnabled' => filled(config('services.gemini.api_key')),
             'dimensions' => HerbEffects::dimensions(),
         ]);
     }
@@ -104,28 +111,56 @@ class WellnessController extends Controller
         $result = $matcher->match($data['answers']);
         FeatureEvent::track('quiz_complete', [
             'top' => $result['products']->pluck('slug')->all(),
+            'source' => $result['source'],
+            'gender' => $result['profile']['gender'] ?? null,
+            'goal' => $result['profile']['goal'] ?? null,
         ]);
 
+        $payload = [
+            'summary' => $result['summary'],
+            'reason' => $result['reason'],
+            'caution' => $result['caution'],
+            'source' => $result['source'],
+            'offer_hint' => $result['offer_hint'],
+            'scores' => $result['scores'],
+            'guide' => $result['guide'] ? [
+                'title' => $result['guide']->title,
+                'url' => route('guides.show', $result['guide']),
+                'excerpt' => $result['guide']->excerpt,
+            ] : null,
+            'offer' => $result['offer'] ? [
+                'name' => $result['offer']->name,
+                'price' => $result['offer']->price,
+                'url' => $result['offer']->product
+                    ? route('product', $result['offer']->product)
+                    : route('offers'),
+                'image' => $result['offer']->image_url ?? $result['offer']->product?->cover,
+            ] : null,
+            'products' => $result['products']->map(fn (Product $p) => [
+                'name' => $p->name,
+                'slug' => $p->slug,
+                'url' => route('product', $p),
+                'cover' => $p->cover,
+                'subtitle' => $p->subtitle,
+                'badge' => $p->badge,
+                'price' => $p->defaultVariant?->price,
+            ])->values(),
+            'wa' => wa_link('خلصت اختبار سند وعايز أأكد الترشيح: '.$result['products']->pluck('name')->implode(' + ')),
+        ];
+
         if ($request->wantsJson()) {
-            return response()->json([
-                'summary' => $result['summary'],
-                'scores' => $result['scores'],
-                'products' => $result['products']->map(fn (Product $p) => [
-                    'name' => $p->name,
-                    'slug' => $p->slug,
-                    'url' => route('product', $p),
-                    'cover' => $p->cover,
-                    'subtitle' => $p->subtitle,
-                    'badge' => $p->badge,
-                    'price' => $p->defaultVariant?->price,
-                ]),
-            ]);
+            return response()->json($payload);
         }
 
         return view('store.quiz-result', [
             'summary' => $result['summary'],
-            'scores' => $result['scores'],
+            'reason' => $result['reason'],
+            'caution' => $result['caution'],
             'products' => $result['products'],
+            'guide' => $result['guide'],
+            'offer' => $result['offer'],
+            'offerHint' => $result['offer_hint'],
+            'source' => $result['source'],
             'dimensions' => HerbEffects::dimensions(),
         ]);
     }

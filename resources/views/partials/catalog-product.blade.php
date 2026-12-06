@@ -1,9 +1,16 @@
 @php
+    use App\Support\ProductBenefits;
     /** @var \App\Models\Product $product */
     /** @var int $index */
     $minPrice = $product->activeVariants->pluck('price')->filter()->min();
     $howSteps = how_to_steps($product->how_to_use);
-    $benefits = collect($product->benefits ?? [])->take(4)->values();
+    $allBenefits = collect($product->benefits ?? [])->filter()->values();
+    $byGroup = $allBenefits->groupBy(fn ($b) => ProductBenefits::group($b));
+    $catalogSections = [
+        'sexual' => $byGroup->get('sexual', collect())->take(5),
+        'energy' => $byGroup->get('energy', collect())->take(3),
+        'immunity' => $byGroup->get('immunity', collect())->take(3),
+    ];
 @endphp
 <article id="p-{{ $product->slug }}" class="catalog-product break-inside-avoid scroll-mt-28" itemscope itemtype="https://schema.org/Product">
     <meta itemprop="name" content="{{ $product->name }}">
@@ -52,17 +59,37 @@
             </section>
             @endif
 
-            @if ($benefits->isNotEmpty())
-            <section aria-labelledby="benefits-{{ $product->slug }}">
-                <h4 id="benefits-{{ $product->slug }}" class="mb-2.5 text-[13px] font-bold tracking-wide text-gold-light">الفوايد</h4>
-                <ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    @foreach ($benefits as $b)
-                        <li class="flex items-start gap-2.5 rounded-[16px] bg-cream/[.07] px-3.5 py-3 ring-1 ring-cream/10">
-                            <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-leaf text-cream"><x-icon :name="benefit_icon($b)" class="h-4 w-4"/></span>
-                            <span class="text-[13.5px] font-semibold leading-6 text-cream/95">{{ $b }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+            @if ($allBenefits->isNotEmpty())
+            <section aria-labelledby="benefits-{{ $product->slug }}" class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 id="benefits-{{ $product->slug }}" class="text-[13px] font-bold tracking-wide text-gold-light">الفوايد · {{ $allBenefits->count() }}</h4>
+                    <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                        <span class="rounded-full bg-gold/20 px-2 py-1 text-gold-light">قدرة {{ $byGroup->get('sexual', collect())->count() }}</span>
+                        <span class="rounded-full bg-leaf/40 px-2 py-1 text-cream">طاقة {{ $byGroup->get('energy', collect())->count() }}</span>
+                        <span class="rounded-full bg-cream/10 px-2 py-1 text-cream/80">مناعة {{ $byGroup->get('immunity', collect())->count() }}</span>
+                    </div>
+                </div>
+                @foreach ($catalogSections as $gKey => $preview)
+                    @continue($preview->isEmpty())
+                    @php $meta = ProductBenefits::groupMeta($gKey); @endphp
+                    <div @class([
+                        'rounded-[14px] border p-3',
+                        'border-gold/30 bg-gold/10' => $gKey === 'sexual',
+                        'border-leaf/30 bg-leaf/20' => $gKey === 'energy',
+                        'border-cream/15 bg-cream/[.06]' => $gKey === 'immunity',
+                    ])>
+                        <p class="mb-2 text-[12px] font-bold text-gold-light">{{ $meta['title'] }}</p>
+                        <ul class="space-y-1.5">
+                            @foreach ($preview as $b)
+                                <li class="flex gap-2 text-[12.5px] font-semibold leading-5 text-cream/95">
+                                    <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"></span>
+                                    <span>{{ $b }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+                <a href="{{ route('product', $product) }}#benefits" class="inline-flex text-[13px] font-bold text-gold-light hover:underline">شوف كل الفوايد بالتفصيل ←</a>
             </section>
             @endif
 

@@ -11,6 +11,7 @@ class QuizQuestion extends Model
 
     protected $casts = [
         'options' => 'array',
+        'show_if' => 'array',
         'is_active' => 'boolean',
     ];
 

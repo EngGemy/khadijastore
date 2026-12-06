@@ -356,13 +356,17 @@ if (! function_exists('benefit_icon')) {
     {
         $b = mb_strtolower($benefit);
         $map = [
+            'حيوي' => 'star', 'رجا' => 'star', 'قدر' => 'star', 'رغب' => 'star', 'عريس' => 'star', 'رجول' => 'star', 'حميم' => 'star', 'زوج' => 'star',
+            'مناع' => 'shield', 'درع' => 'shield', 'عافي' => 'shield', 'مقاوم' => 'shield',
+            'طاق' => 'root', 'تحمل' => 'root', 'جيم' => 'root', 'حماس' => 'root', 'نشيط' => 'root',
             'جذر' => 'root', 'جذور' => 'root',
-            'شاي' => 'cup', 'غلي' => 'cup', 'كوباية' => 'cup',
-            'طبيعي' => 'leaf', 'نبات' => 'leaf',
-            'متغلف' => 'box', 'محفوظ' => 'box', 'تغليف' => 'box',
-            'بودر' => 'spoon', 'مطحون' => 'spoon', 'بودرة' => 'spoon',
+            'شاي' => 'cup', 'غلي' => 'cup', 'كوباية' => 'cup', 'هدوء' => 'cup',
+            'طبيعي' => 'leaf', 'نبات' => 'leaf', 'سوبر' => 'leaf',
+            'متغلف' => 'box', 'محفوظ' => 'box', 'تغليف' => 'box', 'جملة' => 'box',
+            'بودر' => 'spoon', 'مطحون' => 'spoon', 'بودرة' => 'spoon', 'معلق' => 'spoon',
             'ريحة' => 'flower', 'ورد' => 'flower', 'ياسمين' => 'flower',
             'لون' => 'drop', 'أزرق' => 'drop',
+            'تركيز' => 'star',
         ];
         foreach ($map as $needle => $icon) {
             if (str_contains($b, $needle)) {

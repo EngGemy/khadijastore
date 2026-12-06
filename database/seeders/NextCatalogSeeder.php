@@ -232,5 +232,8 @@ class NextCatalogSeeder extends Seeder
             Product::whereNotIn('slug', array_keys($byslug))->update(['is_active' => false, 'is_featured' => false]);
             Category::whereNotIn('slug', array_keys($cats))->update(['is_active' => false]);
         });
+
+        // Rich benefits (esp. sexual/vitality) live in ProductBenefitsSeeder so they stay editable in one place.
+        $this->call(ProductBenefitsSeeder::class);
     }
 }

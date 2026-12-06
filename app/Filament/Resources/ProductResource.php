@@ -250,9 +250,11 @@ class ProductResource extends Resource
                         Forms\Components\TextInput::make('badge')->label('شارة')->placeholder('الأكثر مبيعًا / جديد')->datalist(['الأكثر مبيعًا', 'جديد', 'كمية محدودة']),
                     ]),
                     Forms\Components\Textarea::make('description')->label('وصف قصير')->rows(3),
-                    Forms\Components\TagsInput::make('benefits')->label('المميزات (اكتب ميزة واضغط Enter)')
-                        ->helperText('وصف للمنتج وأصله واستخدامه. بلاش كلام علاجي أو وعود صحية علشان الإعلانات.')
-                        ->reorderable(),
+                    Forms\Components\TagsInput::make('benefits')->label('الفوايد (اكتب فايدة واضغط Enter)')
+                        ->suggestions(\App\Support\ProductBenefits::adminSuggestions())
+                        ->helperText('يفضّل 20–30 فايدة للمنتجات القوية (خصوصًا القدرة والحيوية). اختَر من الاقتراحات أو اكتب جديد. بلاش وعود علاجية صريحة.')
+                        ->reorderable()
+                        ->splitKeys(['Tab']),
                     Forms\Components\Textarea::make('how_to_use')->label('ملخص الاستخدام (قديم / مختصر)')->rows(2)
                         ->helperText('اختياري. الأفضل تعتمد على «طرق الاستخدام» المتعددة تحت.'),
                     Forms\Components\Repeater::make('usage_methods')

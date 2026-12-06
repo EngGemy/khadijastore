@@ -228,23 +228,7 @@
     </section>
     @endif
 
-    @if ($product->benefits)
-    <section id="benefits" class="relative mt-12 scroll-mt-24 overflow-hidden rounded-[20px] py-8" aria-labelledby="benefits-title">
-        <img src="{{ $product->cover }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.08]" loading="lazy">
-        <div class="relative">
-            <p class="eyebrow">ليه تختاره</p>
-            <h2 id="benefits-title" class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">الفوايد</h2>
-            <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
-                @foreach ($product->benefits as $b)
-                    <li class="flex min-h-[100px] flex-col items-start gap-2 rounded-[20px] bg-cream/[.08] p-4 ring-1 ring-cream/10 backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:bg-cream/[.12] hover:ring-gold/30">
-                        <span class="grid h-10 w-10 place-items-center rounded-full bg-leaf/80 text-cream"><x-icon :name="benefit_icon($b)" class="h-5 w-5"/></span>
-                        <span class="text-[14px] font-semibold leading-6">{{ $b }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    </section>
-    @endif
+    @include('partials.product-benefits', ['product' => $product])
 
     @if (\App\Support\HerbEffects::hasAny($product))
     <section class="mt-12 scroll-mt-24" aria-labelledby="effects-title">

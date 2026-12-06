@@ -106,5 +106,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(WellnessCommerceSeeder::class);
+        $this->call(ProductBenefitsSeeder::class);
     }
 }
