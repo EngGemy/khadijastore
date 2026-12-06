@@ -63,6 +63,9 @@ class DeletionAuditor
                 'phone' => $model->phone,
                 'total' => $model->total,
                 'subtotal' => $model->subtotal,
+                'discount_type' => $model->discount_type,
+                'discount_value' => $model->discount_value,
+                'discount' => $model->discount,
                 'shipping_fee' => $model->shipping_fee,
                 'governorate_id' => $model->governorate_id,
                 'items' => $model->items->map(fn ($i) => [
