@@ -82,9 +82,22 @@ class WellnessController extends Controller
 
     public function quiz()
     {
+        $questIcons = [
+            'gender' => 'users', 'age' => 'clock', 'goal' => 'target', 'erection' => 'flame',
+            'activity' => 'heart', 'women_focus' => 'flower', 'medication' => 'pill',
+            'form' => 'leaf', 'timing' => 'clock',
+        ];
+        $questLabels = [
+            'gender' => 'مين أنت', 'age' => 'السن', 'goal' => 'الهدف', 'erection' => 'القدرة',
+            'activity' => 'النشاط', 'women_focus' => 'الاحتياج', 'medication' => 'الصحة',
+            'form' => 'الشكل', 'timing' => 'الوقت',
+        ];
+
         $questions = QuizQuestion::active()->get()->map(fn (QuizQuestion $q) => [
             'id' => $q->id,
             'key' => $q->key,
+            'icon' => $questIcons[$q->key] ?? 'star',
+            'step_label' => $questLabels[$q->key] ?? 'خطوة',
             'question' => $q->question,
             'show_if' => $q->show_if,
             'options' => collect($q->options)->map(fn ($o) => [

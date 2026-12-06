@@ -202,6 +202,108 @@ document.addEventListener('alpine:init', () => {
         },
         get total() { return this.subtotal + (this.shipping || 0); },
     }));
+
+    // ------------------------------------------------------------ AI herb quiz (gamified)
+    Alpine.data('herbQuiz', (questions = [], opts = {}) => ({
+        questions,
+        resultUrl: opts.resultUrl || '/quiz',
+        step: 0,
+        answers: {},
+        values: {},
+        done: false,
+        loading: false,
+        error: null,
+        result: null,
+        justPicked: false,
+        xp: 0,
+        iconFor(key, value = null) {
+            const byValue = {
+                male: 'user', female: 'flower', unspecified: 'users',
+                erection: 'flame', libido: 'heart', stamina: 'bolt', energy: 'bolt',
+                focus: 'target', calm: 'moon', women_vitality: 'leaf',
+                none: 'check', sometimes: 'clock', often: 'flame', prefer_not: 'shield',
+                rare: 'moon', weekly: 'clock', few_weekly: 'bolt', high: 'flame',
+                soft_energy: 'bolt', mood: 'moon', immunity: 'shield',
+                pressure: 'pill', ed_pills: 'pill', other: 'box',
+                roots: 'root', powder: 'spoon', tea: 'cup', bundle: 'box',
+                morning: 'bolt', evening_sex: 'flame', daily: 'clock', bedtime: 'moon',
+                under_25: 'spark', '25_35': 'bolt', '35_45': 'target', '45_55': 'shield', over_55: 'leaf',
+            };
+            const byKey = {
+                gender: 'users', age: 'clock', goal: 'target', erection: 'flame',
+                activity: 'heart', women_focus: 'flower', medication: 'pill',
+                form: 'leaf', timing: 'clock',
+            };
+            return byValue[value] || byKey[key] || 'star';
+        },
+        isVisible(q) {
+            const rule = q.show_if;
+            if (!rule || typeof rule !== 'object') return true;
+            return Object.entries(rule).every(([key, allowed]) => {
+                const v = this.values[key];
+                return Array.isArray(allowed) ? allowed.includes(v) : allowed === v;
+            });
+        },
+        get visible() { return this.questions.filter((q) => this.isVisible(q)); },
+        get current() { return this.visible[this.step] || { question: '', options: [], key: '' }; },
+        get visibleOptions() {
+            const gender = this.values.gender;
+            return (this.current.options || [])
+                .map((opt, i) => ({ ...opt, _i: i, icon: this.iconFor(this.current.key, opt.value) }))
+                .filter((opt) => !opt.for_gender || !gender || gender === 'unspecified' || opt.for_gender === gender);
+        },
+        get progress() {
+            if (!this.visible.length) return 0;
+            return Math.round(((this.step + (this.done ? 1 : 0)) / this.visible.length) * 100);
+        },
+        get levelLabel() {
+            if (this.progress >= 80) return 'قريب من الترشيح';
+            if (this.progress >= 50) return 'منتصف الرحلة';
+            if (this.progress >= 20) return 'بدأنا كويس';
+            return 'أول خطوة';
+        },
+        pick(i) {
+            const q = this.current;
+            if (!q?.id && q?.id !== 0) return;
+            this.answers[q.id] = i;
+            const opt = q.options?.[i];
+            if (q.key) this.values[q.key] = opt?.value ?? opt?.label ?? null;
+            this.xp += 10;
+            this.justPicked = true;
+            this.pruneHiddenAnswers();
+            if (navigator.vibrate) navigator.vibrate(10);
+            setTimeout(() => {
+                this.justPicked = false;
+                if (this.step < this.visible.length - 1) this.step++;
+                else this.submit();
+            }, 180);
+        },
+        pruneHiddenAnswers() {
+            const visibleIds = new Set(this.questions.filter((q) => this.isVisible(q)).map((q) => q.id));
+            Object.keys(this.answers).forEach((id) => {
+                if (!visibleIds.has(Number(id))) {
+                    delete this.answers[id];
+                    const q = this.questions.find((x) => x.id === Number(id));
+                    if (q?.key) delete this.values[q.key];
+                }
+            });
+        },
+        back() { if (this.step > 0) this.step--; },
+        restart() {
+            this.step = 0; this.answers = {}; this.values = {};
+            this.done = false; this.result = null; this.error = null; this.xp = 0;
+        },
+        async submit() {
+            this.done = true; this.loading = true; this.error = null;
+            try {
+                const { data } = await axios.post(this.resultUrl, { answers: this.answers });
+                this.result = data;
+                this.xp += 40;
+            } catch (e) {
+                this.error = e.response?.data?.message || 'حصلت مشكلة، جرّب تاني';
+            } finally { this.loading = false; }
+        },
+    }));
 });
 
 window.Alpine = Alpine;
