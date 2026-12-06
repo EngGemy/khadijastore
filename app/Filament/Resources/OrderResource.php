@@ -75,12 +75,13 @@ class OrderResource extends Resource
 
             Forms\Components\Group::make()->columnSpan(['default' => 1, 'lg' => 2])->schema([
                 Forms\Components\Section::make('أصناف الطلب')
-                    ->description('منتج أو عرض من الكتالوج، أو صنف مخصص مش موجود في الفاتورة. تقدر كمان تضيف خصم نسبة أو مبلغ على الإجمالي.')
+                    ->description('اختَر من الكتالوج أو أضف صنف مخصص، والسعر بيتلخّص لوحده.')
+                    ->extraAttributes(['class' => 'fi-sanad-order-section'])
                     ->schema([
                         Forms\Components\Repeater::make('items')
                             ->label('')
                             ->relationship()
-                            ->addActionLabel('أضف صنف')
+                            ->addActionLabel('+ أضف صنف')
                             ->defaultItems(1)
                             ->collapsible(false)
                             ->cloneable()
@@ -120,21 +121,25 @@ class OrderResource extends Resource
                                         $set('line_total', 0);
                                     }),
 
-                                Forms\Components\TextInput::make('product_name')
-                                    ->label('اسم المنتج')
-                                    ->placeholder('مثال: هدية / شحن إضافي / منتج برّه الكتالوج')
-                                    ->required(fn (Get $get) => $get('kind') === 'custom')
+                                Forms\Components\Grid::make(['default' => 1, 'md' => 12])
                                     ->visible(fn (Get $get) => $get('kind') === 'custom')
-                                    ->dehydratedWhenHidden()
-                                    ->live(debounce: 200)
-                                    ->afterStateUpdated(fn (Set $set, Get $get) => static::applyCustomItem($set, $get)),
+                                    ->schema([
+                                        Forms\Components\TextInput::make('product_name')
+                                            ->label('اسم الصنف')
+                                            ->placeholder('هدية، شحن إضافي، منتج برّه الكتالوج…')
+                                            ->required(fn (Get $get) => $get('kind') === 'custom')
+                                            ->dehydratedWhenHidden()
+                                            ->live(debounce: 200)
+                                            ->columnSpan(['default' => 1, 'md' => 7])
+                                            ->afterStateUpdated(fn (Set $set, Get $get) => static::applyCustomItem($set, $get)),
 
-                                Forms\Components\TextInput::make('variant_name')
-                                    ->label('الوصف / الوزن (اختياري)')
-                                    ->placeholder('مثال: كيس 250 جرام')
-                                    ->visible(fn (Get $get) => $get('kind') === 'custom')
-                                    ->dehydratedWhenHidden()
-                                    ->afterStateUpdated(fn (Set $set, Get $get) => static::applyCustomItem($set, $get)),
+                                        Forms\Components\TextInput::make('variant_name')
+                                            ->label('وصف مختصر')
+                                            ->placeholder('اختياري — مثال: 250 جرام')
+                                            ->dehydratedWhenHidden()
+                                            ->columnSpan(['default' => 1, 'md' => 5])
+                                            ->afterStateUpdated(fn (Set $set, Get $get) => static::applyCustomItem($set, $get)),
+                                    ]),
 
                                 Forms\Components\Select::make('product_id')
                                     ->label('المنتج')
@@ -226,7 +231,8 @@ class OrderResource extends Resource
                                     ->required(fn (Get $get) => $get('kind') !== 'custom')
                                     ->dehydratedWhenHidden(),
 
-                                Forms\Components\Grid::make(['default' => 1, 'sm' => 2, 'lg' => 12])
+                                Forms\Components\Grid::make(['default' => 1, 'sm' => 12])
+                                    ->extraAttributes(['class' => 'fi-sanad-item-pricing'])
                                     ->schema([
                                         Forms\Components\TextInput::make('custom_qty')
                                             ->label(fn (Get $get) => ($get('weight_pick') === 'kg') ? 'الكمية بالكيلو' : 'الكمية بالجرام')
@@ -253,7 +259,7 @@ class OrderResource extends Resource
                                             })
                                             ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price fi-sanad-gram-hint'])
                                             ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
-                                            ->columnSpan(['default' => 1, 'sm' => 2, 'lg' => 4])
+                                            ->columnSpan(['default' => 1, 'sm' => 4])
                                             ->dehydrated(false)
                                             ->afterStateUpdated(fn (Set $set, Get $get) => static::applyCustomAmount($set, $get)),
 
@@ -264,19 +270,9 @@ class OrderResource extends Resource
                                             ->minValue(1)
                                             ->required()
                                             ->live(debounce: 200)
-                                            ->helperText(function (Get $get, Forms\Components\TextInput $component) {
-                                                if (($get('kind') ?? 'product') === 'custom') {
-                                                    return null;
-                                                }
-                                                $get('product_id');
-                                                $state = static::itemState($component);
-                                                $ppg = static::gramUnitPrice(Product::find($state['product_id'] ?? null));
-
-                                                return $ppg ? 'سعر الجرام: '.number_format($ppg, 2).' ج' : null;
-                                            })
-                                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-qty fi-sanad-gram-hint'])
+                                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-qty'])
                                             ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'numeric'])
-                                            ->columnSpan(['default' => 1, 'sm' => 1, 'lg' => 3])
+                                            ->columnSpan(['default' => 1, 'sm' => 3])
                                             ->visible(fn (Get $get) => $get('kind') === 'custom' || ! in_array($get('weight_pick'), ['g', 'kg', 'custom'], true))
                                             ->dehydratedWhenHidden()
                                             ->afterStateUpdated(fn (Set $set, Get $get) => static::recalcLine($set, $get)),
@@ -292,11 +288,11 @@ class OrderResource extends Resource
                                             ->live(debounce: 250)
                                             ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
                                             ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
-                                            ->columnSpan(['default' => 1, 'sm' => 1, 'lg' => 5])
+                                            ->columnSpan(['default' => 1, 'sm' => 4])
                                             ->afterStateUpdated(fn (Set $set, Get $get) => static::recalcLine($set, $get)),
 
                                         Forms\Components\Placeholder::make('line_preview')
-                                            ->label('')
+                                            ->label('الإجمالي')
                                             ->content(function (Get $get, Forms\Components\Placeholder $component) {
                                                 $get('price');
                                                 $get('qty');
@@ -308,52 +304,70 @@ class OrderResource extends Resource
                                                 $total = money((int) ($state['price'] ?? 0) * $qty);
 
                                                 return new HtmlString(
-                                                    '<div class="fi-sanad-line-total"><span>إجمالي الصنف</span><strong>'.e($total).'</strong></div>'
+                                                    '<div class="fi-sanad-line-total"><strong>'.e($total).'</strong></div>'
                                                 );
                                             })
                                             ->visible(fn (Get $get) => $get('kind') === 'custom' || ! in_array($get('weight_pick'), ['g', 'kg', 'custom'], true))
-                                            ->columnSpan(['default' => 1, 'sm' => 2, 'lg' => 4]),
+                                            ->extraAttributes(['class' => 'fi-sanad-line-preview'])
+                                            ->columnSpan(['default' => 1, 'sm' => 5]),
                                     ]),
 
                                 Forms\Components\Hidden::make('grams'),
                                 Forms\Components\Hidden::make('line_total'),
                             ]),
+                    ]),
 
-                        Forms\Components\Grid::make(['default' => 1, 'md' => 2, 'lg' => 4])->schema([
-                            Forms\Components\TextInput::make('shipping_fee')
-                                ->label('الشحن')
-                                ->numeric()
-                                ->suffix('ج')
-                                ->default(0)
-                                ->live(debounce: 300)
-                                ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
-                                ->helperText('بيتملّا من المحافظة، وتقدر تعدّله'),
+                Forms\Components\Section::make('التسوية والإجمالي')
+                    ->description('خصم على المنتجات، والشحن بيتلخّص مع الإجمالي.')
+                    ->extraAttributes(['class' => 'fi-sanad-settle-section'])
+                    ->schema([
+                        Forms\Components\Grid::make(['default' => 1, 'lg' => 12])->schema([
+                            Forms\Components\Group::make()
+                                ->columnSpan(['default' => 1, 'lg' => 7])
+                                ->extraAttributes(['class' => 'fi-sanad-settle-controls'])
+                                ->schema([
+                                    Forms\Components\ToggleButtons::make('discount_type')
+                                        ->label('نوع الخصم')
+                                        ->options([
+                                            'percent' => 'نسبة %',
+                                            'fixed' => 'مبلغ ثابت',
+                                        ])
+                                        ->icons([
+                                            'percent' => 'heroicon-o-receipt-percent',
+                                            'fixed' => 'heroicon-o-banknotes',
+                                        ])
+                                        ->default('percent')
+                                        ->inline()
+                                        ->live()
+                                        ->extraAttributes(['class' => 'fi-sanad-discount-toggle']),
 
-                            Forms\Components\Select::make('discount_type')
-                                ->label('نوع الخصم')
-                                ->options([
-                                    'percent' => 'نسبة %',
-                                    'fixed' => 'مبلغ ثابت (ج)',
-                                ])
-                                ->default('percent')
-                                ->selectablePlaceholder(false)
-                                ->live()
-                                ->helperText('على مجموع المنتجات قبل الشحن'),
+                                    Forms\Components\Grid::make(['default' => 1, 'sm' => 2])->schema([
+                                        Forms\Components\TextInput::make('discount_value')
+                                            ->label('قيمة الخصم')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->default(0)
+                                            ->live(debounce: 250)
+                                            ->suffix(fn (Get $get) => ($get('discount_type') ?? 'percent') === 'fixed' ? 'ج' : '%')
+                                            ->maxValue(fn (Get $get) => ($get('discount_type') ?? 'percent') === 'fixed' ? null : 100)
+                                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price fi-sanad-discount-value'])
+                                            ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
+                                            ->placeholder('0'),
 
-                            Forms\Components\TextInput::make('discount_value')
-                                ->label('قيمة الخصم')
-                                ->numeric()
-                                ->minValue(0)
-                                ->default(0)
-                                ->live(debounce: 300)
-                                ->suffix(fn (Get $get) => ($get('discount_type') ?? 'percent') === 'fixed' ? 'ج' : '%')
-                                ->maxValue(fn (Get $get) => ($get('discount_type') ?? 'percent') === 'fixed' ? null : 100)
-                                ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
-                                ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
-                                ->helperText('سيبص صفر = مفيش خصم'),
+                                        Forms\Components\TextInput::make('shipping_fee')
+                                            ->label('الشحن')
+                                            ->numeric()
+                                            ->suffix('ج')
+                                            ->default(0)
+                                            ->live(debounce: 250)
+                                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
+                                            ->helperText('بيتملّا من المحافظة'),
+                                    ]),
+                                ]),
 
                             Forms\Components\ViewField::make('totals_box')
                                 ->label('')
+                                ->columnSpan(['default' => 1, 'lg' => 5])
                                 ->view('filament.orders.totals')
                                 ->viewData(fn (Get $get): array => [
                                     'items' => $get('items') ?? [],
@@ -361,7 +375,8 @@ class OrderResource extends Resource
                                     'discount_type' => $get('discount_type') ?? 'percent',
                                     'discount_value' => (float) ($get('discount_value') ?? 0),
                                 ])
-                                ->dehydrated(false),
+                                ->dehydrated(false)
+                                ->extraAttributes(['class' => 'fi-sanad-totals-wrap']),
                         ]),
                     ]),
 

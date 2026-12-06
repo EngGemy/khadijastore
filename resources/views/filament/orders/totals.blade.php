@@ -10,26 +10,38 @@
     $discountLabel = $discountType === 'fixed'
         ? 'خصم'
         : 'خصم ' . rtrim(rtrim(number_format($discountValue, 2, '.', ''), '0'), '.') . '%';
-    $total = max(0, $subtotal - $discount) + $shipping;
+    $afterDiscount = max(0, $subtotal - $discount);
+    $total = $afterDiscount + $shipping;
+    $itemCount = collect($items)->filter(fn ($i) => filled($i['product_name'] ?? null) || filled($i['variant_id'] ?? null) || ((int) ($i['price'] ?? 0) > 0))->count();
 @endphp
 
-<div class="fi-sanad-totals mt-3" dir="rtl">
-    <div class="fi-sanad-totals-row bg-gray-50 dark:bg-white/5">
-        <span class="text-sm text-gray-600 dark:text-gray-300">المجموع الفرعي</span>
-        <span class="font-semibold tabular-nums">{{ money($subtotal) }}</span>
+<div class="fi-sanad-totals" dir="rtl">
+    <div class="fi-sanad-totals-head">
+        <span>ملخص الفاتورة</span>
+        <span class="fi-sanad-totals-count">{{ $itemCount }} صنف</span>
     </div>
+
+    <div class="fi-sanad-totals-row">
+        <span>المجموع الفرعي</span>
+        <span class="tabular-nums">{{ money($subtotal) }}</span>
+    </div>
+
     @if ($discount > 0)
-        <div class="fi-sanad-totals-row border-t border-gray-100 dark:border-white/10 text-danger-600 dark:text-danger-400">
-            <span class="text-sm">{{ $discountLabel }}</span>
-            <span class="font-semibold tabular-nums">-{{ money($discount) }}</span>
+        <div class="fi-sanad-totals-row is-discount">
+            <span>{{ $discountLabel }}</span>
+            <span class="tabular-nums">−{{ money($discount) }}</span>
         </div>
     @endif
-    <div class="fi-sanad-totals-row border-t border-gray-100 dark:border-white/10">
-        <span class="text-sm text-gray-600 dark:text-gray-300">الشحن</span>
-        <span class="font-semibold tabular-nums">{{ $shipping > 0 ? money($shipping) : 'شحن مجاني' }}</span>
+
+    <div class="fi-sanad-totals-row">
+        <span>الشحن</span>
+        <span class="tabular-nums {{ $shipping > 0 ? '' : 'is-free' }}">
+            {{ $shipping > 0 ? money($shipping) : 'مجاني' }}
+        </span>
     </div>
-    <div class="fi-sanad-totals-grand flex items-center justify-between">
+
+    <div class="fi-sanad-totals-grand">
         <span>الإجمالي</span>
-        <span class="tabular-nums">{{ money($total) }}</span>
+        <strong class="tabular-nums">{{ money($total) }}</strong>
     </div>
 </div>
