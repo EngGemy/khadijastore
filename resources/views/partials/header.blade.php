@@ -1,5 +1,5 @@
 @php
-    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['smart.hub', 'ذكاء سند'], ['compare', 'قارن'], ['quiz', 'اختبار'], ['offers', 'العروض'], ['blog', 'مدونة'], ['guides', 'أدلة'], ['contact', 'تواصل']];
+    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['topics', 'مواضيع'], ['smart.hub', 'ذكاء سند'], ['compare', 'قارن'], ['quiz', 'اختبار'], ['offers', 'العروض'], ['blog', 'مدونة'], ['knowledge', 'معرفة'], ['contact', 'تواصل']];
     $isHome = request()->routeIs('home');
     $themeLight = $themeLight ?? false;
 @endphp

@@ -33,6 +33,16 @@
             </template>
         </ul>
 
+        <div x-show="$store.search.query.length >= 2 && !$store.search.smartLoading && !$store.search.smartResults.length" x-cloak class="mt-4">
+            <p class="text-sm text-cream/65">مفيش نتايج قريبة — جرّب هدف جاهز:</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                @foreach ([['طاقة','/topics/energy'],['هضم','/topics/digestion'],['هدوء','/topics/calm'],['مناعة','/topics/immunity']] as [$label, $href])
+                    <a href="{{ $href }}" @click="$store.search.hide()" class="rounded-full border border-gold/35 bg-gold/10 px-4 py-2 text-[13px] font-semibold text-gold-light">{{ $label }}</a>
+                @endforeach
+                <a href="{{ route('quiz') }}" @click="$store.search.hide()" class="rounded-full border border-cream/20 px-4 py-2 text-[13px] font-semibold">اختبار سريع</a>
+            </div>
+        </div>
+
         @if ($navCategories->isNotEmpty())
             <p class="mb-3 mt-8 text-sm font-semibold text-cream/60">الأقسام</p>
             <div class="flex flex-wrap gap-2.5">

@@ -33,7 +33,9 @@ class AiCrawlers
 
         if (preg_match('/\.(css|js|map|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|txt|xml|webmanifest)$/i', $path)) {
             // Still log SEO/GEO endpoints
-            if (in_array(basename($path), ['robots.txt', 'sitemap.xml', 'llms.txt', 'llms-full.txt'], true) || str_ends_with($path, '.md')) {
+            if (in_array(basename($path), ['robots.txt', 'sitemap.xml', 'llms.txt', 'llms-full.txt', 'ai.txt', 'humans.txt', 'feed.xml'], true)
+                || str_ends_with($path, '.md')
+                || str_starts_with($path, '/feeds/')) {
                 return false;
             }
 

@@ -52,6 +52,30 @@
         </li>
     </ul>
 
+    <section class="mt-10" aria-labelledby="why-title">
+        <h2 id="why-title" class="font-display text-2xl font-bold">ليه {{ $name }}؟</h2>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-3">
+            <li class="panel p-4"><p class="font-bold text-gold-light">منشأ أوضح</p><p class="mt-1 text-sm leading-7 text-cream/75">بنكتب المنشأ وملاحظات النقاوة على المنتج لما تكون متاحة.</p></li>
+            <li class="panel p-4"><p class="font-bold text-gold-light">دفع عند الاستلام</p><p class="mt-1 text-sm leading-7 text-cream/75">مفيش دفع مقدم — بتأكد الطلب وتدفع لما يوصلك.</p></li>
+            <li class="panel p-4"><p class="font-bold text-gold-light">دعم واتساب</p><p class="mt-1 text-sm leading-7 text-cream/75">سؤال عن الجرعة أو العرض؟ رسالة جاهزة من صفحة المنتج.</p></li>
+        </ul>
+    </section>
+
+    <section class="mt-10" aria-labelledby="mile-title">
+        <h2 id="mile-title" class="font-display text-2xl font-bold">خط زمني للثقة</h2>
+        <ol class="mt-4 space-y-3">
+            @foreach (\App\Support\ExperiencePack::milestones() as $m)
+                <li class="panel flex gap-4 p-4">
+                    <span class="shrink-0 font-display text-lg font-bold text-gold-light">{{ $m['year'] }}</span>
+                    <div>
+                        <p class="font-bold">{{ $m['title'] }}</p>
+                        <p class="mt-1 text-sm leading-7 text-cream/75">{{ $m['body'] }}</p>
+                    </div>
+                </li>
+            @endforeach
+        </ol>
+    </section>
+
     {{-- key facts: the same list that feeds llms.txt, so people, Google and AI assistants all read one truth --}}
     <section class="mt-10" aria-labelledby="facts-title">
         <h2 id="facts-title" class="font-display text-2xl font-bold">{{ $name }} في سطور</h2>

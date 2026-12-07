@@ -108,7 +108,214 @@ document.addEventListener('alpine:init', () => {
             this.persist();
             Alpine.store('toast').show(this.has(item.id) ? 'اتضاف للمفضلة' : 'اتشال من المفضلة', { action: 'المفضلة', href: '/wishlist' });
         },
+        shareText() {
+            if (!this.items.length) return 'مفضلات سند فاضية حاليًا.';
+            const lines = this.items.slice(0, 12).map((x, i) => `${i + 1}. ${x.name} — ${location.origin}/p/${x.slug}`);
+            return `مفضلاتي من سند:\n${lines.join('\n')}\n${location.origin}/wishlist`;
+        },
+        async share() {
+            const text = this.shareText();
+            if (navigator.share) {
+                try { await navigator.share({ title: 'مفضلات سند', text }); return; } catch (_) { /* fall through */ }
+            }
+            window.sanadCopy(text, 'اتنسخ رابط المفضلة');
+        },
     });
+
+    // ------------------------------------------------------------ experience pack (a11y + recent + coach)
+    Alpine.store('experience', {
+        panelOpen: false,
+        recentOpen: false,
+        coachOpen: false,
+        coachStep: 0,
+        showTop: false,
+        hideSeasonal: false,
+        font: 'md',
+        contrast: false,
+        reduceMotion: false,
+        recent: [],
+        exitArmed: false,
+        coachTips: [
+            { title: 'بحث بالعامية', body: 'اكتب هدفك زي «طاقة» أو «هضم» — البحث الذكي بيفهم ويقترح.' },
+            { title: 'رجالة أو ستات', body: 'بدّل العرض من الأيقونة فوق عشان الفوايد وطريقة الاستخدام تناسبك.' },
+            { title: 'اطلب براحتك', body: 'اطلب سريع من الموقع أو واتساب — والدفع عند الاستلام.' },
+        ],
+        init() {
+            try {
+                this.font = localStorage.getItem('sanad_a11y_font') || 'md';
+                this.contrast = localStorage.getItem('sanad_a11y_contrast') === '1';
+                this.reduceMotion = localStorage.getItem('sanad_a11y_motion') === '1'
+                    || matchMedia('(prefers-reduced-motion: reduce)').matches;
+                this.recent = JSON.parse(localStorage.getItem('sanad_recent') || '[]');
+                if (!Array.isArray(this.recent)) this.recent = [];
+            } catch (_) { this.recent = []; }
+            this.applyA11y();
+            if (!localStorage.getItem('sanad_coach_done')) {
+                setTimeout(() => { this.coachOpen = true; }, 1200);
+            }
+            const onScroll = () => {
+                const doc = document.documentElement;
+                const max = doc.scrollHeight - window.innerHeight;
+                const pct = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+                const bar = document.querySelector('[data-xp-progress] > span');
+                if (bar) bar.style.transform = `scaleX(${pct})`;
+                const tall = doc.scrollHeight > window.innerHeight * 1.5;
+                document.querySelector('[data-xp-progress]')?.classList.toggle('is-on', tall && window.scrollY > 8);
+                this.showTop = window.scrollY > 600;
+            };
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+            window.addEventListener('keydown', (e) => {
+                if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) {
+                    e.preventDefault();
+                    Alpine.store('search')?.show?.();
+                }
+            });
+            this.hydrateForms();
+            this.trackProductRecent();
+            this.bindExitIntent();
+            window.addEventListener('sanad:open-concierge', () => this.askPage());
+            this.enhanceGlossary();
+        },
+        async enhanceGlossary() {
+            const nodes = document.querySelectorAll('[data-glossary-scope]');
+            if (!nodes.length) return;
+            let items = {};
+            try {
+                const { data } = await axios.get('/experience/glossary');
+                items = data.items || {};
+            } catch (_) { return; }
+            const terms = Object.keys(items).sort((a, b) => b.length - a.length);
+            if (!terms.length) return;
+            nodes.forEach((root) => {
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                    acceptNode(node) {
+                        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+                        if (node.parentElement?.closest('a, button, script, style, .geo-answer-box')) return NodeFilter.FILTER_REJECT;
+                        return NodeFilter.FILTER_ACCEPT;
+                    },
+                });
+                const textNodes = [];
+                while (walker.nextNode()) textNodes.push(walker.currentNode);
+                textNodes.forEach((node) => {
+                    let html = node.nodeValue;
+                    let changed = false;
+                    terms.forEach((term) => {
+                        if (!html.includes(term)) return;
+                        const safe = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        html = html.replace(new RegExp(safe, 'g'), `<abbr class="xp-gloss" title="${items[term].replace(/"/g, '&quot;')}">${term}</abbr>`);
+                        changed = true;
+                    });
+                    if (!changed) return;
+                    const wrap = document.createElement('span');
+                    wrap.innerHTML = html;
+                    node.parentNode?.replaceChild(wrap, node);
+                });
+            });
+        },
+        applyA11y() {
+            const h = document.documentElement;
+            h.classList.toggle('a11y-lg', this.font === 'lg');
+            h.classList.toggle('a11y-xl', this.font === 'xl');
+            h.classList.toggle('a11y-contrast', this.contrast);
+            h.classList.toggle('a11y-reduce-motion', this.reduceMotion);
+        },
+        setFont(size) {
+            this.font = size;
+            localStorage.setItem('sanad_a11y_font', size);
+            this.applyA11y();
+        },
+        toggleContrast() {
+            this.contrast = !this.contrast;
+            localStorage.setItem('sanad_a11y_contrast', this.contrast ? '1' : '0');
+            this.applyA11y();
+        },
+        toggleMotion() {
+            this.reduceMotion = !this.reduceMotion;
+            localStorage.setItem('sanad_a11y_motion', this.reduceMotion ? '1' : '0');
+            this.applyA11y();
+        },
+        togglePanel() { this.panelOpen = !this.panelOpen; },
+        openRecent() { this.panelOpen = false; this.recentOpen = true; },
+        rememberRecent(item) {
+            if (!item?.id || !item.slug) return;
+            this.recent = [
+                { id: item.id, name: item.name, slug: item.slug, cover: item.cover || '', at: Date.now() },
+                ...this.recent.filter((x) => Number(x.id) !== Number(item.id)),
+            ].slice(0, 12);
+            try { localStorage.setItem('sanad_recent', JSON.stringify(this.recent)); } catch (_) { /* ignore */ }
+        },
+        trackProductRecent() {
+            const el = document.querySelector('[data-recent-product]');
+            if (!el) return;
+            try {
+                this.rememberRecent(JSON.parse(el.getAttribute('data-recent-product')));
+            } catch (_) { /* ignore */ }
+        },
+        askPage() {
+            this.panelOpen = false;
+            const title = document.title || 'الصفحة دي';
+            const draft = `عندي سؤال عن: ${title}`;
+            const root = document.querySelector('[x-data*="smartConcierge"]');
+            if (root && root._x_dataStack?.[0]) {
+                const c = root._x_dataStack[0];
+                c.open = true;
+                c.draft = draft;
+                return;
+            }
+            window.location.href = `/smart?q=${encodeURIComponent(draft)}`;
+        },
+        nextCoach() {
+            if (this.coachStep >= 2) return this.skipCoach();
+            this.coachStep += 1;
+        },
+        skipCoach() {
+            this.coachOpen = false;
+            localStorage.setItem('sanad_coach_done', '1');
+        },
+        hydrateForms() {
+            let mem = {};
+            try { mem = JSON.parse(localStorage.getItem('sanad_form_memory') || '{}'); } catch (_) { mem = {}; }
+            const fill = (sel, val) => {
+                document.querySelectorAll(sel).forEach((el) => {
+                    if (el && !el.value && val) el.value = val;
+                });
+            };
+            fill('input[name="name"], input[autocomplete="name"]', mem.name);
+            fill('input[name="phone"], input[autocomplete="tel"]', mem.phone);
+            document.addEventListener('change', (e) => {
+                const t = e.target;
+                if (!(t instanceof HTMLInputElement)) return;
+                if (t.name === 'name' || t.autocomplete === 'name') mem.name = t.value.trim();
+                if (t.name === 'phone' || t.autocomplete === 'tel') mem.phone = t.value.trim();
+                try { localStorage.setItem('sanad_form_memory', JSON.stringify(mem)); } catch (_) { /* ignore */ }
+            });
+        },
+        bindExitIntent() {
+            if (matchMedia('(pointer: coarse)').matches) return;
+            if (sessionStorage.getItem('sanad_exit_wa')) return;
+            document.addEventListener('mouseout', (e) => {
+                if (this.exitArmed || e.clientY > 12 || e.relatedTarget) return;
+                this.exitArmed = true;
+                sessionStorage.setItem('sanad_exit_wa', '1');
+                Alpine.store('toast').show('محتاج مساعدة؟ كلمنا واتساب', {
+                    action: 'واتساب',
+                    href: document.querySelector('a[aria-label="كلمنا واتساب"], a[aria-label="واتساب"]')?.href || '/contact',
+                });
+            });
+        },
+    });
+
+    window.sanadCopy = async (text, toastMsg = 'اتنسخ') => {
+        try {
+            await navigator.clipboard.writeText(String(text || ''));
+            Alpine.store('toast').show(toastMsg);
+            return true;
+        } catch (_) {
+            Alpine.store('toast').show('مش قدرنا ننسخ، انسخ يدوي', { error: true });
+            return false;
+        }
+    };
 
     // ------------------------------------------------------------ quick order bottom sheet
     Alpine.store('quick', {

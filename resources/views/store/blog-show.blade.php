@@ -2,6 +2,13 @@
 @section('title', title_limit($post->meta_title ?: $post->title.' | '.setting('store_name'), 60))
 @section('description', title_limit($post->meta_description ?: $post->excerpt, 160))
 @section('og_image', $post->cover_url ?: asset('seed/products/hero.jpg'))
+@section('og_type', 'article')
+
+@push('og')
+    <meta property="article:published_time" content="{{ optional($post->published_at)->toAtomString() }}">
+    <meta property="article:modified_time" content="{{ optional($post->updated_at)->toAtomString() }}">
+    @if ($post->focus_keyword)<meta property="article:tag" content="{{ $post->focus_keyword }}">@endif
+@endpush
 
 @push('jsonld')
     {{ \App\Support\Seo::script($jsonLd) }}
@@ -11,6 +18,10 @@
         [$post->title, route('blog.show', $post)],
     ])) }}
 @endpush
+
+@php
+    $toc = collect($blocks)->pluck('heading')->filter()->values()->all();
+@endphp
 
 @section('content')
 <article class="container max-w-3xl pb-24 pt-6 md:pb-16 md:pt-10">
@@ -29,14 +40,20 @@
         · {{ $post->reading_minutes }} دقائق قراءة
         · {{ setting('store_name') }}
     </p>
+
+    @include('partials.reading-tools', ['minutes' => $post->reading_minutes, 'toc' => $toc])
+
     @if ($post->excerpt)
         <p class="mt-4 text-lg leading-8 text-ink/80">{{ $post->excerpt }}</p>
     @endif
 
     @if ($post->geo_answer)
-        <div class="blog-geo-answer mt-6 rounded-[20px] border border-gold/30 bg-gold/10 p-5">
-            <p class="text-xs font-semibold text-leaf">الخلاصة السريعة</p>
-            <p class="mt-2 text-[15px] leading-7 text-ink/90">{{ $post->geo_answer }}</p>
+        <div class="mt-6" x-data>
+            @include('partials.geo-answer', [
+                'question' => $post->title,
+                'answer' => $post->geo_answer,
+                'citeUrl' => route('blog.show', $post),
+            ])
         </div>
     @endif
 
@@ -45,9 +62,11 @@
     @endif
 
     <div class="prose-cream mt-8 space-y-6 text-[16px] leading-8 text-ink/90">
+        @php $tocIndex = 0; @endphp
         @foreach ($blocks as $block)
             @if ($block['heading'])
-                <h2 class="font-display text-2xl font-bold text-ink">{{ $block['heading'] }}</h2>
+                <h2 id="toc-{{ $tocIndex }}" class="scroll-mt-24 font-display text-2xl font-bold text-ink">{{ $block['heading'] }}</h2>
+                @php $tocIndex++; @endphp
             @endif
             @foreach (preg_split("/\n\s*\n/", $block['body']) as $para)
                 @if (trim($para) !== '')
