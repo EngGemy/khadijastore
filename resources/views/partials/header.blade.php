@@ -44,11 +44,12 @@
 
         <div class="ms-auto flex shrink-0 items-center gap-1.5 md:gap-2">
             @php $iconBtn = $themeLight ? 'tap relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream-400 hover:bg-ink/5 md:grid' : 'tap relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 md:grid'; @endphp
+            @php($audienceValue = $audience ?? \App\Support\Audience::current())
             <div x-data class="audience-switch" role="group" aria-label="تغيير الجمهور">
-                <button type="button" class="audience-switch__btn" :class="{ 'is-on': ($store.audience.value || @js($audience)) === 'male' }" @click="$store.audience.switchTo('male')" aria-label="عرض للرجالة">
+                <button type="button" class="audience-switch__btn" :class="{ 'is-on': ($store.audience.value || @js($audienceValue)) === 'male' }" @click="$store.audience.switchTo('male')" aria-label="عرض للرجالة">
                     <x-icon name="man" class="h-4 w-4"/>
                 </button>
-                <button type="button" class="audience-switch__btn" :class="{ 'is-on': ($store.audience.value || @js($audience)) === 'female' }" @click="$store.audience.switchTo('female')" aria-label="عرض للستات">
+                <button type="button" class="audience-switch__btn" :class="{ 'is-on': ($store.audience.value || @js($audienceValue)) === 'female' }" @click="$store.audience.switchTo('female')" aria-label="عرض للستات">
                     <x-icon name="woman" class="h-4 w-4"/>
                 </button>
             </div>

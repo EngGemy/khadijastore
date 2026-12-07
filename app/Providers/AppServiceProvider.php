@@ -61,6 +61,8 @@ class AppServiceProvider extends ServiceProvider
                 'navCategories' => Schema::hasTable('categories') ? Category::active()->get(['id', 'name', 'slug']) : collect(),
                 'announcements' => collect(preg_split('/\r?\n/', (string) setting('announcements')))->filter()->values(),
                 'governorates' => Schema::hasTable('governorates') ? Governorate::active()->get(['id', 'name', 'shipping_fee', 'delivery_time']) : collect(),
+                // Error pages (404/500) also use this layout — always provide audience.
+                'audience' => $view->getData()['audience'] ?? \App\Support\Audience::current(),
             ]);
         });
     }
