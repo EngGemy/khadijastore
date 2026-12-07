@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Support\VisitCounter;
 use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -124,6 +125,13 @@ class StoreSettings extends Page implements HasForms
                 Forms\Components\Tabs\Tab::make('تنبيه المشتريات')->icon('heroicon-o-bell-alert')->columns(2)->schema([
                     Forms\Components\Toggle::make('social_proof_enabled')->label('إظهار تنبيه «فلان اشترى الآن» على الموبايل'),
                     Forms\Components\TextInput::make('social_proof_interval')->label('يظهر كل كام ثانية')->numeric()->minValue(8)->suffix('ثانية')->default(20),
+                    Forms\Components\Section::make('عداد زيارات الموقع')->description('الرقم اللي بيظهر للزوار = الرقم الأساسي + الزيارات الحقيقية (مرة واحدة لكل جلسة متصفح).')->columns(2)->columnSpanFull()->schema([
+                        Forms\Components\Toggle::make('visit_counter_enabled')->label('إظهار عداد الزيارات في الفوتر')->columnSpanFull(),
+                        Forms\Components\TextInput::make('visit_counter_base')->label('الرقم الأساسي (نبدأ منه)')->numeric()->minValue(0)->required()
+                            ->helperText('رقم كبير يعطي إحساس بقوة الموقع، والزيارات الحقيقية بتزيد فوقه.'),
+                        Forms\Components\Placeholder::make('visit_counter_stats')->label('الوضع الحالي')
+                            ->content(fn () => 'حقيقي: '.number_format(VisitCounter::real()).' · الظاهر للزوار: '.VisitCounter::formatted()),
+                    ]),
                 ]),
                 Forms\Components\Tabs\Tab::make('الأسئلة')->icon('heroicon-o-question-mark-circle')->schema([
                     Forms\Components\Textarea::make('faq')->label('سطر لكل سؤال: السؤال|الإجابة')->rows(8),
@@ -176,6 +184,8 @@ class StoreSettings extends Page implements HasForms
         foreach (self::LISTS as $key) {
             $state[$key] = array_values($state[$key] ?? []);
         }
+        // Real visit tally is incremented by middleware — never overwrite it from this form.
+        unset($state['visit_counter_real'], $state['visit_counter_stats']);
         Setting::put($state);
         Notification::make()->title('اتحفظ')->success()->send();
     }

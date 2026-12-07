@@ -1221,6 +1221,29 @@ html.is-standalone .app-hide { display: none !important; }
     letter-spacing: 0;
     color: #8F5463;
 }
+.audience-gate__visits {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .4rem;
+    margin-top: .65rem;
+    padding: .4rem .75rem;
+    border-radius: 999px;
+    background: rgb(143 84 99 / .1);
+    color: #8F5463;
+}
+.audience-gate__visits-num {
+    font-family: Cairo, sans-serif;
+    font-size: 1.05rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+    color: #6B3F4A;
+}
+.audience-gate__visits-label {
+    font-size: .78rem;
+    font-weight: 600;
+    opacity: .85;
+}
 .audience-gate__title {
     margin-top: .55rem;
     font-family: Cairo, sans-serif;
