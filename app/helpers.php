@@ -385,6 +385,22 @@ if (! function_exists('setting')) {
     }
 }
 
+if (! function_exists('visit_count')) {
+    /** Displayed site visits (base + real), formatted. */
+    function visit_count(): string
+    {
+        return \App\Support\VisitCounter::formatted();
+    }
+}
+
+if (! function_exists('visit_count_enabled')) {
+    function visit_count_enabled(): bool
+    {
+        return \App\Support\VisitCounter::enabled();
+    }
+}
+
+
 if (! function_exists('seo_text')) {
     /** An SEO setting that never comes back empty (falls back to the built-in default if the dashboard field was cleared). */
     function seo_text(string $key): string

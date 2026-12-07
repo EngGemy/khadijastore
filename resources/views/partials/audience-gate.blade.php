@@ -12,6 +12,12 @@
     <div class="audience-gate__veil" aria-hidden="true"></div>
     <div class="audience-gate__panel" @keydown.escape.prevent>
         <p class="audience-gate__brand">{{ setting('store_name') }}</p>
+        @if (visit_count_enabled())
+            <p class="audience-gate__visits" aria-label="زيارات الموقع">
+                <span class="audience-gate__visits-num" dir="ltr">{{ visit_count() }}</span>
+                <span class="audience-gate__visits-label">زيارة للمتجر</span>
+            </p>
+        @endif
         <h2 id="audience-gate-title" class="audience-gate__title">إنت راجل ولا ست؟</h2>
         <p class="audience-gate__text">اختار عشان نعرضلك الفوايد والطرق والألوان الأنسب ليك.</p>
 

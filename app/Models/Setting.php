@@ -43,6 +43,10 @@ class Setting extends Model
         'meta_pixel_id' => null,
         'social_proof_enabled' => '1',
         'social_proof_interval' => '20',
+        'visit_counter_enabled' => '1',
+        'visit_counter_base' => '87500',
+        'visit_counter_real' => '0',
+
         // ---- site copy ({store} = store name) ----
         'hero_badge' => 'خبرة ٥٠ عامًا في الأعشاب والطب البديل',
         'trust_badges' => [

@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\ShareAudience::class,
             \App\Http\Middleware\LogAiCrawler::class,
+            \App\Http\Middleware\RecordSiteVisit::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

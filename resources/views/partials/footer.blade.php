@@ -43,6 +43,12 @@
                 @endforeach
             </div>
         @endif
+        @if (visit_count_enabled())
+            <p class="rounded-2xl bg-cream/[.06] px-4 py-3 text-center ring-1 ring-cream/10" aria-label="زيارات الموقع">
+                <span class="block font-display text-2xl font-extrabold tabular-nums text-gold-light" dir="ltr">{{ visit_count() }}</span>
+                <span class="mt-0.5 block text-[12px] font-semibold text-cream/65">زيارة للمتجر</span>
+            </p>
+        @endif
         <p class="border-t border-cream/10 pt-4 text-center text-[11px] leading-6 text-cream/40">© {{ date('Y') }} {{ setting('store_name') }}<br>{{ site_text('disclaimer') }}</p>
     </div>
 
@@ -88,5 +94,13 @@
             </ul>
         </div>
     </div>
-    <div class="hidden border-t border-cream/10 py-5 text-center text-xs text-cream/50 md:block">© {{ date('Y') }} {{ setting('store_name') }} · {{ site_text('disclaimer') }}</div>
+    <div class="hidden border-t border-cream/10 py-5 text-center text-xs text-cream/50 md:block">
+        @if (visit_count_enabled())
+            <span class="me-2 inline-flex items-center gap-1.5 rounded-full bg-cream/[.06] px-3 py-1 font-semibold text-cream/75 ring-1 ring-cream/10">
+                <span class="tabular-nums text-gold-light" dir="ltr">{{ visit_count() }}</span>
+                <span>زيارة للمتجر</span>
+            </span>
+        @endif
+        © {{ date('Y') }} {{ setting('store_name') }} · {{ site_text('disclaimer') }}
+    </div>
 </footer>
