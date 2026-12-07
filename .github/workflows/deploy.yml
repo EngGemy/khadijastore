@@ -403,6 +403,10 @@ jobs:
           "${PHP}" artisan view:clear
           echo "→ view:cache (live)"
           "${PHP}" artisan view:cache
+          if [ -f "${CURRENT_DIR}/database/data/product_seo_meta.json" ]; then
+            echo "→ sanad:fix-product-seo --from-file (apply packed Gemini meta)"
+            "${PHP}" artisan sanad:fix-product-seo --from-file=database/data/product_seo_meta.json || true
+          fi
           echo "→ smoke test: /up health route"
           UP_STATUS="$("${PHP}" artisan tinker --execute='echo app(\Illuminate\Contracts\Http\Kernel::class)->handle(\Illuminate\Http\Request::create("/up"))->getStatusCode();' 2>&1 | tail -1)"
           if [ "${UP_STATUS}" != "200" ]; then
