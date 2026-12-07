@@ -733,6 +733,18 @@ body.theme-light .to-night-700 { --tw-gradient-to: #E5E2D8 var(--tw-gradient-to-
 /* Leaf / night filled controls keep light glyphs */
 body.theme-light .btn-leaf { color: #F2F0EA; }
 
+/* Product page: stop image intrinsic width from blowing out the grid */
+.product-page,
+.product-page .grid,
+.product-page img,
+.product-page video {
+    max-width: 100%;
+}
+body.theme-light .buybar .btn-ghost,
+body.theme-light .buybar .btn {
+    color: inherit;
+}
+
 /* =====================================================================
    App-like shell (mobile / installed PWA)
    ===================================================================== */
@@ -752,7 +764,18 @@ body.theme-light .btn-leaf { color: #F2F0EA; }
 
 /* bottom tab bar + things that float above it */
 .tabbar { transition: transform .25s ease, opacity .2s ease; }
-.buybar { bottom: calc(4.75rem + max(1rem, env(safe-area-inset-bottom))); transition: transform .25s ease, opacity .2s ease; }
+.buybar {
+    bottom: calc(4.75rem + max(1rem, env(safe-area-inset-bottom)));
+    left: 0;
+    right: 0;
+    width: 100%;
+    transition: transform .25s ease, opacity .2s ease;
+}
+body.theme-light .buybar {
+    background: rgb(255 255 255 / .96);
+    border-color: rgb(196 191 176 / .85);
+    color: #1A221C;
+}
 @media (max-width: 767px) {
     .app-body:has(.buybar) { padding-bottom: calc(9.5rem + max(1rem, env(safe-area-inset-bottom))); }
 }
