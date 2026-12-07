@@ -44,6 +44,14 @@
 
         <div class="ms-auto flex shrink-0 items-center gap-1.5 md:gap-2">
             @php $iconBtn = $themeLight ? 'tap relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream-400 hover:bg-ink/5 md:grid' : 'tap relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 md:grid'; @endphp
+            <div x-data class="audience-switch" role="group" aria-label="تغيير الجمهور">
+                <button type="button" class="audience-switch__btn" :class="{ 'is-on': ($store.audience.value || @js($audience)) === 'male' }" @click="$store.audience.switchTo('male')" aria-label="عرض للرجالة">
+                    <x-icon name="man" class="h-4 w-4"/>
+                </button>
+                <button type="button" class="audience-switch__btn" :class="{ 'is-on': ($store.audience.value || @js($audience)) === 'female' }" @click="$store.audience.switchTo('female')" aria-label="عرض للستات">
+                    <x-icon name="woman" class="h-4 w-4"/>
+                </button>
+            </div>
             <a href="{{ route('wishlist') }}" x-data aria-label="المفضلة" class="{{ $iconBtn }}">
                 <x-icon name="star"/>
                 <span x-cloak x-show="$store.wishlist.items.length" x-text="$store.wishlist.items.length" class="absolute -left-1 -top-1 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-leaf px-1 text-[11px] font-bold leading-none text-cream"></span>

@@ -422,4 +422,41 @@ class ProductBenefits
     {
         return ['sexual', 'energy', 'immunity', 'quality'];
     }
+
+    /**
+     * Resolve benefit lines for the active (or given) audience.
+     *
+     * @param  list<string>|null  $stored
+     * @return list<string>
+     */
+    public static function forAudience(?string $slug, ?array $stored = null, ?string $audience = null): array
+    {
+        $audience = Audience::normalize($audience) ?? Audience::current() ?? Audience::MALE;
+
+        if ($audience === Audience::FEMALE) {
+            return FemaleProductBenefits::forSlug((string) $slug);
+        }
+
+        $stored = array_values(array_filter((array) $stored, fn ($s) => trim((string) $s) !== ''));
+
+        return $stored !== [] ? $stored : self::bySlug()[(string) $slug] ?? self::pack([], $slug);
+    }
+
+    public static function classify(string $benefit, ?string $audience = null): string
+    {
+        $audience = Audience::normalize($audience) ?? Audience::current() ?? Audience::MALE;
+
+        return $audience === Audience::FEMALE
+            ? FemaleProductBenefits::group($benefit)
+            : self::group($benefit);
+    }
+
+    public static function metaFor(string $group, ?string $audience = null): array
+    {
+        $audience = Audience::normalize($audience) ?? Audience::current() ?? Audience::MALE;
+
+        return $audience === Audience::FEMALE
+            ? FemaleProductBenefits::groupMeta($group)
+            : self::groupMeta($group);
+    }
 }

@@ -12,11 +12,24 @@
     $themeLight = ! request()->routeIs('home');
 @endphp
 <!doctype html>
-<html lang="ar-EG" dir="rtl" @class(['theme-light' => $themeLight])>
+<html lang="ar-EG" dir="rtl" @class(['theme-light' => $themeLight, 'theme-femme' => ($audience ?? null) === 'female', 'audience-female' => ($audience ?? null) === 'female', 'audience-male' => ($audience ?? null) === 'male'])>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        (function () {
+            try {
+                var a = localStorage.getItem('sanad_audience');
+                if (a !== 'male' && a !== 'female') return;
+                var h = document.documentElement;
+                h.dataset.audience = a;
+                h.classList.add('audience-' + a);
+                if (a === 'female') h.classList.add('theme-femme');
+                document.cookie = 'sanad_audience=' + a + ';path=/;max-age=31536000;SameSite=Lax';
+            } catch (e) {}
+        })();
+    </script>
 
     {{-- ===== SEO core ===== --}}
     <title>{{ $pageTitle }}</title>
@@ -58,8 +71,8 @@
 
     {{-- ===== Installable app (PWA) + mobile chrome ===== --}}
     <link rel="manifest" href="{{ route('manifest') }}">
-    <meta name="theme-color" content="{{ $themeLight ? '#F2F0EA' : '#141F16' }}">
-    <meta name="color-scheme" content="{{ $themeLight ? 'light' : 'dark' }}">
+    <meta name="theme-color" content="{{ ($audience ?? null) === 'female' ? '#F6E8EC' : ($themeLight ? '#F2F0EA' : '#141F16') }}">
+    <meta name="color-scheme" content="{{ $themeLight || ($audience ?? null) === 'female' ? 'light' : 'dark' }}">
     <meta name="application-name" content="{{ setting('store_name') }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -95,7 +108,7 @@
     @endif
     @stack('head')
 </head>
-<body data-cart="{{ $cartCount }}" data-route="{{ Route::currentRouteName() }}" @class(['app-body min-h-screen overflow-x-hidden', 'theme-light' => $themeLight])>
+<body data-cart="{{ $cartCount }}" data-route="{{ Route::currentRouteName() }}" data-audience="{{ $audience ?? '' }}" @class(['app-body min-h-screen overflow-x-hidden', 'theme-light' => $themeLight, 'theme-femme' => ($audience ?? null) === 'female'])>
 <div class="statusbar-shim" aria-hidden="true"></div>
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-gold focus:px-4 focus:py-2 focus:text-night">تخطي للمحتوى</a>
 
@@ -156,6 +169,7 @@
 @if (session('toast'))
     <script>document.addEventListener('alpine:initialized', () => Alpine.store('toast').show(@json(session('toast'))));</script>
 @endif
+@include('partials.audience-gate')
 @include('partials.smart.concierge')
 @stack('scripts')
 </body>

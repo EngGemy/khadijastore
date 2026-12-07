@@ -16,6 +16,7 @@ export default {
                 cream: { DEFAULT: '#F2F0EA', 50: '#F2F0EA', 200: '#E5E2D8', 300: '#D6D2C6', 400: '#C4BFB0' },
                 gold: { DEFAULT: '#B8863A', light: '#C9A55C' },
                 clay: '#A14B42',
+                rose: { DEFAULT: '#C47A8A', soft: '#E8B4C0', blush: '#F6E8EC', deep: '#8F5463' },
                 ink: '#1A221C',
                 muted: '#667066',
                 wa: '#25D366',

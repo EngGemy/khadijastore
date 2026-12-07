@@ -406,6 +406,14 @@ if (! function_exists('site_text')) {
     }
 }
 
+if (! function_exists('audience')) {
+    /** Active storefront audience: male|female|null. */
+    function audience(): ?string
+    {
+        return \App\Support\Audience::current();
+    }
+}
+
 if (! function_exists('setting_list')) {
     /** A repeater setting (stored as JSON) as a list of rows; falls back to the built-in default when empty. */
     function setting_list(string $key): array

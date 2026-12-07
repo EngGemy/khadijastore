@@ -1,21 +1,25 @@
 @php
+    use App\Support\Audience;
     use App\Support\ProductBenefits;
     /** @var \App\Models\Product $product */
-    $benefits = collect($product->benefits ?? [])->filter()->values();
+    $activeAudience = $audience ?? Audience::current() ?? Audience::MALE;
+    $benefits = collect(ProductBenefits::forAudience($product->slug, $product->benefits ?? [], $activeAudience))->filter()->values();
     $total = $benefits->count();
-    $grouped = $benefits->groupBy(fn ($b) => ProductBenefits::group($b));
-    $sexualCount = $grouped->get('sexual', collect())->count();
+    $grouped = $benefits->groupBy(fn ($b) => ProductBenefits::classify($b, $activeAudience));
+    $focusCount = $grouped->get('sexual', collect())->count();
+    $isFemale = $activeAudience === Audience::FEMALE;
 @endphp
 @if ($total)
 <section id="benefits" class="relative mt-12 scroll-mt-24" aria-labelledby="benefits-title">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-            <p class="eyebrow">ليه تختاره</p>
+            <p class="eyebrow">{{ $isFemale ? 'ليه تختاريه' : 'ليه تختاره' }}</p>
             <h2 id="benefits-title" class="mt-1 font-display text-2xl font-extrabold md:text-3xl">فوايد {{ $product->name }}</h2>
             <p class="mt-1.5 text-sm text-cream/65">
                 <span class="font-bold text-gold-light">{{ $total }}</span> فايدة مقسّمة على سكاشن واضحة
-                @if ($sexualCount)
-                    · منها <span class="font-bold text-gold-light">{{ $sexualCount }}</span> للقدرة والحيوية الرجالية
+                @if ($focusCount)
+                    · منها <span class="font-bold text-gold-light">{{ $focusCount }}</span>
+                    {{ $isFemale ? 'للحيوية والأنوثة' : 'للقدرة والحيوية الرجالية' }}
                 @endif
             </p>
         </div>
@@ -26,13 +30,14 @@
         @foreach (ProductBenefits::sectionOrder() as $key)
             @php
                 $items = $grouped->get($key, collect());
-                $meta = ProductBenefits::groupMeta($key);
+                $meta = ProductBenefits::metaFor($key, $activeAudience);
             @endphp
             @continue($items->isEmpty())
             <a href="#benefits-{{ $key }}"
                @class([
                    'shrink-0 rounded-full px-4 py-2.5 text-[13px] font-bold transition ring-1',
-                   'bg-gold text-night ring-gold' => $key === 'sexual',
+                   'bg-gold text-night ring-gold' => $key === 'sexual' && ! $isFemale,
+                   'bg-rose text-cream ring-rose/40' => $key === 'sexual' && $isFemale,
                    'bg-leaf text-cream ring-leaf/50' => $key === 'energy',
                    'bg-cream/10 text-cream ring-cream/15 hover:bg-cream/[.14]' => ! in_array($key, ['sexual', 'energy'], true),
                ])>
@@ -45,7 +50,7 @@
         @foreach (ProductBenefits::sectionOrder() as $key)
             @php
                 $items = $grouped->get($key, collect())->values();
-                $meta = ProductBenefits::groupMeta($key);
+                $meta = ProductBenefits::metaFor($key, $activeAudience);
             @endphp
             @continue($items->isEmpty())
 
@@ -53,7 +58,8 @@
                 id="benefits-{{ $key }}"
                 class="benefits-panel scroll-mt-28 overflow-hidden rounded-[24px] border"
                 @class([
-                    'border-gold/40 bg-gradient-to-br from-gold/20 via-night-700/80 to-night shadow-[0_0_0_1px_rgba(232,163,61,.12)]' => $key === 'sexual',
+                    'border-gold/40 bg-gradient-to-br from-gold/20 via-night-700/80 to-night shadow-[0_0_0_1px_rgba(232,163,61,.12)]' => $key === 'sexual' && ! $isFemale,
+                    'border-rose/35 bg-gradient-to-br from-rose/25 via-night-700/80 to-night' => $key === 'sexual' && $isFemale,
                     'border-leaf/40 bg-gradient-to-br from-leaf/35 via-night-700/70 to-night' => $key === 'energy',
                     'border-cream/20 bg-gradient-to-br from-cream/[.09] via-night-700/60 to-night' => $key === 'immunity' || $key === 'quality',
                 ])
@@ -61,7 +67,8 @@
                 <header class="flex flex-wrap items-center gap-4 border-b border-cream/10 px-5 py-4 md:px-7 md:py-5">
                     <span @class([
                         'grid h-14 w-14 place-items-center rounded-2xl',
-                        'bg-gold text-night' => $key === 'sexual',
+                        'bg-gold text-night' => $key === 'sexual' && ! $isFemale,
+                        'bg-rose text-cream' => $key === 'sexual' && $isFemale,
                         'bg-leaf text-cream' => $key === 'energy',
                         'bg-cream/15 text-gold-light' => $key === 'immunity' || $key === 'quality',
                     ])>
@@ -79,13 +86,15 @@
                     @foreach ($items as $i => $b)
                         <li @class([
                             'group flex min-h-[5rem] items-start gap-3 rounded-[18px] p-3.5 ring-1 backdrop-blur-sm transition duration-300 hover:-translate-y-1',
-                            'bg-night/40 ring-gold/25 hover:bg-gold/15 hover:ring-gold/50' => $key === 'sexual',
+                            'bg-night/40 ring-gold/25 hover:bg-gold/15 hover:ring-gold/50' => $key === 'sexual' && ! $isFemale,
+                            'bg-night/40 ring-rose/30 hover:bg-rose/20 hover:ring-rose/45' => $key === 'sexual' && $isFemale,
                             'bg-night/35 ring-leaf/25 hover:bg-leaf/25 hover:ring-leaf/50' => $key === 'energy',
                             'bg-cream/[.06] ring-cream/10 hover:bg-cream/[.1] hover:ring-gold/30' => $key === 'immunity' || $key === 'quality',
                         ])>
                             <span @class([
                                 'mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full font-display text-[12px] font-extrabold',
-                                'bg-gold text-night' => $key === 'sexual',
+                                'bg-gold text-night' => $key === 'sexual' && ! $isFemale,
+                                'bg-rose text-cream' => $key === 'sexual' && $isFemale,
                                 'bg-leaf text-cream' => $key === 'energy',
                                 'bg-cream/15 text-gold-light' => $key === 'immunity' || $key === 'quality',
                             ])>{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</span>

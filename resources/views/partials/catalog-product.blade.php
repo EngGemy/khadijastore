@@ -1,11 +1,16 @@
 @php
+    use App\Support\Audience;
     use App\Support\ProductBenefits;
+    use App\Support\ProductUsage;
     /** @var \App\Models\Product $product */
     /** @var int $index */
+    $activeAudience = $audience ?? Audience::current() ?? Audience::MALE;
+    $isFemale = $activeAudience === Audience::FEMALE;
     $minPrice = $product->activeVariants->pluck('price')->filter()->min();
-    $howSteps = how_to_steps($product->how_to_use);
-    $allBenefits = collect($product->benefits ?? [])->filter()->values();
-    $byGroup = $allBenefits->groupBy(fn ($b) => ProductBenefits::group($b));
+    $audienceUsage = ProductUsage::forSlug($product->slug, $activeAudience);
+    $howSteps = how_to_steps($isFemale ? ($audienceUsage['how_to_use'] ?? $product->how_to_use) : $product->how_to_use);
+    $allBenefits = collect(ProductBenefits::forAudience($product->slug, $product->benefits ?? [], $activeAudience))->filter()->values();
+    $byGroup = $allBenefits->groupBy(fn ($b) => ProductBenefits::classify($b, $activeAudience));
     $catalogSections = [
         'sexual' => $byGroup->get('sexual', collect())->take(5),
         'energy' => $byGroup->get('energy', collect())->take(3),
@@ -64,17 +69,18 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h4 id="benefits-{{ $product->slug }}" class="text-[13px] font-bold tracking-wide text-gold-light">الفوايد · {{ $allBenefits->count() }}</h4>
                     <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                        <span class="rounded-full bg-gold/20 px-2 py-1 text-gold-light">قدرة {{ $byGroup->get('sexual', collect())->count() }}</span>
+                        <span class="rounded-full bg-gold/20 px-2 py-1 text-gold-light">{{ $isFemale ? 'حيوية' : 'قدرة' }} {{ $byGroup->get('sexual', collect())->count() }}</span>
                         <span class="rounded-full bg-leaf/40 px-2 py-1 text-cream">طاقة {{ $byGroup->get('energy', collect())->count() }}</span>
                         <span class="rounded-full bg-cream/10 px-2 py-1 text-cream/80">مناعة {{ $byGroup->get('immunity', collect())->count() }}</span>
                     </div>
                 </div>
                 @foreach ($catalogSections as $gKey => $preview)
                     @continue($preview->isEmpty())
-                    @php $meta = ProductBenefits::groupMeta($gKey); @endphp
+                    @php $meta = ProductBenefits::metaFor($gKey, $activeAudience); @endphp
                     <div @class([
                         'rounded-[14px] border p-3',
-                        'border-gold/30 bg-gold/10' => $gKey === 'sexual',
+                        'border-gold/30 bg-gold/10' => $gKey === 'sexual' && ! $isFemale,
+                        'border-rose/30 bg-rose/15' => $gKey === 'sexual' && $isFemale,
                         'border-leaf/30 bg-leaf/20' => $gKey === 'energy',
                         'border-cream/15 bg-cream/[.06]' => $gKey === 'immunity',
                     ])>

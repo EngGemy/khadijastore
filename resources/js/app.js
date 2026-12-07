@@ -12,6 +12,49 @@ const fbq = (...args) => window.fbq && window.fbq(...args);
 window.money = window.egp = (n) => (n == null || Number.isNaN(n) ? 'اسأل عن السعر' : Number(n).toLocaleString('en-US') + ' ج');
 
 document.addEventListener('alpine:init', () => {
+    // ------------------------------------------------------------ audience (male / female gate)
+    Alpine.store('audience', {
+        value: null,
+        needsGate: false,
+        init() {
+            let saved = null;
+            try { saved = localStorage.getItem('sanad_audience'); } catch (_) { /* private mode */ }
+            const fromBody = document.body?.dataset?.audience || '';
+            this.value = (saved === 'male' || saved === 'female') ? saved
+                : (fromBody === 'male' || fromBody === 'female') ? fromBody
+                : null;
+            this.needsGate = !this.value;
+            if (this.value) this.apply(this.value, false);
+            if (this.needsGate) document.documentElement.classList.add('overflow-hidden');
+        },
+        apply(value, persist = true) {
+            this.value = value;
+            const html = document.documentElement;
+            html.dataset.audience = value;
+            html.classList.toggle('audience-female', value === 'female');
+            html.classList.toggle('audience-male', value === 'male');
+            html.classList.toggle('theme-femme', value === 'female');
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', value === 'female' ? '#F6E8EC' : (html.classList.contains('theme-light') ? '#F2F0EA' : '#141F16'));
+            if (!persist) return;
+            try { localStorage.setItem('sanad_audience', value); } catch (_) { /* ignore */ }
+            document.cookie = `sanad_audience=${value};path=/;max-age=31536000;SameSite=Lax`;
+        },
+        choose(value) {
+            if (value !== 'male' && value !== 'female') return;
+            this.apply(value, true);
+            this.needsGate = false;
+            document.documentElement.classList.remove('overflow-hidden');
+            if (navigator.vibrate) navigator.vibrate(10);
+            // Reload so Blade benefits / usage / home copy match the choice.
+            window.location.reload();
+        },
+        switchTo(value) {
+            if (value === this.value) return;
+            this.choose(value);
+        },
+    });
+
     // ------------------------------------------------------------ cart + toast (global)
     Alpine.store('cart', {
         count: Number(document.body.dataset.cart || 0),

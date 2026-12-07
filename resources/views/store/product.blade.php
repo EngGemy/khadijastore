@@ -64,7 +64,15 @@
         $media->splice(1, 0, [['type' => 'video', 'src' => $product->video_url, 'thumb' => $product->poster_url, 'alt' => 'فيديو '.$product->name]]);
     }
     $rating = $reviews->isNotEmpty() ? $reviews->avg('rating') : null;
-    $howSteps = how_to_steps($product->how_to_use);
+    $audienceUsage = \App\Support\ProductUsage::forSlug($product->slug, $audience ?? null);
+    $usageMethods = ($audience ?? null) === 'female'
+        ? ($audienceUsage['usage_methods'] ?? [])
+        : ($product->usage_methods ?: ($audienceUsage['usage_methods'] ?? []));
+    $howSteps = how_to_steps(
+        ($audience ?? null) === 'female'
+            ? ($audienceUsage['how_to_use'] ?? $product->how_to_use)
+            : $product->how_to_use
+    );
 @endphp
 
 @section('content')
@@ -253,12 +261,12 @@
     </section>
     @endif
 
-    @if (!empty($product->usage_methods))
+    @if (!empty($usageMethods))
     <section id="usage-methods" class="mt-12 scroll-mt-24">
         <p class="eyebrow">أكتر من طريقة</p>
         <h2 class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">طرق الاستخدام</h2>
         <div class="grid gap-3 md:grid-cols-2">
-            @foreach ($product->usage_methods as $method)
+            @foreach ($usageMethods as $method)
                 <div class="rounded-[18px] border border-cream-400 bg-white p-4">
                     <h3 class="font-display text-lg font-bold text-leaf">{{ $method['title'] ?? 'طريقة' }}</h3>
                     <p class="mt-2 text-[15px] leading-7 text-ink/85">{{ $method['body'] ?? '' }}</p>
