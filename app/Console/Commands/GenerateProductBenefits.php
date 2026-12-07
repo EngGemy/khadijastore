@@ -4,23 +4,32 @@ namespace App\Console\Commands;
 
 use App\Models\Product;
 use App\Services\GeminiProductBenefitsWriter;
+use App\Support\Audience;
+use App\Support\FemaleProductBenefits;
 use App\Support\ProductBenefits;
-use App\Support\ProductUsage;
 use Illuminate\Console\Command;
-use Illuminate\Support\Str;
 use Throwable;
 
 class GenerateProductBenefits extends Command
 {
     protected $signature = 'sanad:generate-product-benefits
         {--slug= : منتج واحد فقط}
+        {--audience=both : male|female|both}
         {--dry-run : من غير حفظ في الداتابيز}
-        {--fallback : استخدم البنك المحلي من غير Gemini}';
+        {--fallback : استخدم البنك المحلي من غير Gemini}
+        {--fill-missing : اكتب بس لو الوصف أو الفوايد ناقصة}';
 
-    protected $description = 'Gemini يوصف كل منتج ويكتب ≥20 فايدة صحة جنسية + طاقة + مناعة + طرق استخدام ويحفظهم';
+    protected $description = 'Gemini يصنّع وصف + فوايد + 8 طرق استخدام (راجل و/أو ست) ويحفظهم في المنتج';
 
     public function handle(GeminiProductBenefitsWriter $writer): int
     {
+        $audienceOpt = strtolower((string) $this->option('audience'));
+        if (! in_array($audienceOpt, ['male', 'female', 'both'], true)) {
+            $this->error('--audience لازم male أو female أو both');
+
+            return self::FAILURE;
+        }
+
         if (! $this->option('fallback') && ! $writer->enabled()) {
             $this->error('GEMINI_API_KEY مش موجود — استخدم --fallback أو ضيف المفتاح في .env');
 
@@ -39,73 +48,86 @@ class GenerateProductBenefits extends Command
             return self::FAILURE;
         }
 
+        $audiences = $audienceOpt === 'both'
+            ? [Audience::MALE, Audience::FEMALE]
+            : [$audienceOpt];
+
         $dry = (bool) $this->option('dry-run');
-        $this->info(($this->option('fallback') ? 'Fallback' : 'Gemini').' · '.$products->count().' منتج'.($dry ? ' (dry-run)' : ''));
+        $this->info(($this->option('fallback') ? 'Fallback' : 'Gemini').' · '.$products->count().' منتج · audience='.implode(',', $audiences).($dry ? ' (dry-run)' : ''));
 
         $ok = 0;
+        $jobs = 0;
         foreach ($products as $product) {
-            $this->line("→ {$product->name} ({$product->slug})");
-            try {
-                if ($this->option('fallback')) {
-                    $payload = $this->localPack($product);
-                    if (! $dry) {
-                        $product->update([
-                            'benefits' => $payload['benefits'],
-                            'how_to_use' => $payload['how_to_use'],
-                            'usage_methods' => $payload['usage_methods'],
-                            'meta_description' => Str::limit(strip_tags((string) $product->description), 155, ''),
-                        ]);
+            foreach ($audiences as $audience) {
+                if ($this->option('fill-missing') && ! $this->needsContent($product, $audience)) {
+                    $this->line("· skip {$product->slug} ({$audience}) — مكتمل");
+
+                    continue;
+                }
+
+                $jobs++;
+                $this->line("→ {$product->name} ({$product->slug}) · {$audience}");
+                try {
+                    if ($this->option('fallback')) {
+                        $payload = $writer->fallback($product, $audience);
+                        if (! $dry) {
+                            if ($audience === Audience::FEMALE) {
+                                $product->update([
+                                    'description_female' => $payload['description'],
+                                    'benefits_female' => $payload['benefits'],
+                                    'how_to_use_female' => $payload['how_to_use'],
+                                    'usage_methods_female' => $payload['usage_methods'],
+                                ]);
+                            } else {
+                                $product->update([
+                                    'description' => $payload['description'],
+                                    'benefits' => $payload['benefits'],
+                                    'how_to_use' => $payload['how_to_use'],
+                                    'usage_methods' => $payload['usage_methods'],
+                                ]);
+                            }
+                        }
+                    } else {
+                        $payload = $writer->writeFor($product, persist: ! $dry, audience: $audience);
                     }
-                } else {
-                    $payload = $writer->writeFor($product, persist: ! $dry);
+
+                    $sexKey = $audience === Audience::FEMALE ? 'sexual' : 'sexual';
+                    $sex = collect($payload['benefits'])->filter(function ($b) use ($audience, $sexKey) {
+                        return $audience === Audience::FEMALE
+                            ? FemaleProductBenefits::group($b) === $sexKey
+                            : ProductBenefits::group($b) === $sexKey;
+                    })->count();
+                    $methods = count($payload['usage_methods'] ?? []);
+                    $this->info('  ✓ source='.$payload['source'].' benefits='.count($payload['benefits'])." focus={$sex} methods={$methods}");
+                    $ok++;
+                } catch (Throwable $e) {
+                    $this->error('  ✗ '.$e->getMessage());
                 }
 
-                $sex = collect($payload['benefits'])->filter(fn ($b) => ProductBenefits::group($b) === 'sexual')->count();
-                $methods = count($payload['usage_methods'] ?? []);
-                $this->info('  ✓ source='.$payload['source'].' total='.count($payload['benefits'])." sexual={$sex} methods={$methods}");
-                if ($sex < 20) {
-                    $this->warn('  ! أقل من 20 فايدة جنسية');
+                if (! $this->option('fallback')) {
+                    usleep(700_000);
                 }
-                $ok++;
-            } catch (Throwable $e) {
-                $this->error('  ✗ '.$e->getMessage());
-            }
-
-            if (! $this->option('fallback')) {
-                usleep(500_000);
             }
         }
 
-        $this->info("تم: {$ok}/{$products->count()}");
+        $this->info("تم: {$ok}/{$jobs}");
 
-        return $ok === $products->count() ? self::SUCCESS : self::FAILURE;
+        return $ok === $jobs && $jobs > 0 ? self::SUCCESS : self::FAILURE;
     }
 
-    /**
-     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
-     */
-    private function localPack(Product $product): array
+    private function needsContent(Product $product, string $audience): bool
     {
-        $benefits = ProductBenefits::bySlug()[$product->slug] ?? ProductBenefits::pack([], $product->slug);
-        $sexual = collect($benefits)->filter(fn ($b) => ProductBenefits::group($b) === 'sexual')->values();
-        foreach (ProductBenefits::sexualBankExtended($product->slug) as $line) {
-            if ($sexual->count() >= 20) {
-                break;
-            }
-            if (ProductBenefits::group($line) === 'sexual' && ! $sexual->contains($line)) {
-                $sexual->push($line);
-            }
+        if ($audience === Audience::FEMALE) {
+            return blank($product->description_female)
+                || blank($product->benefits_female)
+                || count((array) $product->benefits_female) < 20
+                || count((array) $product->usage_methods_female) < 8;
         }
 
-        $rest = collect($benefits)->reject(fn ($b) => ProductBenefits::group($b) === 'sexual')->values()->all();
-        $usage = ProductUsage::forSlug($product->slug);
-
-        return [
-            'description' => (string) $product->description,
-            'benefits' => array_values(array_unique([...$sexual->all(), ...$rest])),
-            'how_to_use' => $usage['how_to_use'],
-            'usage_methods' => $usage['usage_methods'],
-            'source' => 'fallback',
-        ];
+        return blank($product->description)
+            || mb_strlen(strip_tags((string) $product->description)) < 80
+            || blank($product->benefits)
+            || count((array) $product->benefits) < 20
+            || count((array) $product->usage_methods) < 8;
     }
 }

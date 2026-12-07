@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Support\Audience;
+use App\Support\FemaleProductBenefits;
 use App\Support\ProductBenefits;
 use App\Support\ProductUsage;
 use Illuminate\Support\Arr;
@@ -22,33 +24,49 @@ class GeminiProductBenefitsWriter
     /**
      * Generate + persist description + benefits + usage for one product.
      *
-     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
+     * @param  'male'|'female'  $audience
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string, audience: string}
      */
-    public function writeFor(Product $product, bool $persist = true): array
+    public function writeFor(Product $product, bool $persist = true, string $audience = 'male'): array
     {
-        $payload = $this->compose($product);
+        $audience = Audience::normalize($audience) ?? Audience::MALE;
+        $payload = $this->compose($product, $audience);
 
         if ($persist) {
-            $product->update([
-                'description' => $payload['description'],
-                'benefits' => $payload['benefits'],
-                'how_to_use' => $payload['how_to_use'],
-                'usage_methods' => $payload['usage_methods'],
-                'meta_description' => Str::limit(strip_tags($payload['description']), 155, ''),
-            ]);
+            if ($audience === Audience::FEMALE) {
+                $product->update([
+                    'description_female' => $payload['description'],
+                    'benefits_female' => $payload['benefits'],
+                    'how_to_use_female' => $payload['how_to_use'],
+                    'usage_methods_female' => $payload['usage_methods'],
+                ]);
+            } else {
+                $product->update([
+                    'description' => $payload['description'],
+                    'benefits' => $payload['benefits'],
+                    'how_to_use' => $payload['how_to_use'],
+                    'usage_methods' => $payload['usage_methods'],
+                    'meta_description' => Str::limit(strip_tags($payload['description']), 155, ''),
+                ]);
+            }
         }
+
+        $payload['audience'] = $audience;
 
         return $payload;
     }
 
     /**
+     * @param  'male'|'female'  $audience
      * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
      */
-    public function compose(Product $product): array
+    public function compose(Product $product, string $audience = 'male'): array
     {
+        $audience = Audience::normalize($audience) ?? Audience::MALE;
+
         if ($this->enabled()) {
             try {
-                $data = $this->fromGemini($product);
+                $data = $this->fromGemini($product, $audience);
 
                 return [
                     'description' => $data['description'],
@@ -60,30 +78,84 @@ class GeminiProductBenefitsWriter
             } catch (Throwable $e) {
                 Log::warning('Gemini product benefits failed, using researched fallback.', [
                     'slug' => $product->slug,
+                    'audience' => $audience,
                     'message' => $e->getMessage(),
                 ]);
             }
         }
 
-        return $this->fallback($product);
+        return $this->fallback($product, $audience);
     }
 
     /**
+     * @param  'male'|'female'  $audience
      * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>}
      */
-    protected function fromGemini(Product $product): array
+    protected function fromGemini(Product $product, string $audience = 'male'): array
     {
         $key = (string) config('services.gemini.api_key');
         $model = (string) config('services.gemini.model', 'gemini-flash-lite-latest');
         $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
         $store = setting('store_name') ?: 'سند';
         $brief = $this->productBrief($product);
-        $research = $this->researchHints($product->slug);
-        $usageHint = json_encode(ProductUsage::forSlug($product->slug), JSON_UNESCAPED_UNICODE);
+        $research = $this->researchHints($product->slug, $audience);
+        $usageHint = json_encode(ProductUsage::forSlug($product->slug, $audience), JSON_UNESCAPED_UNICODE);
+        $prompt = $audience === Audience::FEMALE
+            ? $this->femalePrompt($store, $research, $usageHint, $brief)
+            : $this->malePrompt($store, $research, $usageHint, $brief);
 
-        $prompt = <<<PROMPT
+        $response = null;
+        $lastError = '';
+        for ($attempt = 1; $attempt <= 4; $attempt++) {
+            $response = Http::timeout(120)
+                ->acceptJson()
+                ->asJson()
+                ->post($endpoint.'?key='.urlencode($key), [
+                    'contents' => [[
+                        'role' => 'user',
+                        'parts' => [['text' => $prompt]],
+                    ]],
+                    'generationConfig' => [
+                        'temperature' => 0.85,
+                        'responseMimeType' => 'application/json',
+                    ],
+                ]);
+
+            if ($response->successful()) {
+                break;
+            }
+
+            $lastError = 'Gemini HTTP '.$response->status().': '.$response->body();
+            // Retry transient overload / rate limits.
+            if (! in_array($response->status(), [429, 500, 503], true) || $attempt === 4) {
+                throw new RuntimeException($lastError);
+            }
+            usleep(800_000 * $attempt);
+        }
+
+        if (! $response || ! $response->successful()) {
+            throw new RuntimeException($lastError ?: 'Gemini request failed.');
+        }
+
+        $text = (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
+        $decoded = json_decode($this->extractJson($text), true);
+        if (! is_array($decoded)) {
+            throw new RuntimeException('Gemini returned invalid benefits JSON.');
+        }
+
+        if ($audience === Audience::FEMALE) {
+            return $this->normalizeFemalePayload($decoded, $product);
+        }
+
+        return $this->normalizeMalePayload($decoded, $product);
+    }
+
+    protected function malePrompt(string $store, string $research, string $usageHint, string $brief): string
+    {
+        return <<<PROMPT
 أنت كاتب محتوى وخبير أعشاب رجالية لدى متجر «{$store}» في مصر.
 المهمة: اكتب وصف تسويقي قوي + فوايد مفصّلة + طرق استخدام عملية، مع تركيز أساسي على الصحة الجنسية للراجل والطاقة والحيوية.
+لو الوصف الحالي ناقص أو ضعيف: أعد كتابته كاملًا بقوة ووضوح.
 
 قواعد اللغة:
 - عربية مصرية راقية، واضحة، جذّابة، بدون إسفاف.
@@ -109,48 +181,81 @@ class GeminiProductBenefitsWriter
   "quality_benefits": ["4-6 فوايد جودة/خامة/استخدام"],
   "how_to_use": "ملخص استخدام في جملتين واضحتين",
   "usage_methods": [
-    {"title": "اسم الطريقة", "body": "شرح عملي 1-3 جمل بالجرعة التقريبية والوقت"},
-    {"title": "...", "body": "..."}
+    {"title": "اسم الطريقة", "body": "شرح عملي 1-3 جمل بالجرعة التقريبية والوقت"}
   ]
 }
 
 قيود:
 - sexual_benefits: 20 عنصر فريد مخصّص لهذا المنتج.
-- usage_methods: 3 إلى 5 طرق عملية مختلفة.
+- usage_methods: 8 طرق عملية مختلفة بالتفصيل.
 - كل فايدة جملة واحدة قصيرة (أقل من 95 حرف).
 - اربط الفايدة بشكل المنتج (جذور/بودر/شاي/راتنج) لما ينفع.
 PROMPT;
+    }
 
-        $response = Http::timeout(120)
-            ->acceptJson()
-            ->asJson()
-            ->post($endpoint.'?key='.urlencode($key), [
-                'contents' => [[
-                    'role' => 'user',
-                    'parts' => [['text' => $prompt]],
-                ]],
-                'generationConfig' => [
-                    'temperature' => 0.85,
-                    'responseMimeType' => 'application/json',
-                ],
-            ]);
+    protected function femalePrompt(string $store, string $research, string $usageHint, string $brief): string
+    {
+        return <<<PROMPT
+أنت كاتبة محتوى وخبيرة أعشاب وعافية نسائية لدى متجر «{$store}» في مصر.
+المهمة: اصنعي وصف تسويقي للستات + فوايد مفصّلة + 8 طرق تحضير واستخدام، مبنية على الاستخدام التقليدي والأبحاث المتاحة بدون اختراع دراسات.
 
-        if (! $response->successful()) {
-            throw new RuntimeException('Gemini HTTP '.$response->status().': '.$response->body());
-        }
+محاور الفوايد الإلزامية:
+1) صحة جنسية أنثوية: رغبة، راحة حميمية، ثقة، إحساس بالأنوثة (من غير إسفاف).
+2) بشرة وصحة الجلد: نضارة، توهج، عناية من جوّا.
+3) صحة نفسية ومزاج: هدوء، نوم، صفاء، تقليل إحساس التوتر.
+4) طاقة وصحة يومية.
+5) مناعة وعافية عامة.
+6) جودة الخامة والاستخدام.
 
-        $text = (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
-        $decoded = json_decode($this->extractJson($text), true);
-        if (! is_array($decoded)) {
-            throw new RuntimeException('Gemini returned invalid benefits JSON.');
-        }
+قواعد اللغة:
+- عربية مصرية راقية موجّهة للست (ابدئي/اشربي/احفظي/تختاري).
+- ممنوع: علاج / يشفي / يقضي على / ضمان 100% / تشخيص / بديل للدواء / ادعاء هرموني قاطع.
+- استخدم: يدعم، يعزّز الإحساس، يساعد مع الاستمرار، روتين، استخدام تقليدي، دراسات أولية/محدودة بدون أرقام مختلقة.
+- ممنوع مخاطبة الرجالة أو كلمات: انتصاب/رجولة/عريس رجالي/صلابة رجالية.
 
+بحث/سياق (وظّفيه بذكاء):
+{$research}
+
+مرجع طرق (طوّريه لـ 8 طرق أوضح، متتنسخيش حرفي):
+{$usageHint}
+
+بيانات المنتج:
+{$brief}
+
+JSON فقط:
+{
+  "description": "فقرة 4-6 جمل للست: الأصل، الشكل، ليه يناسب روتينها (جنسي أنثوي/بشرة/مزاج/طاقة)، نبرة دافئة بدون وعود طبية",
+  "sexual_benefits": ["10+ فوايد صحة جنسية أنثوية فريدة"],
+  "skin_benefits": ["8+ فوايد بشرة/جمال/توهج"],
+  "mental_benefits": ["8+ فوايد مزاج/هدوء/نفسية"],
+  "energy_benefits": ["6+ فوايد طاقة يومية"],
+  "immunity_benefits": ["6+ فوايد مناعة/عافية"],
+  "quality_benefits": ["4-6 فوايد جودة/خامة"],
+  "how_to_use": "ملخص استخدام جملتين بصيغة أنثوية",
+  "usage_methods": [
+    {"title": "اسم الطريقة", "body": "تفاصيل عملية: الكمية التقريبية، الوقت، التحضير، ونصيحة صغيرة"}
+  ]
+}
+
+قيود:
+- usage_methods: بالظبط 8 طرق مختلفة ومفصلة.
+- كل فايدة جملة قصيرة أقل من 95 حرف.
+- اربطي الفايدة بشكل المنتج (جذور/بودر/زهور/راتنج).
+PROMPT;
+    }
+
+    /**
+     * @param  array<string, mixed>  $decoded
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>}
+     */
+    protected function normalizeMalePayload(array $decoded, Product $product): array
+    {
         $sexual = $this->normalizeList(Arr::get($decoded, 'sexual_benefits'), 20);
         if (count($sexual) < 20) {
             throw new RuntimeException('Gemini returned fewer than 20 sexual benefits.');
         }
 
-        $sexual = array_map(fn ($line) => $this->ensureSexualKeyword($line), $sexual);
+        $sexual = array_map(fn ($line) => $this->ensureSexualKeyword($line, Audience::MALE), $sexual);
 
         $benefits = $this->mergeLists([
             $sexual,
@@ -164,30 +269,92 @@ PROMPT;
             $description = (string) $product->description;
         }
 
-        $usageFallback = ProductUsage::forSlug($product->slug);
+        $usageFallback = ProductUsage::forSlug($product->slug, Audience::MALE);
         $how = trim((string) Arr::get($decoded, 'how_to_use', ''));
         if ($how === '') {
             $how = $usageFallback['how_to_use'];
         }
 
         $methods = $this->normalizeUsageMethods(Arr::get($decoded, 'usage_methods'));
-        if (count($methods) < 2) {
-            $methods = $usageFallback['usage_methods'];
+        if (count($methods) < 8) {
+            $methods = $this->padMethods($methods, $usageFallback['usage_methods'], 8);
         }
 
         return [
             'description' => Str::limit($description, 1400, ''),
             'benefits' => $benefits,
             'how_to_use' => Str::limit($how, 500, ''),
-            'usage_methods' => $methods,
+            'usage_methods' => array_slice($methods, 0, 8),
         ];
     }
 
     /**
+     * @param  array<string, mixed>  $decoded
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>}
+     */
+    protected function normalizeFemalePayload(array $decoded, Product $product): array
+    {
+        $sexual = $this->normalizeList(Arr::get($decoded, 'sexual_benefits'), 8);
+        $skin = $this->normalizeList(Arr::get($decoded, 'skin_benefits'), 6);
+        $mental = $this->normalizeList(Arr::get($decoded, 'mental_benefits'), 6);
+        if (count($sexual) < 8 || count($skin) < 6 || count($mental) < 6) {
+            throw new RuntimeException('Gemini female payload missing required benefit groups.');
+        }
+
+        $benefits = $this->mergeLists([
+            $sexual,
+            $skin,
+            $mental,
+            $this->normalizeList(Arr::get($decoded, 'energy_benefits'), 5),
+            $this->normalizeList(Arr::get($decoded, 'immunity_benefits'), 5),
+            $this->normalizeList(Arr::get($decoded, 'quality_benefits'), 3),
+        ]);
+
+        $description = trim((string) Arr::get($decoded, 'description', ''));
+        if ($description === '') {
+            $description = (string) ($product->description_female ?: $product->description);
+        }
+
+        $usageFallback = ProductUsage::forSlug($product->slug, Audience::FEMALE);
+        $how = trim((string) Arr::get($decoded, 'how_to_use', ''));
+        if ($how === '') {
+            $how = $usageFallback['how_to_use'];
+        }
+
+        $methods = $this->normalizeUsageMethods(Arr::get($decoded, 'usage_methods'));
+        if (count($methods) < 8) {
+            $methods = $this->padMethods($methods, $usageFallback['usage_methods'], 8);
+        }
+
+        return [
+            'description' => Str::limit($description, 1400, ''),
+            'benefits' => $benefits,
+            'how_to_use' => Str::limit($how, 500, ''),
+            'usage_methods' => array_slice($methods, 0, 8),
+        ];
+    }
+
+    /**
+     * Offline researched banks (no Gemini call).
+     *
      * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
      */
-    protected function fallback(Product $product): array
+    public function fallback(Product $product, string $audience = 'male'): array
     {
+        $audience = Audience::normalize($audience) ?? Audience::MALE;
+
+        if ($audience === Audience::FEMALE) {
+            $usage = ProductUsage::forSlug($product->slug, Audience::FEMALE);
+
+            return [
+                'description' => (string) ($product->description_female ?: $product->description ?: $product->name),
+                'benefits' => FemaleProductBenefits::forSlug($product->slug),
+                'how_to_use' => $usage['how_to_use'],
+                'usage_methods' => array_slice($usage['usage_methods'], 0, 8),
+                'source' => 'fallback',
+            ];
+        }
+
         $map = ProductBenefits::bySlug();
         $benefits = $map[$product->slug] ?? ProductBenefits::pack([], $product->slug);
 
@@ -196,7 +363,7 @@ PROMPT;
         if (count($sexual) < 20) {
             $sexual = $this->mergeLists([
                 $sexual,
-                array_map(fn ($line) => $this->ensureSexualKeyword($line), ProductBenefits::sexualBankExtended($product->slug)),
+                array_map(fn ($line) => $this->ensureSexualKeyword($line, Audience::MALE), ProductBenefits::sexualBankExtended($product->slug)),
             ]);
             $sexual = array_slice($sexual, 0, max(20, count($sexual)));
         }
@@ -208,13 +375,13 @@ PROMPT;
             $grouped->get('quality', collect())->all(),
         ]);
 
-        $usage = ProductUsage::forSlug($product->slug);
+        $usage = ProductUsage::forSlug($product->slug, Audience::MALE);
 
         return [
             'description' => (string) ($product->description ?: $product->name),
             'benefits' => $benefits,
             'how_to_use' => $usage['how_to_use'],
-            'usage_methods' => $usage['usage_methods'],
+            'usage_methods' => array_slice($this->padMethods($usage['usage_methods'], [], 8), 0, 8),
             'source' => 'fallback',
         ];
     }
@@ -239,8 +406,11 @@ PROMPT;
             .'- طريقة الاستخدام: '.Str::limit((string) $p->how_to_use, 220);
     }
 
-    protected function researchHints(string $slug): string
+    protected function researchHints(string $slug, string $audience = 'male'): string
     {
+        if ($audience === Audience::FEMALE) {
+            return $this->femaleResearchHints($slug);
+        }
         $hints = [
             'ginseng-fresh' => <<<'TXT'
 جينسنج أحمر كوري (Panax ginseng — Korean red ginseng):
@@ -309,19 +479,91 @@ TXT,
 ماتشا بريميوم: شاي أخضر مطحون غني بالكافيين + L-theanine — طاقة صافية وتركيز أوضح من قهوة ثقيلة عند كثير من الناس.
 - زاوية رجالية: حماس ونشاط قبل الشغل أو اللقاء، صفاء ذهني يدعم الثقة؛ مش بديل لجذور القدرة لكنه مكمل طاقة يومية ممتاز.
 TXT,
+            'ashwagandha' => <<<'TXT'
+أشواغاندا (Withania somnifera): أدابتوجين أيورفيدي. مراجعات تشير لدعم تقليل إحساس التوتر والقلق مع الاستخدام المنتظم. دراسات صغيرة على الوظيفة الجنسية للرجال/النساء أولية. ركّز على الحيوية والطاقة والتحمل مع الاستمرار.
+TXT,
+            'ginseng-12-year' => <<<'TXT'
+جينسنج أحمر ناضج (عمر أطول تقليديًا): نفس عائلة Panax ginseng بتركيز أعلى في الاستخدام التقليدي. جرعة أصغر، روتين فاخر للحيوية والقدرة والطاقة.
+TXT,
         ];
 
         return $hints[$slug] ?? 'منتج طبيعي من كتالوج سند؛ اكتب فوايد جنسية رجالية مرتبطة بالاستخدام التقليدي والخامة، بنبرة دعم مش علاج.';
     }
 
-    protected function ensureSexualKeyword(string $line): string
+    protected function femaleResearchHints(string $slug): string
+    {
+        $hints = [
+            'maca' => 'ماكا: دراسات صغيرة على المزاج وجودة الحياة؛ أدلة الرغبة عند الستات محدودة. زاوية: توازن، مزاج، طاقة، رغبة هادية مع الاستمرار.',
+            'ginseng-fresh' => 'جينسنج أحمر: أبحاث محدودة حول الإرهاق وإثارة جنسية عند بعض الستات في سن اليأس. زاوية: طاقة أنظف، حيوية أنثوية، مزاج، من غير ادعاء علاجي.',
+            'ginseng-dry' => 'نفس عائلة الجينسنج للستات: طاقة ومزاج وروتين يومي بعد الطحن/الغلي.',
+            'ginseng-powder' => 'بودر جينسنج: جرعة سهلة لطاقة وتركيز وبشرة ضمن روتين أنثوي.',
+            'ginseng-12-year' => 'جينسنج ناضج: روتين فاخر بجرعة أخف للحيوية الأنثوية والصفاء.',
+            'ashwagandha' => 'أشواغاندا: أقوى دليل نسبيًا على التوتر والقلق؛ دراسات صغيرة على الإثارة/الترطيب/الرضا الجنسي عند بعض الستات بدون زيادة واضحة في الرغبة دائمًا. زاوية: هدوء، نوم، راحة حميمية، بشرة أحسن لما الجسم يهدى.',
+            'damask-rose' => 'ورد محمدي: استرخاء، رائحة، طقس أنثوي؛ دعم مظهر البشرة والمزاج تقليديًا.',
+            'jasmine-balls' => 'ياسمين: تجربة حسية رومانسية تهدّي الأعصاب وتفتح جو حميمي هادي.',
+            'blue-tea' => 'شاي أزرق: أنثوسيانين، بدون كافيين؛ طقس هدوء ومزاج ولون جميل.',
+            'barberry' => 'توت جوجي: مضادات أكسدة تقليديًا للعافية وإشراقة البشرة والطاقة الخفيفة.',
+            'matcha-premium' => 'ماتشا: طاقة + ثيانين لتركيز هادي؛ زاوية بشرة ومزاج يومي أنظف من القهوة الثقيلة.',
+            'tongkat-pebbles' => 'تونكات: أدلة نسائية ضعيفة؛ اكتبي بحذر كطاقة عامة مع جرعة خفيفة واستشارة لو حالة هرمونية.',
+            'tongkat-powder' => 'تونكات بودر: نفس الحذر — طاقة عامة وروتين ثابت بجرعة صغيرة للستات.',
+            'goat-weed-leaf' => 'عشبة العنزة: تقليديًا للحيوية؛ أدلة بشرية محدودة. زاوية مزاج/رغبة هادية كشاي مساء.',
+            'goat-weed-powder' => 'بودر عشبة العنزة: روتين يومي خفيف للمزاج والنشاط الأنثوي.',
+            'hell-stone-red' => 'شيلاجيت: أدلة نسائية محدودة؛ كثافة عالية — توجيه بالقطعة وزاوية عافية عامة بحذر.',
+            'hell-stone-brown' => 'شيلاجيت بني: نفس مبدأ الحذر والتوجيه بالقطعة لعافية الست.',
+        ];
+
+        return $hints[$slug] ?? 'منتج طبيعي من سند؛ اكتبي فوايد للست: صحة جنسية أنثوية، بشرة، مزاج، طاقة، مناعة — بنبرة دعم مش علاج.';
+    }
+
+    protected function ensureSexualKeyword(string $line, string $audience = 'male'): string
     {
         $line = trim($line);
+        if ($audience === Audience::FEMALE) {
+            if (FemaleProductBenefits::group($line) === 'sexual') {
+                return $line;
+            }
+
+            return rtrim($line, ' .،').' — دعم للحيوية الأنثوية';
+        }
+
         if (ProductBenefits::group($line) === 'sexual') {
             return $line;
         }
 
         return rtrim($line, ' .،').' — دعم رجالي للصحة الجنسية';
+    }
+
+    /**
+     * @param  list<array{title: string, body: string}>  $methods
+     * @param  list<array{title: string, body: string}>  $fallback
+     * @return list<array{title: string, body: string}>
+     */
+    protected function padMethods(array $methods, array $fallback, int $need): array
+    {
+        foreach ($fallback as $row) {
+            if (count($methods) >= $need) {
+                break;
+            }
+            $title = trim((string) ($row['title'] ?? ''));
+            $exists = collect($methods)->contains(fn ($m) => ($m['title'] ?? '') === $title);
+            if ($title !== '' && ! $exists) {
+                $methods[] = [
+                    'title' => Str::limit($title, 80, ''),
+                    'body' => Str::limit((string) ($row['body'] ?? ''), 500, ''),
+                ];
+            }
+        }
+
+        $i = count($methods) + 1;
+        while (count($methods) < $need) {
+            $methods[] = [
+                'title' => 'روتين إضافي '.$i,
+                'body' => 'التزمي بنفس الجرعة اليومية في ميعاد ثابت، وقيّمي إحساسك بعد أسبوعين على الأقل.',
+            ];
+            $i++;
+        }
+
+        return $methods;
     }
 
     /** @param  mixed  $value

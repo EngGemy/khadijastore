@@ -7,10 +7,11 @@
     $activeAudience = $audience ?? Audience::current() ?? Audience::MALE;
     $isFemale = $activeAudience === Audience::FEMALE;
     $minPrice = $product->activeVariants->pluck('price')->filter()->min();
-    $audienceUsage = ProductUsage::forSlug($product->slug, $activeAudience);
-    $howSteps = how_to_steps($isFemale ? ($audienceUsage['how_to_use'] ?? $product->how_to_use) : $product->how_to_use);
-    $allBenefits = collect(ProductBenefits::forAudience($product->slug, $product->benefits ?? [], $activeAudience))->filter()->values();
+    $content = $product->contentFor($activeAudience);
+    $howSteps = how_to_steps($content['how_to_use'] ?? null);
+    $allBenefits = collect($content['benefits'] ?? [])->filter()->values();
     $byGroup = $allBenefits->groupBy(fn ($b) => ProductBenefits::classify($b, $activeAudience));
+    $productDescription = $content['description'] ?? $product->description;
     $catalogSections = [
         'sexual' => $byGroup->get('sexual', collect())->take(5),
         'energy' => $byGroup->get('energy', collect())->take(3),
@@ -57,10 +58,10 @@
                 </p>
             </header>
 
-            @if ($product->description)
+            @if (filled($productDescription))
             <section aria-labelledby="about-{{ $product->slug }}">
                 <h4 id="about-{{ $product->slug }}" class="mb-2 text-[13px] font-bold tracking-wide text-gold-light">عن المنتج</h4>
-                <p class="text-[15px] leading-8 text-cream/88" itemprop="description">{{ $product->description }}</p>
+                <p class="text-[15px] leading-8 text-cream/88" itemprop="description">{{ $productDescription }}</p>
             </section>
             @endif
 

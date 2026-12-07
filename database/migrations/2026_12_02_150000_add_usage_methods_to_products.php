@@ -8,15 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('products', function (Blueprint $t) {
-            $t->json('usage_methods')->nullable()->after('how_to_use');
-        });
+        if (! Schema::hasColumn('products', 'usage_methods')) {
+            Schema::table('products', function (Blueprint $t) {
+                $t->json('usage_methods')->nullable()->after('how_to_use');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $t) {
-            $t->dropColumn('usage_methods');
-        });
+        if (Schema::hasColumn('products', 'usage_methods')) {
+            Schema::table('products', function (Blueprint $t) {
+                $t->dropColumn('usage_methods');
+            });
+        }
     }
 };

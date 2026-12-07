@@ -9,75 +9,87 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('stock_movements', function (Blueprint $t) {
-            $t->id();
-            $t->foreignId('variant_id')->constrained()->cascadeOnDelete();
-            $t->foreignId('order_id')->nullable()->constrained()->nullOnDelete();
-            $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('type'); // adjust | deduct | restore | restock
-            $t->integer('qty_before')->nullable();
-            $t->integer('qty_delta');
-            $t->integer('qty_after')->nullable();
-            $t->string('note')->nullable();
-            $t->timestamps();
-            $t->index(['variant_id', 'created_at']);
-        });
+        if (! Schema::hasTable('stock_movements')) {
+            Schema::create('stock_movements', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('variant_id')->constrained()->cascadeOnDelete();
+                $t->foreignId('order_id')->nullable()->constrained()->nullOnDelete();
+                $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+                $t->string('type'); // adjust | deduct | restore | restock
+                $t->integer('qty_before')->nullable();
+                $t->integer('qty_delta');
+                $t->integer('qty_after')->nullable();
+                $t->string('note')->nullable();
+                $t->timestamps();
+                $t->index(['variant_id', 'created_at']);
+            });
+        }
 
-        Schema::create('whatsapp_templates', function (Blueprint $t) {
-            $t->id();
-            $t->string('name');
-            $t->string('slug')->unique();
-            $t->string('trigger')->nullable(); // new|confirmed|shipped|delivered|cancelled|returned|custom
-            $t->text('body');
-            $t->boolean('is_active')->default(true);
-            $t->unsignedInteger('sort')->default(0);
-            $t->timestamps();
-        });
+        if (! Schema::hasTable('whatsapp_templates')) {
+            Schema::create('whatsapp_templates', function (Blueprint $t) {
+                $t->id();
+                $t->string('name');
+                $t->string('slug')->unique();
+                $t->string('trigger')->nullable(); // new|confirmed|shipped|delivered|cancelled|returned|custom
+                $t->text('body');
+                $t->boolean('is_active')->default(true);
+                $t->unsignedInteger('sort')->default(0);
+                $t->timestamps();
+            });
+        }
 
-        Schema::create('blocked_phones', function (Blueprint $t) {
-            $t->id();
-            $t->string('phone', 40)->unique();
-            $t->string('reason')->nullable();
-            $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $t->timestamps();
-        });
+        if (! Schema::hasTable('blocked_phones')) {
+            Schema::create('blocked_phones', function (Blueprint $t) {
+                $t->id();
+                $t->string('phone', 40)->unique();
+                $t->string('reason')->nullable();
+                $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+                $t->timestamps();
+            });
+        }
 
-        Schema::create('order_status_logs', function (Blueprint $t) {
-            $t->id();
-            $t->foreignId('order_id')->constrained()->cascadeOnDelete();
-            $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('from_status')->nullable();
-            $t->string('to_status');
-            $t->string('note')->nullable();
-            $t->timestamps();
-            $t->index(['order_id', 'created_at']);
-        });
+        if (! Schema::hasTable('order_status_logs')) {
+            Schema::create('order_status_logs', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('order_id')->constrained()->cascadeOnDelete();
+                $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+                $t->string('from_status')->nullable();
+                $t->string('to_status');
+                $t->string('note')->nullable();
+                $t->timestamps();
+                $t->index(['order_id', 'created_at']);
+            });
+        }
 
-        Schema::create('banners', function (Blueprint $t) {
-            $t->id();
-            $t->string('title');
-            $t->string('subtitle')->nullable();
-            $t->string('cta_label')->nullable();
-            $t->string('cta_url')->nullable();
-            $t->string('image')->nullable();
-            $t->string('bg_color')->nullable();
-            $t->string('placement')->default('home'); // home | strip
-            $t->boolean('is_active')->default(true);
-            $t->timestamp('starts_at')->nullable();
-            $t->timestamp('ends_at')->nullable();
-            $t->unsignedInteger('sort')->default(0);
-            $t->timestamps();
-        });
+        if (! Schema::hasTable('banners')) {
+            Schema::create('banners', function (Blueprint $t) {
+                $t->id();
+                $t->string('title');
+                $t->string('subtitle')->nullable();
+                $t->string('cta_label')->nullable();
+                $t->string('cta_url')->nullable();
+                $t->string('image')->nullable();
+                $t->string('bg_color')->nullable();
+                $t->string('placement')->default('home'); // home | strip
+                $t->boolean('is_active')->default(true);
+                $t->timestamp('starts_at')->nullable();
+                $t->timestamp('ends_at')->nullable();
+                $t->unsignedInteger('sort')->default(0);
+                $t->timestamps();
+            });
+        }
 
-        Schema::create('faqs', function (Blueprint $t) {
-            $t->id();
-            $t->string('question');
-            $t->text('answer');
-            $t->boolean('is_active')->default(true);
-            $t->boolean('show_on_home')->default(true);
-            $t->unsignedInteger('sort')->default(0);
-            $t->timestamps();
-        });
+        if (! Schema::hasTable('faqs')) {
+            Schema::create('faqs', function (Blueprint $t) {
+                $t->id();
+                $t->string('question');
+                $t->text('answer');
+                $t->boolean('is_active')->default(true);
+                $t->boolean('show_on_home')->default(true);
+                $t->unsignedInteger('sort')->default(0);
+                $t->timestamps();
+            });
+        }
 
         Schema::table('orders', function (Blueprint $t) {
             if (! Schema::hasColumn('orders', 'cancel_reason')) {

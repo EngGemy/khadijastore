@@ -66,14 +66,11 @@
     $rating = $reviews->isNotEmpty() ? $reviews->avg('rating') : null;
     $activeAudience = $audience ?? \App\Support\Audience::current() ?? \App\Support\Audience::MALE;
     $isFemaleProductPage = $activeAudience === \App\Support\Audience::FEMALE;
-    $audienceUsage = \App\Support\ProductUsage::forSlug($product->slug, $activeAudience);
-    $usageMethods = $isFemaleProductPage
-        ? ($audienceUsage['usage_methods'] ?? [])
-        : ($product->usage_methods ?: ($audienceUsage['usage_methods'] ?? []));
-    $usageIntro = $isFemaleProductPage
-        ? ($audienceUsage['how_to_use'] ?? $product->how_to_use)
-        : ($product->how_to_use ?: ($audienceUsage['how_to_use'] ?? null));
+    $audienceContent = $product->contentFor($activeAudience);
+    $usageMethods = $audienceContent['usage_methods'] ?? [];
+    $usageIntro = $audienceContent['how_to_use'] ?? null;
     $howSteps = how_to_steps($usageIntro);
+    $audienceDescription = $audienceContent['description'] ?? $product->description;
 @endphp
 
 @section('content')
@@ -227,13 +224,13 @@
     </div>
 
     {{-- Semantic product stack: عن المنتج → الفوايد → طريقة الاستخدام (same order as /catalog) --}}
-    @if ($product->description)
+    @if (filled($audienceDescription))
     <section id="about" class="mt-12 scroll-mt-24" aria-labelledby="about-title">
         <p class="eyebrow">التفاصيل</p>
-        <h2 id="about-title" class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">عن المنتج</h2>
+        <h2 id="about-title" class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">{{ $isFemaleProductPage ? 'ليه يناسبكِ' : 'عن المنتج' }}</h2>
         <div class="cream-card grid items-center gap-5 overflow-hidden p-5 md:grid-cols-[200px_1fr] md:p-6">
             <img src="{{ $product->cover }}" alt="{{ $product->name }}" width="400" height="400" loading="lazy" decoding="async" class="aspect-square w-full rounded-[16px] object-cover transition duration-700 hover:scale-[1.03]">
-            <p class="text-[15px] leading-8 text-ink/90">{{ $product->description }}</p>
+            <p class="text-[15px] leading-8 text-ink/90">{{ $audienceDescription }}</p>
         </div>
     </section>
     @endif

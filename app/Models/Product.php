@@ -13,6 +13,7 @@ class Product extends Model
 
     protected $casts = [
         'benefits' => 'array',
+        'benefits_female' => 'array',
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
         'cost_per_gram' => 'float',
@@ -22,10 +23,46 @@ class Product extends Model
         'take_days' => 'integer',
         'rest_days' => 'integer',
         'usage_methods' => 'array',
+        'usage_methods_female' => 'array',
         'best_for' => 'array',
         'pairs_with' => 'array',
         'show_dose_calculator' => 'boolean',
     ];
+
+    /**
+     * Audience-aware storefront copy (Gemini-persisted when available).
+     *
+     * @return array{description: ?string, benefits: list<string>, how_to_use: ?string, usage_methods: list<array{title?: string, body?: string}>}
+     */
+    public function contentFor(?string $audience = null): array
+    {
+        $audience = \App\Support\Audience::normalize($audience) ?? \App\Support\Audience::current() ?? \App\Support\Audience::MALE;
+
+        if ($audience === \App\Support\Audience::FEMALE) {
+            $benefits = array_values(array_filter((array) ($this->benefits_female ?: [])));
+            $methods = array_values(array_filter((array) ($this->usage_methods_female ?: []), fn ($r) => is_array($r)));
+
+            return [
+                'description' => filled($this->description_female) ? (string) $this->description_female : (string) $this->description,
+                'benefits' => $benefits !== []
+                    ? $benefits
+                    : \App\Support\ProductBenefits::forAudience($this->slug, $this->benefits ?? [], \App\Support\Audience::FEMALE),
+                'how_to_use' => filled($this->how_to_use_female)
+                    ? (string) $this->how_to_use_female
+                    : (\App\Support\ProductUsage::forSlug($this->slug, \App\Support\Audience::FEMALE)['how_to_use'] ?? (string) $this->how_to_use),
+                'usage_methods' => $methods !== []
+                    ? $methods
+                    : (\App\Support\ProductUsage::forSlug($this->slug, \App\Support\Audience::FEMALE)['usage_methods'] ?? []),
+            ];
+        }
+
+        return [
+            'description' => (string) $this->description,
+            'benefits' => array_values(array_filter((array) ($this->benefits ?? []))),
+            'how_to_use' => (string) $this->how_to_use,
+            'usage_methods' => array_values(array_filter((array) ($this->usage_methods ?? []), fn ($r) => is_array($r))),
+        ];
+    }
 
     /** Whether this product has enough defaults to auto-build a usage schedule. */
     public function hasUsageScheduleDefaults(): bool

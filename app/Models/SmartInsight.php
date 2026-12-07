@@ -13,7 +13,8 @@ class SmartInsight extends Model
         'expires_at' => 'datetime',
     ];
 
-    public function scopeFresh(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    /** Active insights that have not expired (named to avoid clashing with Model::fresh()). */
+    public function scopeCurrent(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }

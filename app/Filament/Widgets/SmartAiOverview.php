@@ -24,7 +24,7 @@ class SmartAiOverview extends BaseWidget
 
     protected function getStats(): array
     {
-        $openInsights = SmartInsight::fresh()->count();
+        $openInsights = SmartInsight::query()->current()->count();
 
         $featureHits = (int) SmartFeatureStat::query()
             ->where('stat_date', '>=', now()->subDays(7)->toDateString())

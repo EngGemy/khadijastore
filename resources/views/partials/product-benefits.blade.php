@@ -3,7 +3,8 @@
     use App\Support\ProductBenefits;
     /** @var \App\Models\Product $product */
     $activeAudience = $audience ?? Audience::current() ?? Audience::MALE;
-    $benefits = collect(ProductBenefits::forAudience($product->slug, $product->benefits ?? [], $activeAudience))->filter()->values();
+    $content = $product->contentFor($activeAudience);
+    $benefits = collect($content['benefits'] ?? [])->filter()->values();
     $total = $benefits->count();
     $grouped = $benefits->groupBy(fn ($b) => ProductBenefits::classify($b, $activeAudience));
     $focusCount = $grouped->get('sexual', collect())->count();
