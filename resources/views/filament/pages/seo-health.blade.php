@@ -1,26 +1,25 @@
 <x-filament-panels::page>
-    @php($s = $this->summary)
     <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <x-filament::section>
             <x-slot name="heading">المنتجات</x-slot>
-            <p class="text-3xl font-bold">{{ $s['total'] }}</p>
+            <p class="text-3xl font-bold">{{ $this->summary['total'] }}</p>
         </x-filament::section>
         <x-filament::section>
             <x-slot name="heading">سليمة</x-slot>
-            <p class="text-3xl font-bold text-success-600">{{ $s['healthy'] }}</p>
+            <p class="text-3xl font-bold text-success-600">{{ $this->summary['healthy'] }}</p>
         </x-filament::section>
         <x-filament::section>
             <x-slot name="heading">محتاجة شغل</x-slot>
-            <p class="text-3xl font-bold text-warning-600">{{ $s['needs_work'] }}</p>
+            <p class="text-3xl font-bold text-warning-600">{{ $this->summary['needs_work'] }}</p>
         </x-filament::section>
         <x-filament::section>
             <x-slot name="heading">ميتا ضعيف</x-slot>
-            <p class="text-3xl font-bold text-danger-600">{{ $s['meta_fixable'] }}</p>
+            <p class="text-3xl font-bold text-danger-600">{{ $this->summary['meta_fixable'] }}</p>
         </x-filament::section>
         <x-filament::section>
             <x-slot name="heading">متوسط الصحة</x-slot>
-            <p class="text-3xl font-bold">{{ $s['avg'] }}%</p>
-            <p class="mt-1 text-xs text-gray-500">Gemini: {{ $s['gemini'] ? 'شغال' : 'مطفّي' }}</p>
+            <p class="text-3xl font-bold">{{ $this->summary['avg'] }}%</p>
+            <p class="mt-1 text-xs text-gray-500">Gemini: {{ $this->summary['gemini'] ? 'شغال' : 'مطفّي' }}</p>
         </x-filament::section>
     </div>
 
@@ -86,17 +85,15 @@
                                 <div>D: {{ $row->desc_len }}</div>
                             </td>
                             <td class="py-3">
-                                @if ($row->issues)
+                                @if (count($row->issue_rows))
                                     <div class="flex flex-wrap gap-1">
                                         @foreach ($row->issue_rows as $issue)
-                                            @php
-                                                $tone = match ($issue['severity'] ?? 'minor') {
-                                                    'critical' => 'bg-danger-100 text-danger-700 dark:bg-danger-400/20 dark:text-danger-300',
-                                                    'major' => 'bg-warning-100 text-warning-800 dark:bg-warning-400/20 dark:text-warning-200',
-                                                    default => 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200',
-                                                };
-                                            @endphp
-                                            <span class="rounded-full px-2 py-0.5 text-xs {{ $tone }}">{{ $issue['label'] }}</span>
+                                            <span @class([
+                                                'rounded-full px-2 py-0.5 text-xs',
+                                                'bg-danger-100 text-danger-700 dark:bg-danger-400/20 dark:text-danger-300' => ($issue['severity'] ?? '') === 'critical',
+                                                'bg-warning-100 text-warning-800 dark:bg-warning-400/20 dark:text-warning-200' => ($issue['severity'] ?? '') === 'major',
+                                                'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200' => ! in_array(($issue['severity'] ?? 'minor'), ['critical', 'major'], true),
+                                            ])>{{ $issue['label'] }}</span>
                                         @endforeach
                                     </div>
                                 @else
