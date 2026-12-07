@@ -751,6 +751,89 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    Alpine.data('brewGuide', (cfg = {}) => ({
+        scene: cfg.scene || 'root',
+        accent: cfg.accent || '#B8863A',
+        label: cfg.label || '',
+        steps: cfg.steps || [],
+        strongSteps: cfg.strongSteps || [],
+        captionBase: cfg.caption || '',
+        captionStrong: cfg.strongCaption || '',
+        syncId: cfg.syncId || null,
+        step: 0,
+        strong: false,
+        playing: false,
+        reduceMotion: false,
+        timer: null,
+        get activeSteps() {
+            return this.strong ? (this.strongSteps.length ? this.strongSteps : this.steps) : this.steps;
+        },
+        get caption() {
+            return this.strong ? (this.captionStrong || this.captionBase) : this.captionBase;
+        },
+        init() {
+            try {
+                this.reduceMotion = !!Alpine.store('experience')?.reduceMotion
+                    || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            } catch (_) {
+                this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            }
+            if (!this.reduceMotion && this.scene !== 'none') {
+                this.play();
+            }
+            window.addEventListener('sanad:brew-step', (e) => {
+                if (this.syncId && e.detail?.syncId && e.detail.syncId !== this.syncId) return;
+                if (typeof e.detail?.step === 'number') {
+                    this.pause();
+                    this.step = Math.max(0, Math.min(e.detail.step, this.activeSteps.length - 1));
+                }
+                if (typeof e.detail?.strong === 'boolean') {
+                    this.strong = e.detail.strong;
+                }
+            });
+        },
+        setStrong(on) {
+            this.strong = !!on;
+            this.reset();
+            if (!this.reduceMotion) this.play();
+            window.dispatchEvent(new CustomEvent('sanad:brew-mode', {
+                detail: { syncId: this.syncId, strong: this.strong },
+            }));
+        },
+        play() {
+            if (this.scene === 'none' || !this.activeSteps.length) return;
+            this.playing = true;
+            clearInterval(this.timer);
+            const dwell = this.reduceMotion ? 0 : 2200;
+            if (!dwell) {
+                this.step = this.activeSteps.length - 1;
+                this.playing = false;
+                return;
+            }
+            this.timer = setInterval(() => {
+                if (this.step >= this.activeSteps.length - 1) {
+                    this.pause();
+                    return;
+                }
+                this.step += 1;
+                window.dispatchEvent(new CustomEvent('sanad:brew-guide-step', {
+                    detail: { syncId: this.syncId, step: this.step, strong: this.strong },
+                }));
+            }, dwell);
+        },
+        pause() {
+            this.playing = false;
+            clearInterval(this.timer);
+        },
+        reset() {
+            this.pause();
+            this.step = 0;
+        },
+        destroy() {
+            clearInterval(this.timer);
+        },
+    }));
+
     Alpine.data('smartProductTools', (cfg) => ({
         cfg,
         tab: 'qa',
@@ -772,7 +855,9 @@ document.addEventListener('alpine:init', () => {
         qaQ: '', qaA: '', qaLoading: false,
         cost: null, costLoading: false,
         doseWeight: 70, doseGoal: '', doseAdvice: '', doseNote: '', doseLoading: false,
-        brewSteps: [], brewTotal: 0, brewLeft: null, brewRunning: false, brewTimer: null,
+        brewSteps: [], brewStrongSteps: [], brewTotal: 0, brewStrongTotal: 0,
+        brewStrong: false, brewScene: null, brewCaption: '', brewLeft: null,
+        brewRunning: false, brewTimer: null, brewStepIndex: 0,
         packDays: 30, packPick: null, packLoading: false,
         cautionMed: '', cautionFlags: [], cautionLoading: false,
         reviewSummary: '', reviewLoading: false,
@@ -783,7 +868,7 @@ document.addEventListener('alpine:init', () => {
         savingsHint: '',
         prefGoal: '', prefForm: '', prefTiming: '', prefSaved: false,
         get brewFmt() {
-            const s = this.brewLeft ?? this.brewTotal * 60;
+            const s = this.brewLeft ?? this.brewActiveTotal * 60;
             const m = Math.floor(s / 60);
             const r = s % 60;
             return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
@@ -795,6 +880,17 @@ document.addEventListener('alpine:init', () => {
             this.fetchCost();
             this.loadAuth();
             this.fetchReviews();
+            window.addEventListener('sanad:brew-mode', (e) => {
+                if (e.detail?.syncId && e.detail.syncId !== this.cfg.slug) return;
+                if (typeof e.detail?.strong === 'boolean' && e.detail.strong !== this.brewStrong) {
+                    this.brewStrong = e.detail.strong;
+                    if (this.brewSteps.length) {
+                        this.brewPause();
+                        this.brewLeft = this.brewActiveTotal * 60;
+                        this.brewStepIndex = 0;
+                    }
+                }
+            });
         },
         async ask() {
             if (!this.qaQ.trim()) return;
@@ -830,24 +926,66 @@ document.addEventListener('alpine:init', () => {
                 this.doseLoading = false;
             }
         },
+        get brewActiveSteps() {
+            return this.brewStrong && this.brewStrongSteps.length ? this.brewStrongSteps : this.brewSteps;
+        },
+        get brewActiveTotal() {
+            return this.brewStrong ? (this.brewStrongTotal || this.brewTotal) : this.brewTotal;
+        },
         async loadBrew() {
             const { data } = await axios.get(this.cfg.urls.brew);
             this.brewSteps = data.steps || [];
+            this.brewStrongSteps = data.strong_steps || [];
             this.brewTotal = data.total_minutes || 0;
-            this.brewLeft = this.brewTotal * 60;
+            this.brewStrongTotal = data.strong_total_minutes || this.brewTotal;
+            this.brewScene = data.scene || null;
+            this.brewCaption = this.brewStrong ? (data.strong_caption || data.caption || '') : (data.caption || '');
+            this.brewLeft = this.brewActiveTotal * 60;
+            this.brewStepIndex = 0;
+            this.emitBrewStep();
+        },
+        setBrewStrong(on) {
+            this.brewStrong = !!on;
+            if (!this.brewSteps.length) return;
+            this.brewPause();
+            this.brewLeft = this.brewActiveTotal * 60;
+            this.brewStepIndex = 0;
+            this.brewCaption = '';
+            this.emitBrewStep();
+            window.dispatchEvent(new CustomEvent('sanad:brew-step', {
+                detail: { syncId: this.cfg.slug, step: 0, strong: this.brewStrong },
+            }));
+        },
+        emitBrewStep() {
+            window.dispatchEvent(new CustomEvent('sanad:brew-step', {
+                detail: { syncId: this.cfg.slug, step: this.brewStepIndex, strong: this.brewStrong },
+            }));
         },
         brewStart() {
-            if (!this.brewTotal) return;
-            if (this.brewLeft == null) this.brewLeft = this.brewTotal * 60;
+            if (!this.brewActiveTotal) return;
+            if (this.brewLeft == null) this.brewLeft = this.brewActiveTotal * 60;
             this.brewRunning = true;
             clearInterval(this.brewTimer);
             this.brewTimer = setInterval(() => {
                 if (this.brewLeft <= 0) {
                     this.brewPause();
+                    this.brewStepIndex = Math.max(0, this.brewActiveSteps.length - 1);
+                    this.emitBrewStep();
                     Alpine.store('toast').show('خلص وقت التحضير');
                     return;
                 }
                 this.brewLeft -= 1;
+                const elapsed = (this.brewActiveTotal * 60) - this.brewLeft;
+                let cursor = 0;
+                let acc = 0;
+                for (let i = 0; i < this.brewActiveSteps.length; i += 1) {
+                    acc += (this.brewActiveSteps[i].minutes || 0) * 60;
+                    if (elapsed >= acc) cursor = Math.min(i + 1, this.brewActiveSteps.length - 1);
+                }
+                if (cursor !== this.brewStepIndex) {
+                    this.brewStepIndex = cursor;
+                    this.emitBrewStep();
+                }
             }, 1000);
         },
         brewPause() {
@@ -856,7 +994,9 @@ document.addEventListener('alpine:init', () => {
         },
         brewReset() {
             this.brewPause();
-            this.brewLeft = this.brewTotal * 60;
+            this.brewLeft = this.brewActiveTotal * 60;
+            this.brewStepIndex = 0;
+            this.emitBrewStep();
         },
         async fetchPack() {
             this.packLoading = true;

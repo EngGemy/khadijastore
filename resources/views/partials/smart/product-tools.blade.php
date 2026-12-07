@@ -85,16 +85,22 @@
 
         <div x-show="tab === 'brew'" x-cloak>
             <h3 class="font-display text-lg font-bold text-ink">مؤقت التحضير</h3>
+            <p class="mt-1 text-sm text-muted">بيتزامن مع أنيميشن التحضير فوق — جرّب وضع «تحضير قوي» للاستخلاص الأطول.</p>
+            <p class="mt-2"><a href="#brew-guide-{{ $product->slug }}" class="text-sm font-bold text-leaf hover:underline">ارجع للأنيميشن التوضيحي ←</a></p>
             <button type="button" class="btn-ghost mt-3 h-10 border-cream-400 text-ink hover:bg-cream-200" @click="loadBrew()" x-show="!brewSteps.length">حمّل خطوات التحضير</button>
-            <ol class="mt-4 space-y-3" x-show="brewSteps.length">
-                <template x-for="(s, i) in brewSteps" :key="i">
-                    <li class="flex items-center justify-between gap-3 rounded-[14px] bg-cream px-4 py-3 ring-1 ring-cream-400">
+            <div class="mt-3 flex flex-wrap gap-2" x-show="brewSteps.length" style="--brew-accent: #B8863A">
+                <button type="button" class="brew-mode" :class="!brewStrong && 'brew-mode--on'" @click="setBrewStrong(false)">عادي</button>
+                <button type="button" class="brew-mode" :class="brewStrong && 'brew-mode--on'" @click="setBrewStrong(true)">تحضير قوي</button>
+            </div>
+            <ol class="mt-4 space-y-3" x-show="brewActiveSteps.length">
+                <template x-for="(s, i) in brewActiveSteps" :key="i">
+                    <li class="flex items-center justify-between gap-3 rounded-[14px] bg-cream px-4 py-3 ring-1 ring-cream-400" :class="i === brewStepIndex && 'ring-gold bg-gold/10'">
                         <span class="text-[15px] text-ink" x-text="s.step"></span>
                         <span class="text-sm font-bold text-gold" x-text="s.minutes ? s.minutes + ' د' : '—'"></span>
                     </li>
                 </template>
             </ol>
-            <div class="mt-5 rounded-[18px] border border-gold/35 bg-gold/10 p-5 text-center" x-show="brewTotal > 0">
+            <div class="mt-5 rounded-[18px] border border-gold/35 bg-gold/10 p-5 text-center" x-show="brewActiveTotal > 0">
                 <p class="font-display text-4xl font-bold text-leaf" x-text="brewFmt"></p>
                 <div class="mt-4 flex flex-wrap justify-center gap-2">
                     <button type="button" class="btn-leaf h-10 px-4" @click="brewStart()" x-show="!brewRunning">ابدأ العدّ</button>
