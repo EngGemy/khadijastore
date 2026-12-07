@@ -68,6 +68,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('التشغيل')->collapsible(),
                 NavigationGroup::make('الكتالوج')->collapsible(),
                 NavigationGroup::make('التقارير')->collapsible(),
+                NavigationGroup::make('ذكاء سند')->collapsible(),
                 NavigationGroup::make('الإعدادات')->collapsible()->collapsed(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')

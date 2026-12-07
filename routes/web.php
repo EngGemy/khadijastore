@@ -7,6 +7,7 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SalesRequestController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\SmartController;
 use App\Http\Controllers\WellnessController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,3 +61,46 @@ Route::middleware('throttle:8,1')->group(function () {
     Route::post('/sales-requests', [SalesRequestController::class, 'store'])->name('sales-requests.store');
 });
 Route::get('/order/{code}', [CheckoutController::class, 'done'])->name('order.done');
+
+Route::prefix('smart')->middleware('throttle:45,1')->group(function () {
+    Route::get('/', [SmartController::class, 'hubPage'])->name('smart.hub');
+    Route::get('/goals', [SmartController::class, 'goalsPage'])->name('smart.goals');
+    Route::get('/stack', [SmartController::class, 'stackPage'])->name('smart.stack');
+    Route::get('/symptom', [SmartController::class, 'symptomPage'])->name('smart.symptom');
+
+    Route::get('/features', [SmartController::class, 'features'])->name('smart.features');
+    Route::get('/features/{key}', [SmartController::class, 'feature'])->name('smart.feature');
+
+    Route::post('/concierge', [SmartController::class, 'concierge'])->name('smart.concierge');
+    Route::post('/search', [SmartController::class, 'search'])->name('smart.search');
+    Route::get('/rail', [SmartController::class, 'rail'])->name('smart.rail');
+    Route::get('/personalize', [SmartController::class, 'rail'])->name('smart.personalize');
+    Route::match(['get', 'post'], '/recent', [SmartController::class, 'recent'])->name('smart.recent');
+    Route::post('/wishlist-insights', [SmartController::class, 'wishlistInsights'])->name('smart.wishlist');
+    Route::match(['get', 'post'], '/preferences', [SmartController::class, 'preferences'])->name('smart.preferences');
+    Route::post('/empty-state', [SmartController::class, 'emptyState'])->name('smart.empty');
+
+    Route::post('/caution-check', [SmartController::class, 'cautionCheck'])->name('smart.caution');
+    Route::post('/stack-builder', [SmartController::class, 'stackBuilder'])->name('smart.stack-builder');
+    Route::get('/goal-paths', [SmartController::class, 'goalPaths'])->name('smart.goal-paths');
+    Route::get('/goal-bundles', [SmartController::class, 'goalBundles'])->name('smart.goal-bundles');
+    Route::post('/symptom-match', [SmartController::class, 'symptomMatch'])->name('smart.symptom-match');
+    Route::post('/compare-verdict', [SmartController::class, 'compareVerdict'])->name('smart.compare-verdict');
+    Route::post('/shipping-eta', [SmartController::class, 'shippingEta'])->name('smart.shipping');
+    Route::post('/routine-plan', [SmartController::class, 'routinePlan'])->name('smart.routine');
+    Route::get('/cart-offers', [SmartController::class, 'cartOffers'])->name('smart.cart-offers');
+    Route::post('/wa-compose', [SmartController::class, 'waCompose'])->name('smart.wa');
+
+    Route::post('/p/{product}/qa', [SmartController::class, 'instantQa'])->name('smart.qa');
+    Route::get('/p/{product}/cost-per-day', [SmartController::class, 'costPerDay'])->name('smart.cost');
+    Route::post('/p/{product}/dose', [SmartController::class, 'doseAdvisor'])->name('smart.dose');
+    Route::get('/p/{product}/brew-timer', [SmartController::class, 'brewTimer'])->name('smart.brew');
+    Route::post('/p/{product}/pack', [SmartController::class, 'packOptimizer'])->name('smart.pack');
+    Route::get('/p/{product}/review-summary', [SmartController::class, 'reviewSummary'])->name('smart.reviews');
+    Route::get('/p/{product}/demand', [SmartController::class, 'demandSignal'])->name('smart.demand');
+    Route::get('/p/{product}/reorder-plan', [SmartController::class, 'reorderPlan'])->name('smart.reorder');
+    Route::get('/p/{product}/authenticity', [SmartController::class, 'authenticity'])->name('smart.auth');
+    Route::get('/p/{product}/savings', [SmartController::class, 'savingsHint'])->name('smart.savings');
+    Route::get('/p/{product}/faqs', [SmartController::class, 'faqRank'])->name('smart.faqs');
+    Route::get('/p/{product}/usage-progress', [SmartController::class, 'usageProgress'])->name('smart.progress');
+});

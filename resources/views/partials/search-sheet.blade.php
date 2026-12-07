@@ -3,15 +3,35 @@
      @keydown.escape.window="$store.search.hide()" role="dialog" aria-modal="true" aria-label="بحث"
      class="fixed inset-0 z-[75] bg-night/95 backdrop-blur-xl lg:hidden">
     <div class="container pt-[calc(env(safe-area-inset-top)+.75rem)]">
-        <form action="{{ route('shop') }}" role="search" class="flex items-center gap-2">
+        <form action="{{ route('shop') }}" role="search" class="flex items-center gap-2" @submit="$store.search.hide()">
             <label for="q-mobile" class="sr-only">دوّر على منتج</label>
             <div class="relative flex-1">
                 <input id="q-mobile" name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="دوّر على منتج: جينسنج، ماتشا، ماكا…"
-                       class="h-13 w-full rounded-2xl border-cream/20 bg-cream/5 pe-12 text-cream placeholder:text-cream/40 focus:border-gold focus:ring-gold">
+                       @input="$store.search.onQueryInput($event.target.value)"
+                       class="h-13 w-full rounded-2xl border-cream/20 bg-cream/5 pe-24 text-cream placeholder:text-cream/40 focus:border-gold focus:ring-gold">
+                <button type="button" x-show="$store.search.voiceSupported" x-cloak @click="$store.search.toggleVoice('q-mobile')"
+                        class="absolute left-14 top-1.5 grid h-10 w-10 place-items-center rounded-xl border border-cream/20 text-cream"
+                        :class="$store.search.listening ? 'bg-gold text-night' : 'bg-cream/5'"
+                        aria-label="بحث بالصوت"><x-icon name="bolt" class="h-5 w-5"/></button>
                 <button type="submit" aria-label="ابحث" class="absolute left-1.5 top-1.5 grid h-10 w-10 place-items-center rounded-xl bg-gold text-night"><x-icon name="search"/></button>
             </div>
             <button type="button" @click="$store.search.hide()" class="h-13 px-2 font-semibold text-cream/80">إلغاء</button>
         </form>
+
+        <div x-show="$store.search.smartLoading" x-cloak class="mt-4 text-center text-sm text-cream/60">بندور بالذكاء…</div>
+        <div x-show="$store.search.smartIntent" x-cloak class="mt-4">
+            <p class="text-xs font-bold text-gold-light">فهمنا قصدك: <span x-text="$store.search.smartIntent"></span></p>
+        </div>
+        <ul x-show="$store.search.smartResults.length" x-cloak class="mt-3 space-y-2">
+            <template x-for="r in $store.search.smartResults" :key="r.slug">
+                <li>
+                    <a :href="'/p/' + r.slug" @click="$store.search.hide()" class="block rounded-[14px] border border-cream/15 bg-cream/5 px-4 py-3 active:bg-cream/10">
+                        <b class="block text-cream" x-text="r.name"></b>
+                        <span class="text-xs text-cream/55" x-text="r.hint"></span>
+                    </a>
+                </li>
+            </template>
+        </ul>
 
         @if ($navCategories->isNotEmpty())
             <p class="mb-3 mt-8 text-sm font-semibold text-cream/60">الأقسام</p>

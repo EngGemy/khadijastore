@@ -1,5 +1,5 @@
 @php
-    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['compare', 'قارن'], ['quiz', 'اختبار'], ['offers', 'العروض'], ['blog', 'مدونة'], ['guides', 'أدلة'], ['contact', 'تواصل']];
+    $nav = [['home', 'الرئيسية'], ['shop', 'المتجر'], ['smart.hub', 'ذكاء سند'], ['compare', 'قارن'], ['quiz', 'اختبار'], ['offers', 'العروض'], ['blog', 'مدونة'], ['guides', 'أدلة'], ['contact', 'تواصل']];
     $isHome = request()->routeIs('home');
     $themeLight = $themeLight ?? false;
 @endphp
@@ -21,13 +21,14 @@
 
         <nav class="hidden flex-1 items-center gap-1 md:flex" aria-label="القائمة الرئيسية">
             @foreach ($nav as [$r, $label])
+                @php $navOn = $r === 'smart.hub' ? request()->routeIs('smart.*') : request()->routeIs($r); @endphp
                 <a href="{{ route($r) }}" @class([
                     'rounded-full px-4 py-2 text-[15px] font-semibold transition',
-                    'bg-gold/15 text-leaf ring-1 ring-gold/40' => request()->routeIs($r) && $themeLight,
-                    'bg-gold/12 text-gold-light ring-1 ring-gold/35' => request()->routeIs($r) && ! $themeLight,
-                    'text-ink/70 hover:bg-ink/5 hover:text-ink' => ! request()->routeIs($r) && $themeLight,
-                    'text-cream/80 hover:bg-cream/5 hover:text-cream' => ! request()->routeIs($r) && ! $themeLight,
-                ]) @if (request()->routeIs($r)) aria-current="page" @endif>{{ $label }}</a>
+                    'bg-gold/15 text-leaf ring-1 ring-gold/40' => $navOn && $themeLight,
+                    'bg-gold/12 text-gold-light ring-1 ring-gold/35' => $navOn && ! $themeLight,
+                    'text-ink/70 hover:bg-ink/5 hover:text-ink' => ! $navOn && $themeLight,
+                    'text-cream/80 hover:bg-cream/5 hover:text-cream' => ! $navOn && ! $themeLight,
+                ]) @if ($navOn) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
         </nav>
 

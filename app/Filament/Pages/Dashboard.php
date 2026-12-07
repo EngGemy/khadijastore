@@ -9,6 +9,7 @@ use App\Filament\Widgets\LatestOrders;
 use App\Filament\Widgets\OpsOverview;
 use App\Filament\Widgets\OrdersChart;
 use App\Filament\Widgets\ReviewsQueue;
+use App\Filament\Widgets\SmartAiOverview;
 use App\Filament\Widgets\StatsOverview;
 use App\Filament\Widgets\TopProducts;
 use App\Filament\Widgets\UtmSourcesChart;
@@ -43,6 +44,7 @@ class Dashboard extends BaseDashboard
     {
         return [
             AlertsOverview::class,
+            SmartAiOverview::class,
             StatsOverview::class,
             WellnessConversionOverview::class,
             OpsOverview::class,

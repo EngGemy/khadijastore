@@ -302,6 +302,8 @@
     </section>
     @endif
 
+    @include('partials.smart.product-tools', ['product' => $product])
+
     {{-- عروض فيها المنتج ده --}}
     @if ($liveOffers->isNotEmpty())
     <section class="mt-12">

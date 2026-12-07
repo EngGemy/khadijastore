@@ -349,6 +349,401 @@ document.addEventListener('alpine:init', () => {
             } finally { this.loading = false; }
         },
     }));
+
+  // ------------------------------------------------------------ smart storefront (30 features UI)
+    const smartSessionKey = () => {
+        const k = 'sanad_smart_session_key';
+        let id = localStorage.getItem(k);
+        if (!id) {
+            id = (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`).replace(/-/g, '').slice(0, 32);
+            localStorage.setItem(k, id);
+        }
+        return id;
+    };
+
+    Alpine.data('smartConcierge', (productId = null) => ({
+        open: false,
+        draft: '',
+        messages: [],
+        history: [],
+        loading: false,
+        productId,
+        scroll() {
+            this.$nextTick(() => {
+                const el = this.$refs.scroll;
+                if (el) el.scrollTop = el.scrollHeight;
+            });
+        },
+        toggle() {
+            this.open = !this.open;
+            if (this.open) this.scroll();
+        },
+        async send() {
+            const text = this.draft.trim();
+            if (!text || this.loading) return;
+            this.messages.push({ role: 'user', content: text });
+            this.history.push({ role: 'user', content: text });
+            this.draft = '';
+            this.loading = true;
+            this.scroll();
+            try {
+                const payload = {
+                    message: text,
+                    session_id: smartSessionKey(),
+                    history: this.history.slice(-8),
+                };
+                if (this.productId) payload.product_id = this.productId;
+                const { data } = await axios.post('/smart/concierge', payload);
+                const reply = data.reply || 'تمام.';
+                this.messages.push({ role: 'assistant', content: reply });
+                this.history.push({ role: 'assistant', content: reply });
+                if (data.session_id) localStorage.setItem('sanad_smart_session_key', data.session_id);
+                (data.product_slugs || []).forEach((slug) => {
+                    this.messages.push({ role: 'assistant', content: `منتج مقترح: ${slug} — /p/${slug}` });
+                });
+            } catch (_) {
+                Alpine.store('toast').show('مش قدرين نوصل للكونسيرج دلوقتي، جرّب تاني', { error: true });
+            } finally {
+                this.loading = false;
+                this.scroll();
+            }
+        },
+    }));
+
+    Alpine.data('smartRail', () => ({
+        items: [],
+        loading: true,
+        async load() {
+            try {
+                const { data } = await axios.get('/smart/personalize');
+                this.items = data.items || [];
+            } catch (_) {
+                this.items = [];
+            } finally {
+                this.loading = false;
+            }
+        },
+    }));
+
+    Alpine.data('smartEmptyGuide', (opts = {}) => ({
+        kind: opts.kind || 'default',
+        title: opts.title || '',
+        body: opts.body || '',
+        ctaLabel: opts.cta || '',
+        ctaHref: opts.href || null,
+        async load() {
+            if (this.title && this.body) {
+                if (!this.ctaHref) {
+                    const links = { cart: '/quiz', search: '/shop', default: '/shop' };
+                    this.ctaHref = links[this.kind] || '/shop';
+                }
+                if (!this.ctaLabel) {
+                    this.ctaLabel = { cart: 'ابدأ الكويز', search: 'شوف كل المنتجات', default: 'المتجر' }[this.kind] || 'المتجر';
+                }
+                return;
+            }
+            try {
+                const { data } = await axios.post('/smart/empty-state', { kind: this.kind });
+                this.title = data.title; this.body = data.body; this.ctaLabel = data.cta;
+                this.ctaHref = this.kind === 'cart' ? '/quiz' : '/shop';
+            } catch (_) { /* keep defaults */ }
+        },
+    }));
+
+    Alpine.data('smartGoalsPage', () => ({
+        paths: [],
+        loading: true,
+        async load() {
+            try {
+                const { data } = await axios.get('/smart/goal-paths');
+                this.paths = data.paths || [];
+            } finally {
+                this.loading = false;
+            }
+        },
+    }));
+
+    Alpine.data('smartStackPage', () => ({
+        goal: 'energy',
+        slugs: [],
+        note: '',
+        loading: false,
+        async load() { await this.fetchStack(); },
+        async fetchStack() {
+            this.loading = true;
+            try {
+                const { data } = await axios.post('/smart/stack-builder', { goal: this.goal });
+                this.slugs = data.product_slugs || [];
+                this.note = data.note || '';
+            } finally {
+                this.loading = false;
+            }
+        },
+    }));
+
+    Alpine.data('smartSymptomPage', () => ({
+        text: '',
+        disclaimer: '',
+        slugs: [],
+        loading: false,
+        async submit() {
+            if (!this.text.trim()) return;
+            this.loading = true;
+            try {
+                const { data } = await axios.post('/smart/symptom-match', { text: this.text.trim() });
+                this.disclaimer = data.disclaimer || '';
+                this.slugs = data.product_slugs || [];
+            } catch (_) {
+                Alpine.store('toast').show('حصلت مشكلة، جرّب تاني', { error: true });
+            } finally {
+                this.loading = false;
+            }
+        },
+    }));
+
+    Alpine.data('smartProductTools', (cfg) => ({
+        cfg,
+        tab: 'qa',
+        tabs: [
+            { key: 'qa', label: 'سؤال فوري' },
+            { key: 'cost', label: 'تكلفة يوم' },
+            { key: 'dose', label: 'جرعة' },
+            { key: 'brew', label: 'مؤقت غلي' },
+            { key: 'pack', label: 'عبوة' },
+            { key: 'caution', label: 'احتياط' },
+            { key: 'reviews', label: 'ملخص تقييم' },
+            { key: 'auth', label: 'مصدر' },
+            { key: 'wa', label: 'واتساب' },
+            { key: 'routine', label: 'روتين' },
+            { key: 'reorder', label: 'إعادة طلب' },
+            { key: 'savings', label: 'توفير' },
+            { key: 'prefs', label: 'تفضيلات' },
+        ],
+        qaQ: '', qaA: '', qaLoading: false,
+        cost: null, costLoading: false,
+        doseWeight: 70, doseGoal: '', doseAdvice: '', doseNote: '', doseLoading: false,
+        brewSteps: [], brewTotal: 0, brewLeft: null, brewRunning: false, brewTimer: null,
+        packDays: 30, packPick: null, packLoading: false,
+        cautionMed: '', cautionFlags: [], cautionLoading: false,
+        reviewSummary: '', reviewLoading: false,
+        authLines: [],
+        waIntent: 'help', waText: '', waHref: '',
+        routine: null, routineLoading: false,
+        reorder: null,
+        savingsHint: '',
+        prefGoal: '', prefForm: '', prefTiming: '', prefSaved: false,
+        get brewFmt() {
+            const s = this.brewLeft ?? this.brewTotal * 60;
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        },
+        async init() {
+            try {
+                await axios.post(this.cfg.urls.recent, { product_id: this.cfg.id });
+            } catch (_) { /* optional */ }
+            this.fetchCost();
+            this.loadAuth();
+            this.fetchReviews();
+        },
+        async ask() {
+            if (!this.qaQ.trim()) return;
+            this.qaLoading = true;
+            try {
+                const { data } = await axios.post(this.cfg.urls.qa, { question: this.qaQ.trim() });
+                this.qaA = data.answer || data.reply || '';
+            } catch (_) {
+                this.qaA = 'مش قدرين نجاوب دلوقتي — كلمنا واتساب.';
+            } finally {
+                this.qaLoading = false;
+            }
+        },
+        async fetchCost() {
+            this.costLoading = true;
+            try {
+                const { data } = await axios.get(this.cfg.urls.cost);
+                this.cost = data;
+            } finally {
+                this.costLoading = false;
+            }
+        },
+        async fetchDose() {
+            this.doseLoading = true;
+            try {
+                const { data } = await axios.post(this.cfg.urls.dose, {
+                    weight_kg: this.doseWeight || null,
+                    goal: this.doseGoal || null,
+                });
+                this.doseAdvice = data.suggest_grams != null ? `جرعة مقترحة: ${data.suggest_grams} جرام` : '';
+                this.doseNote = data.note || '';
+            } finally {
+                this.doseLoading = false;
+            }
+        },
+        async loadBrew() {
+            const { data } = await axios.get(this.cfg.urls.brew);
+            this.brewSteps = data.steps || [];
+            this.brewTotal = data.total_minutes || 0;
+            this.brewLeft = this.brewTotal * 60;
+        },
+        brewStart() {
+            if (!this.brewTotal) return;
+            if (this.brewLeft == null) this.brewLeft = this.brewTotal * 60;
+            this.brewRunning = true;
+            clearInterval(this.brewTimer);
+            this.brewTimer = setInterval(() => {
+                if (this.brewLeft <= 0) {
+                    this.brewPause();
+                    Alpine.store('toast').show('خلص وقت التحضير');
+                    return;
+                }
+                this.brewLeft -= 1;
+            }, 1000);
+        },
+        brewPause() {
+            this.brewRunning = false;
+            clearInterval(this.brewTimer);
+        },
+        brewReset() {
+            this.brewPause();
+            this.brewLeft = this.brewTotal * 60;
+        },
+        async fetchPack() {
+            this.packLoading = true;
+            try {
+                const { data } = await axios.post(this.cfg.urls.pack, { target_days: this.packDays });
+                this.packPick = data;
+            } finally {
+                this.packLoading = false;
+            }
+        },
+        async fetchCaution() {
+            this.cautionLoading = true;
+            try {
+                const { data } = await axios.post(this.cfg.urls.caution, { medication: this.cautionMed || null });
+                this.cautionFlags = data.flags || [];
+            } finally {
+                this.cautionLoading = false;
+            }
+        },
+        async fetchReviews() {
+            this.reviewLoading = true;
+            try {
+                const { data } = await axios.get(this.cfg.urls.reviews);
+                this.reviewSummary = data.summary || '';
+            } finally {
+                this.reviewLoading = false;
+            }
+        },
+        async loadAuth() {
+            const { data } = await axios.get(this.cfg.urls.auth);
+            this.authLines = data.lines || [];
+        },
+        async composeWa() {
+            const intent = this.waIntent === 'help' ? 'help' : this.waIntent;
+            const { data } = await axios.post(this.cfg.urls.wa, {
+                intent,
+                context: { product: this.cfg.name, items: this.cfg.name, goal: this.doseGoal || 'طاقة' },
+            });
+            this.waText = data.text || '';
+            const phone = this.cfg.urls.waPhone || '';
+            this.waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(this.waText)}` : '#';
+        },
+        async fetchRoutine() {
+            this.routineLoading = true;
+            try {
+                const { data } = await axios.post(this.cfg.urls.routine, { product_ids: [this.cfg.id] });
+                this.routine = data;
+            } finally {
+                this.routineLoading = false;
+            }
+        },
+        async fetchReorder() {
+            const { data } = await axios.get(this.cfg.urls.reorder);
+            this.reorder = data;
+        },
+        async fetchSavings() {
+            const { data } = await axios.get(this.cfg.urls.savings);
+            this.savingsHint = data.hint || data.note || 'مفيش نصيحة إضافية دلوقتي.';
+        },
+        async savePrefs() {
+            await axios.post(this.cfg.urls.preferences, {
+                goal: this.prefGoal || null,
+                form: this.prefForm || null,
+                timing: this.prefTiming || null,
+            });
+            this.prefSaved = true;
+            Alpine.store('toast').show('اتحفظ تفضيلك');
+        },
+    }));
+
+    // extend global search store (defined in app-shell.js)
+    const search = Alpine.store('search');
+    Object.assign(search, {
+        query: '',
+        smartResults: [],
+        smartIntent: null,
+        smartLoading: false,
+        listening: false,
+        voiceSupported: typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+        _searchDebounce: null,
+        _recognition: null,
+        onQueryInput(q) {
+            this.query = q;
+            clearTimeout(this._searchDebounce);
+            if (!q || q.trim().length < 2) {
+                this.smartResults = [];
+                this.smartIntent = null;
+                return;
+            }
+            this._searchDebounce = setTimeout(() => this.fetchSmart(q.trim()), 280);
+        },
+        async fetchSmart(q, voice = false) {
+            this.smartLoading = true;
+            try {
+                const { data } = await axios.post('/smart/search', { q, voice });
+                this.smartResults = data.results || [];
+                this.smartIntent = data.intent || null;
+            } catch (_) {
+                this.smartResults = [];
+            } finally {
+                this.smartLoading = false;
+            }
+        },
+        toggleVoice(inputId = 'q-mobile') {
+            if (!this.voiceSupported) {
+                Alpine.store('toast').show('المتصفح مش بيدعم الصوت هنا', { error: true });
+                return;
+            }
+            if (this.listening) {
+                this._recognition?.stop?.();
+                return;
+            }
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const rec = new SR();
+            rec.lang = 'ar-EG';
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+            rec.onresult = (e) => {
+                const text = e.results?.[0]?.[0]?.transcript || '';
+                const input = document.getElementById(inputId);
+                if (input) {
+                    input.value = text;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                this.onQueryInput(text);
+                this.fetchSmart(text, true);
+            };
+            rec.onend = () => { this.listening = false; };
+            rec.onerror = () => {
+                this.listening = false;
+                Alpine.store('toast').show('مش سامعين كويس، جرّب تكتب', { error: true });
+            };
+            this._recognition = rec;
+            this.listening = true;
+            rec.start();
+        },
+    });
 });
 
 window.Alpine = Alpine;

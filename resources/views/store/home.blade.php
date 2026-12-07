@@ -506,6 +506,8 @@
 </section>
 @endif
 
+@include('partials.smart.rail')
+
 {{-- Reviews --}}
 @if ($reviews->isNotEmpty())
 <section class="section border-t border-cream/10">

@@ -4,7 +4,9 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ReviewResource\Pages;
 use App\Models\Review;
+use App\Services\Smart\AdminCopyStudio;
 use Filament\Forms;
+use Filament\Notifications\Notification;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -78,6 +80,16 @@ class ReviewResource extends Resource
                 Tables\Filters\SelectFilter::make('product')->label('المنتج')->relationship('product', 'name'),
             ])
             ->actions([
+                Tables\Actions\Action::make('ai_reply')->label('مسودة رد')->icon('heroicon-o-sparkles')->color('gray')
+                    ->action(function (Review $record): void {
+                        $draft = app(AdminCopyStudio::class)->reviewReplyDraft((string) $record->body, (int) $record->rating);
+                        Notification::make()
+                            ->title('مسودة رد بالذكاء')
+                            ->body($draft['draft'] ?? '—')
+                            ->persistent()
+                            ->success()
+                            ->send();
+                    }),
                 Tables\Actions\Action::make('approve')->label('اعتمد')->icon('heroicon-o-check')->color('success')
                     ->visible(fn (Review $r) => ! $r->is_approved)->action(fn (Review $r) => $r->update(['is_approved' => true])),
                 Tables\Actions\EditAction::make()->label(''),

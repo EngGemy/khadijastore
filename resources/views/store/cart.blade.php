@@ -11,10 +11,15 @@
     <h1 class="h2 mb-6">السلة</h1>
 
     <template x-if="!lines.length">
-        <div class="panel p-10 text-center">
-            <x-icon name="cart" class="mx-auto h-12 w-12 text-muted"/>
-            <p class="mt-3 text-lg text-ink">السلة فاضية</p>
-            <a href="{{ route('offers') }}" class="btn-gold mt-5 h-12 px-6">شوف عروض النهارده</a>
+        <div>
+            <div class="panel p-10 text-center">
+                <x-icon name="cart" class="mx-auto h-12 w-12 text-muted"/>
+                <p class="mt-3 text-lg text-ink">السلة فاضية</p>
+                <a href="{{ route('offers') }}" class="btn-gold mt-5 h-12 px-6">شوف عروض النهارده</a>
+            </div>
+            <div class="mt-6">
+                @include('partials.smart.empty-guide', ['kind' => 'cart'])
+            </div>
         </div>
     </template>
 
@@ -48,6 +53,28 @@
             </div>
             <a href="{{ route('checkout') }}" class="btn-gold shine mt-4 h-14 w-full font-display text-lg">كمّل الطلب · الدفع عند الاستلام</a>
             <a href="{{ route('shop') }}" class="mt-3 block text-center text-sm text-cream/70 hover:text-gold-light">ضيف منتجات تانية</a>
+
+            <div class="smart-panel mt-6 bg-white p-5" x-data="{
+                offers: [],
+                async init() {
+                    try {
+                        const { data } = await axios.get(@js(route('smart.cart-offers')));
+                        this.offers = data.offers || [];
+                    } catch (_) {}
+                }
+            }">
+                <p class="eyebrow">ذكاء سند</p>
+                <h2 class="mt-1 font-display text-lg font-bold text-ink">عروض تكمل السلة</h2>
+                <ul class="mt-3 space-y-2" x-show="offers.length">
+                    <template x-for="o in offers" :key="o.variant_id">
+                        <li class="flex items-center justify-between gap-3 rounded-[14px] bg-cream px-3 py-2.5 ring-1 ring-cream-400">
+                            <span class="text-sm text-ink" x-text="o.label"></span>
+                            <a :href="o.product_slug ? '/p/' + o.product_slug : '{{ route('offers') }}'" class="text-sm font-bold text-leaf">شوف</a>
+                        </li>
+                    </template>
+                </ul>
+                <p class="mt-2 text-sm text-muted" x-show="!offers.length">مفيش عرض إضافي مناسب دلوقتي.</p>
+            </div>
         </div>
     </template>
 </section>
