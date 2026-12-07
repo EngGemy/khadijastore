@@ -9,7 +9,7 @@
     $ogType = trim($__env->yieldContent('og_type')) ?: 'website';
     $ogAlt = title_limit(trim($__env->yieldContent('og_image_alt')) ?: $pageTitle, 90);
     $fonts = 'https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
-    $themeLight = ! request()->routeIs('home', 'quiz', 'quiz.result');
+    $themeLight = ! request()->routeIs('home');
 @endphp
 <!doctype html>
 <html lang="ar-EG" dir="rtl" @class(['theme-light' => $themeLight])>
@@ -156,6 +156,7 @@
 @if (session('toast'))
     <script>document.addEventListener('alpine:initialized', () => Alpine.store('toast').show(@json(session('toast'))));</script>
 @endif
+@include('partials.smart.concierge')
 @stack('scripts')
 </body>
 </html>

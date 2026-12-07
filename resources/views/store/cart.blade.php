@@ -12,27 +12,27 @@
 
     <template x-if="!lines.length">
         <div class="panel p-10 text-center">
-            <x-icon name="cart" class="mx-auto h-12 w-12 text-cream/40"/>
-            <p class="mt-3 text-lg">السلة فاضية</p>
+            <x-icon name="cart" class="mx-auto h-12 w-12 text-muted"/>
+            <p class="mt-3 text-lg text-ink">السلة فاضية</p>
             <a href="{{ route('offers') }}" class="btn-gold mt-5 h-12 px-6">شوف عروض النهارده</a>
         </div>
     </template>
 
     <ul class="space-y-3">
         <template x-for="l in lines" :key="l.id">
-            <li class="flex items-center gap-3 rounded-3xl bg-cream/[.06] p-3 transition" :class="saving === l.id && 'opacity-60'">
+            <li class="flex items-center gap-3 rounded-3xl bg-white p-3 ring-1 ring-cream-400 transition" :class="saving === l.id && 'opacity-60'">
                 <img :src="l.image" alt="" class="h-20 w-20 rounded-2xl object-cover">
                 <div class="min-w-0 flex-1">
-                    <b class="block truncate" x-text="l.product"></b>
-                    <span class="block truncate text-sm text-cream/70" x-text="l.variant"></span>
+                    <b class="block truncate text-ink" x-text="l.product"></b>
+                    <span class="block truncate text-sm text-muted" x-text="l.variant"></span>
                     <div class="mt-2 flex items-center gap-1">
-                        <button type="button" @click="set(l, l.qty - 1)" class="grid h-9 w-9 place-items-center rounded-xl border border-cream/25" aria-label="قلل"><x-icon name="minus" class="h-4 w-4"/></button>
+                        <button type="button" @click="set(l, l.qty - 1)" class="grid h-9 w-9 place-items-center rounded-xl border border-cream-400" aria-label="قلل"><x-icon name="minus" class="h-4 w-4"/></button>
                         <span class="w-8 text-center font-bold" x-text="l.qty"></span>
-                        <button type="button" @click="set(l, l.qty + 1)" class="grid h-9 w-9 place-items-center rounded-xl border border-cream/25" aria-label="زود"><x-icon name="plus" class="h-4 w-4"/></button>
+                        <button type="button" @click="set(l, l.qty + 1)" class="grid h-9 w-9 place-items-center rounded-xl border border-cream-400" aria-label="زود"><x-icon name="plus" class="h-4 w-4"/></button>
                     </div>
                 </div>
                 <div class="text-left">
-                    <b class="font-display text-lg text-gold-light" x-text="egp(l.price * l.qty)"></b>
+                    <b class="font-display text-lg text-leaf" x-text="egp(l.price * l.qty)"></b>
                     <button type="button" @click="set(l, 0)" class="mt-2 block text-sm text-[#e8a091] hover:underline">حذف</button>
                 </div>
             </li>

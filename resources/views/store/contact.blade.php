@@ -24,8 +24,8 @@
             <template x-if="!done">
                 <form @submit.prevent="submit()" novalidate class="space-y-6">
                     <div>
-                        <h2 id="callback-title" class="font-display text-2xl font-bold">خلّينا نكلمك</h2>
-                        <p class="mt-1 leading-7 text-cream/75">اختار اللي يناسبك، وقولنا الميعاد اللي يريحك.</p>
+                        <h2 id="callback-title" class="font-display text-2xl font-bold text-ink">خلّينا نكلمك</h2>
+                        <p class="mt-1 leading-7 text-muted">اختار اللي يناسبك، وقولنا الميعاد اللي يريحك.</p>
                     </div>
 
                     <div role="radiogroup" aria-label="نوع التواصل" class="grid gap-2 sm:grid-cols-3">
@@ -36,8 +36,8 @@
                         ] as [$val, $label, $hint, $icon])
                             <button type="button" role="radio" :aria-checked="form.type === '{{ $val }}'" @click="form.type = '{{ $val }}'"
                                     class="flex min-h-20 items-start gap-3 rounded-2xl border p-4 text-right transition duration-200 active:scale-[.98]"
-                                    :class="form.type === '{{ $val }}' ? 'border-gold bg-gold/15 shadow-[0_0_0_3px_rgba(217,164,65,.22)]' : 'border-cream/10 bg-cream/[.04] hover:border-cream/30'">
-                                <x-icon name="{{ $icon }}" class="mt-0.5 h-6 w-6 shrink-0 transition" ::class="form.type === '{{ $val }}' ? 'text-gold-light' : 'text-cream/55'"/>
+                                    :class="form.type === '{{ $val }}' ? 'border-gold bg-gold/15 shadow-[0_0_0_3px_rgba(184,134,58,.2)]' : 'border-cream-400 bg-white hover:border-gold/40'">
+                                <x-icon name="{{ $icon }}" class="mt-0.5 h-6 w-6 shrink-0 transition" ::class="form.type === '{{ $val }}' ? 'text-leaf' : 'text-muted'"/>
                                 <span><b class="block font-display text-base">{{ $label }}</b><span class="block text-sm leading-6 text-cream/70">{{ $hint }}</span></span>
                             </button>
                         @endforeach

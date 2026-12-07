@@ -13,7 +13,7 @@
     <div class="container">
         <p class="eyebrow">لفترة محدودة</p>
         <h1 class="h2 mt-1">كل العروض</h1>
-        <p class="mt-2 text-cream/75">كل عرض تقدر تطلبه لوحده بضغطة، أو تضيفه للسلة مع منتجات تانية.</p>
+        <p class="mt-2 text-muted">كل عرض تقدر تطلبه لوحده بضغطة، أو تضيفه للسلة مع منتجات تانية.</p>
 
         @if ($offers->isEmpty())
             <div class="panel mt-8 p-10 text-center">مفيش عروض دلوقتي. <a href="{{ route('shop') }}" class="text-gold-light underline">شوف المنتجات</a></div>

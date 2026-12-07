@@ -30,24 +30,24 @@
 
 @section('content')
 <article class="container max-w-4xl py-8 md:py-12">
-    <nav class="mb-4 text-sm text-cream/60" aria-label="المسار">
-        <a href="{{ route('home') }}" class="hover:text-gold-light">الرئيسية</a><span class="mx-1">/</span><span aria-current="page" class="text-cream/85">من نحن</span>
+    <nav class="mb-4 text-sm text-muted" aria-label="المسار">
+        <a href="{{ route('home') }}" class="hover:text-leaf">الرئيسية</a><span class="mx-1">/</span><span aria-current="page" class="text-ink">من نحن</span>
     </nav>
 
     <p class="eyebrow">من نحن</p>
     <h1 class="h2 mt-1">{{ $name }} — {{ setting('tagline') }}</h1>
-    <p class="mt-4 text-lg leading-9 text-cream/90">{{ $intro }}</p>
-    <p class="mt-3 leading-8 text-cream/75">{{ site_text('about_text') }}</p>
+    <p class="mt-4 text-lg leading-9 text-ink/90">{{ $intro }}</p>
+    <p class="mt-3 leading-8 text-muted">{{ site_text('about_text') }}</p>
 
     <ul class="mt-6 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
-        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-gold-light" x-data="heritageCount(50)" x-text="n">٥٠</b><span class="text-sm text-cream/75">عام خبرة</span></li>
-        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-gold-light">{{ $productCount }}</b><span class="text-sm text-cream/75">منتج</span></li>
-        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-gold-light">{{ $govCount }}</b><span class="text-sm text-cream/75">محافظة بنوصلها</span></li>
+        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-leaf" x-data="heritageCount(50)" x-text="n">٥٠</b><span class="text-sm text-muted">عام خبرة</span></li>
+        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-leaf">{{ $productCount }}</b><span class="text-sm text-muted">منتج</span></li>
+        <li class="panel px-3 py-4"><b class="block font-display text-3xl text-leaf">{{ $govCount }}</b><span class="text-sm text-muted">محافظة بنوصلها</span></li>
         <li class="panel px-3 py-4">
             @if ($rating)
-                <b class="block font-display text-3xl text-gold-light">{{ number_format($rating, 1) }}<span class="text-lg">/5</span></b><span class="text-sm text-cream/75">من {{ $reviews->count() }} تقييم</span>
+                <b class="block font-display text-3xl text-leaf">{{ number_format($rating, 1) }}<span class="text-lg">/5</span></b><span class="text-sm text-muted">من {{ $reviews->count() }} تقييم</span>
             @else
-                <b class="block font-display text-3xl text-gold-light">كاش</b><span class="text-sm text-cream/75">عند الاستلام</span>
+                <b class="block font-display text-3xl text-leaf">كاش</b><span class="text-sm text-muted">عند الاستلام</span>
             @endif
         </li>
     </ul>

@@ -843,97 +843,86 @@ html.is-standalone .app-hide { display: none !important; }
     .catalog-product__img { animation: none !important; transition: none !important; transform: none !important; }
 }
 
-/* ---- Gamified quiz (/quiz): richer gold/leaf contrast ---- */
+/* ---- Quiz (/quiz): calm light botanical game ---- */
 .quiz-stage {
     position: relative;
     background:
-        radial-gradient(ellipse 80% 50% at 100% 0%, rgba(184, 134, 58, .18), transparent 55%),
-        radial-gradient(ellipse 70% 45% at 0% 30%, rgba(111, 145, 85, .16), transparent 50%),
-        radial-gradient(ellipse 60% 40% at 50% 100%, rgba(58, 90, 46, .55), transparent 60%),
-        linear-gradient(180deg, #1A2A1D 0%, #141F16 45%, #101912 100%);
+        radial-gradient(ellipse 70% 45% at 100% 0%, rgba(184, 134, 58, .1), transparent 55%),
+        radial-gradient(ellipse 60% 40% at 0% 20%, rgba(111, 145, 85, .12), transparent 50%),
+        #F2F0EA;
+    color: #1A221C;
 }
-.quiz-stage::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: .35;
-    background-image: radial-gradient(rgba(242, 240, 234, .06) 1px, transparent 1px);
-    background-size: 4px 4px;
-    mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
-}
+.quiz-stage::before { display: none; }
 .quiz-xp {
-    background: linear-gradient(145deg, rgba(201, 165, 92, .28), rgba(184, 134, 58, .12) 45%, rgba(58, 90, 46, .35));
-    border: 1px solid rgba(201, 165, 92, .45);
-    box-shadow: 0 10px 30px rgba(184, 134, 58, .12), inset 0 1px 0 rgba(242, 240, 234, .12);
+    background: #fff;
+    border: 1px solid rgb(196 191 176 / .9);
+    box-shadow: 0 8px 22px rgba(20, 31, 22, .06);
 }
 .quiz-hud {
-    background: linear-gradient(180deg, rgba(44, 64, 50, .85), rgba(20, 31, 22, .92));
-    border: 1px solid rgba(184, 134, 58, .22);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+    background: #fff;
+    border: 1px solid rgb(196 191 176 / .9);
+    box-shadow: 0 10px 28px rgba(20, 31, 22, .06);
 }
 .quiz-progress {
-    background: rgba(20, 31, 22, .7);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45);
+    background: #E5E2D8;
+    box-shadow: none;
 }
 .quiz-progress > span {
-    background: linear-gradient(90deg, #3A5A2E 0%, #6F9155 35%, #B8863A 70%, #C9A55C 100%);
-    box-shadow: 0 0 16px rgba(184, 134, 58, .55);
+    background: linear-gradient(90deg, #3A5A2E 0%, #6F9155 55%, #B8863A 100%);
+    box-shadow: none;
 }
 .quiz-step {
-    background: rgba(242, 240, 234, .06);
-    border: 1px solid rgba(242, 240, 234, .12);
-    color: rgba(242, 240, 234, .45);
+    background: #F2F0EA;
+    border: 1px solid #C4BFB0;
+    color: #667066;
 }
 .quiz-step.is-done {
-    background: linear-gradient(145deg, #4A7040, #3A5A2E);
-    border-color: rgba(111, 145, 85, .55);
+    background: #3A5A2E;
+    border-color: #3A5A2E;
     color: #F2F0EA;
-    box-shadow: 0 0 0 3px rgba(111, 145, 85, .18);
+    box-shadow: none;
 }
 .quiz-step.is-now {
-    background: linear-gradient(145deg, #C9A55C, #B8863A);
-    border-color: #C9A55C;
+    background: #B8863A;
+    border-color: #B8863A;
     color: #141F16;
-    transform: scale(1.08);
-    box-shadow: 0 8px 24px rgba(184, 134, 58, .35), 0 0 0 4px rgba(184, 134, 58, .18);
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(184, 134, 58, .25);
 }
 .quiz-card {
-    background:
-        linear-gradient(165deg, rgba(201, 165, 92, .12), transparent 28%),
-        linear-gradient(180deg, rgba(44, 64, 50, .9), rgba(20, 31, 22, .96));
-    border: 1px solid rgba(184, 134, 58, .28);
-    box-shadow: 0 22px 50px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(242, 240, 234, .08);
+    background: #fff;
+    border: 1px solid rgb(196 191 176 / .9);
+    box-shadow: 0 12px 32px rgba(20, 31, 22, .07);
 }
 .quiz-card.is-flash {
-    border-color: rgba(201, 165, 92, .7);
-    box-shadow: 0 0 0 2px rgba(184, 134, 58, .35), 0 22px 50px rgba(0, 0, 0, .4);
+    border-color: rgba(184, 134, 58, .55);
+    box-shadow: 0 0 0 2px rgba(184, 134, 58, .18), 0 12px 32px rgba(20, 31, 22, .07);
 }
 .quiz-opt {
-    background: linear-gradient(90deg, rgba(58, 90, 46, .45), rgba(20, 31, 22, .65));
-    border: 1px solid rgba(242, 240, 234, .14);
-    box-shadow: inset 0 1px 0 rgba(242, 240, 234, .05);
+    background: #F2F0EA;
+    border: 1px solid #C4BFB0;
+    box-shadow: none;
 }
 .quiz-opt:hover,
 .quiz-opt:focus-visible {
-    border-color: rgba(201, 165, 92, .65);
-    background: linear-gradient(90deg, rgba(184, 134, 58, .22), rgba(58, 90, 46, .55));
-    box-shadow: 0 10px 28px rgba(184, 134, 58, .18), inset 0 1px 0 rgba(242, 240, 234, .08);
+    border-color: #3A5A2E;
+    background: rgb(58 90 46 / .08);
+    box-shadow: 0 8px 20px rgba(20, 31, 22, .06);
 }
 .quiz-opt__icon {
-    background: linear-gradient(145deg, rgba(201, 165, 92, .22), rgba(58, 90, 46, .55));
-    border: 1px solid rgba(201, 165, 92, .35);
-    color: #C9A55C;
+    background: #fff;
+    border: 1px solid #C4BFB0;
+    color: #3A5A2E;
 }
 .quiz-opt:hover .quiz-opt__icon {
-    background: linear-gradient(145deg, #C9A55C, #B8863A);
-    border-color: #C9A55C;
-    color: #141F16;
+    background: #3A5A2E;
+    border-color: #3A5A2E;
+    color: #F2F0EA;
 }
 .quiz-opt__xp {
-    background: rgba(184, 134, 58, .15);
-    color: #C9A55C;
-    border: 1px solid rgba(184, 134, 58, .28);
+    background: rgb(184 134 58 / .12);
+    color: #9A6F2E;
+    border: 1px solid rgb(184 134 58 / .28);
 }
 .quiz-opt:hover .quiz-opt__xp {
     background: #B8863A;
@@ -942,24 +931,36 @@ html.is-standalone .app-hide { display: none !important; }
 }
 .quiz-win {
     background:
-        radial-gradient(circle at 50% 0%, rgba(201, 165, 92, .35), transparent 45%),
-        linear-gradient(160deg, rgba(184, 134, 58, .28), rgba(20, 31, 22, .95) 42%, rgba(58, 90, 46, .55));
-    border: 1px solid rgba(201, 165, 92, .45);
-    box-shadow: 0 24px 60px rgba(184, 134, 58, .2);
+        radial-gradient(circle at 50% 0%, rgba(184, 134, 58, .16), transparent 48%),
+        #fff;
+    border: 1px solid rgb(196 191 176 / .9);
+    box-shadow: 0 12px 32px rgba(20, 31, 22, .07);
 }
 .quiz-prize {
-    background: linear-gradient(90deg, rgba(58, 90, 46, .55), rgba(20, 31, 22, .8));
-    border: 1px solid rgba(184, 134, 58, .2);
+    background: #fff;
+    border: 1px solid #C4BFB0;
 }
 .quiz-prize:hover {
-    border-color: rgba(201, 165, 92, .55);
-    background: linear-gradient(90deg, rgba(184, 134, 58, .18), rgba(58, 90, 46, .55));
+    border-color: rgba(184, 134, 58, .55);
+    background: rgb(184 134 58 / .06);
 }
 .quiz-badge {
-    background: linear-gradient(90deg, rgba(184, 134, 58, .22), rgba(111, 145, 85, .18));
-    border: 1px solid rgba(201, 165, 92, .4);
-    color: #C9A55C;
-    box-shadow: 0 0 20px rgba(184, 134, 58, .12);
+    background: rgb(58 90 46 / .1);
+    border: 1px solid rgb(58 90 46 / .22);
+    color: #3A5A2E;
+    box-shadow: none;
+}
+
+/* Global responsive safety for content pages */
+.theme-light .container,
+.theme-light main,
+.theme-light .grid {
+    min-width: 0;
+}
+.theme-light img,
+.theme-light video {
+    max-width: 100%;
+    height: auto;
 }
 
 @media print {
@@ -1000,4 +1001,51 @@ html.is-standalone .app-hide { display: none !important; }
     .catalog-close { break-before: page; }
     footer { display: none !important; }
     a { text-decoration: none !important; color: inherit !important; }
+}
+
+/* ---- Smart AI storefront (cream / leaf / gold) ---- */
+.smart-panel {
+    @apply rounded-[20px] border border-cream-400/80 bg-cream text-ink shadow-card ring-1 ring-cream-300/60;
+}
+.theme-light .smart-panel { @apply bg-white; }
+
+.smart-chip {
+    @apply inline-flex min-h-10 items-center rounded-full border border-cream-400 bg-white px-4 py-2 text-[13px] font-semibold text-ink transition hover:bg-cream-200;
+}
+.smart-chip-active {
+    @apply border-leaf/40 bg-leaf/10 text-leaf ring-1 ring-leaf/25;
+}
+
+.smart-concierge-fab {
+    right: max(1rem, env(safe-area-inset-right, 0px));
+    bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    width: 3.5rem;
+    height: 3.5rem;
+}
+@media (min-width: 768px) {
+    .smart-concierge-fab {
+        bottom: 1.5rem;
+        width: 4rem;
+        height: 4rem;
+    }
+}
+
+.smart-concierge-panel {
+    inset-inline: 0.75rem;
+    bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    max-height: min(72dvh, 34rem);
+    border-radius: 1.25rem;
+}
+@media (min-width: 768px) {
+    .smart-concierge-panel {
+        inset-inline: auto;
+        right: 1.5rem;
+        left: auto;
+        width: min(24rem, calc(100vw - 2rem));
+        bottom: 6.5rem;
+    }
+}
+
+.is-standalone .smart-concierge-fab {
+    bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
 }
