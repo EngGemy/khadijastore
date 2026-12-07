@@ -13,6 +13,7 @@ use App\Models\Variant;
 use App\Services\Cart;
 use App\Services\OrderPlacer;
 use App\Services\ProductAffinity;
+use App\Support\BrewGuide;
 use App\Support\GeminiClient;
 use App\Support\HerbEffects;
 use App\Support\ProductUsage;
@@ -86,25 +87,20 @@ PROMPT;
     public function brewTimer(Product $product): array
     {
         $this->track('brew_timer', ['product_id' => $product->id]);
-        $form = (string) ($product->form_type ?: '');
-        $steps = match (true) {
-            str_contains($form, 'شاي') || str_contains($form, 'زهر') => [
-                ['step' => 'اغلي المية', 'minutes' => 0],
-                ['step' => 'انقع على نار هادية', 'minutes' => 7],
-                ['step' => 'اتركه يختمر', 'minutes' => 3],
-            ],
-            str_contains($form, 'بودر') => [
-                ['step' => 'مية دافية مش سخنة جدًا', 'minutes' => 0],
-                ['step' => 'قلب واتركه دقيقة', 'minutes' => 1],
-            ],
-            default => [
-                ['step' => 'شريحة رفيعة في مية', 'minutes' => 0],
-                ['step' => 'غلي خفيف', 'minutes' => 10],
-                ['step' => 'تصفية وشرب', 'minutes' => 0],
-            ],
-        };
+        $guide = BrewGuide::forProduct($product);
 
-        return ['steps' => $steps, 'total_minutes' => collect($steps)->sum('minutes'), 'source' => 'heuristic'];
+        return [
+            'scene' => $guide['scene'],
+            'accent' => $guide['accent'],
+            'label' => $guide['label'],
+            'steps' => $guide['steps'],
+            'strong_steps' => $guide['strong_steps'],
+            'total_minutes' => $guide['total_minutes'],
+            'strong_total_minutes' => $guide['strong_total_minutes'],
+            'caption' => $guide['caption'],
+            'strong_caption' => $guide['strong_caption'],
+            'source' => 'heuristic',
+        ];
     }
 
     /**

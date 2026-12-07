@@ -1665,6 +1665,203 @@ abbr.xp-gloss {
     to { transform: translateY(110vh) rotate(260deg); opacity: 0; }
 }
 
+/* ---- Brew guide illustrative animation ---- */
+.brew-guide {
+    --brew-accent: #B8863A;
+    border-radius: 20px;
+    border: 1px solid rgba(184, 134, 58, .28);
+    background: linear-gradient(165deg, #fff 0%, #f7f2e8 55%, #efe6d4 100%);
+    padding: 1.15rem 1.15rem 1.25rem;
+}
+.brew-guide--compact { padding: .9rem; }
+.brew-guide__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+}
+.brew-guide__modes {
+    display: inline-flex;
+    gap: .35rem;
+    border-radius: 999px;
+    background: rgba(20, 31, 22, .06);
+    padding: .25rem;
+}
+.brew-mode {
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: #3a4638;
+    font-size: .8125rem;
+    font-weight: 700;
+    min-height: 2rem;
+    padding: 0 .9rem;
+    transition: background .2s ease, color .2s ease;
+}
+.brew-mode--on {
+    background: var(--brew-accent);
+    color: #141F16;
+}
+.brew-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--brew-accent) 18%, transparent), transparent 55%),
+        linear-gradient(180deg, #fbf7ef, #ebe3d4);
+    border: 1px solid rgba(183, 170, 150, .45);
+}
+.brew-stage--empty {
+    padding: 1rem 1.1rem;
+    background: #f7f2e8;
+}
+.brew-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 260px;
+}
+.brew-liquid {
+    transform: translateY(0);
+    transition: transform .7s ease, fill .5s ease, opacity .4s ease;
+    opacity: .55;
+}
+.brew-stage--strong .brew-liquid { opacity: .88; filter: saturate(1.25) brightness(.92); }
+.brew-step-0 .brew-liquid { transform: translateY(72px); opacity: .2; }
+.brew-step-1 .brew-liquid { transform: translateY(28px); opacity: .65; }
+.brew-step-2 .brew-liquid,
+.brew-step-3 .brew-liquid { transform: translateY(8px); opacity: .8; }
+.brew-steam { opacity: 0; transition: opacity .4s ease; }
+.brew-step-1 .brew-steam,
+.brew-step-2 .brew-steam,
+.brew-step-3 .brew-steam { opacity: 1; }
+.brew-steam-line {
+    stroke-dasharray: 40;
+    stroke-dashoffset: 40;
+}
+.is-playing .brew-steam-line {
+    animation: brew-steam 2.2s ease-in-out infinite;
+}
+.brew-steam-line--b { animation-delay: .35s; }
+.brew-steam-line--c { animation-delay: .7s; }
+.brew-stage--strong .brew-steam-line { stroke-width: 4.5; }
+.brew-herb {
+    transform-origin: center;
+    transition: transform .65s cubic-bezier(.2,.8,.2,1), opacity .4s ease;
+}
+.brew-step-0 .brew-herb { transform: translate(0, 0) scale(1); opacity: 1; }
+.brew-step-1 .brew-herb,
+.brew-step-2 .brew-herb,
+.brew-step-3 .brew-herb { transform: translate(95px, 30px) scale(.55); opacity: 0; }
+.brew-herb-in-cup {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .5s ease, transform .5s ease;
+}
+.brew-step-1 .brew-herb-in-cup,
+.brew-step-2 .brew-herb-in-cup,
+.brew-step-3 .brew-herb-in-cup { opacity: 1; transform: none; }
+.brew-pour { opacity: 0; transition: opacity .4s ease; }
+.brew-step-2 .brew-props--root .brew-pour,
+.brew-step-3 .brew-props--root .brew-pour { opacity: 1; }
+.brew-spoon {
+    transform-origin: 90px 96px;
+    transition: transform .6s ease;
+}
+.brew-step-0 .brew-spoon { transform: rotate(-18deg) translate(0, 0); }
+.brew-step-1 .brew-spoon,
+.brew-step-2 .brew-spoon { transform: rotate(12deg) translate(70px, 35px); opacity: .15; }
+.brew-whisk {
+    opacity: 0;
+    transform-origin: 160px 110px;
+    transition: opacity .35s ease;
+}
+.brew-step-1 .brew-props--powder .brew-whisk,
+.brew-step-2 .brew-props--powder .brew-whisk { opacity: 1; }
+.is-playing.brew-step-1 .brew-whisk,
+.is-playing.brew-step-2 .brew-whisk {
+    animation: brew-whisk 1.1s ease-in-out infinite;
+}
+.brew-swirl { opacity: 0; }
+.is-playing.brew-step-1 .brew-swirl,
+.is-playing.brew-step-2 .brew-swirl {
+    opacity: 1;
+    animation: brew-swirl 1.4s linear infinite;
+    transform-origin: 160px 145px;
+}
+.brew-dissolve {
+    transform-origin: center;
+    transform: scale(.3);
+    opacity: 0;
+    transition: transform .8s ease, opacity .8s ease;
+}
+.brew-step-1 .brew-dissolve,
+.brew-step-2 .brew-dissolve {
+    transform: scale(1.15);
+    opacity: .35;
+}
+.brew-steps {
+    display: grid;
+    gap: .55rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.brew-step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    border-radius: 14px;
+    background: rgba(255,255,255,.72);
+    border: 1px solid rgba(183, 170, 150, .4);
+    padding: .7rem .85rem;
+    transition: border-color .25s ease, background .25s ease, transform .25s ease;
+}
+.brew-step-item--active {
+    border-color: color-mix(in srgb, var(--brew-accent) 65%, #b7aa96);
+    background: color-mix(in srgb, var(--brew-accent) 14%, #fff);
+    transform: translateY(-1px);
+}
+.brew-step-item--done { opacity: .72; }
+.brew-step-num {
+    display: grid;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: .85rem;
+    background: #3A5A2E;
+    color: #F2F0EA;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: .85rem;
+    flex-shrink: 0;
+}
+.brew-step-item--active .brew-step-num { background: var(--brew-accent); color: #141F16; }
+@keyframes brew-steam {
+    0% { stroke-dashoffset: 40; opacity: .15; }
+    45% { opacity: .9; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes brew-whisk {
+    0%, 100% { transform: rotate(-12deg); }
+    50% { transform: rotate(14deg); }
+}
+@keyframes brew-swirl {
+    to { transform: rotate(360deg); }
+}
+.brew-stage.is-static .brew-steam-line,
+.brew-stage.is-static .brew-whisk,
+.brew-stage.is-static .brew-swirl {
+    animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .brew-liquid, .brew-herb, .brew-herb-in-cup, .brew-pour, .brew-spoon, .brew-dissolve {
+        transition: none !important;
+    }
+    .brew-steam-line, .brew-whisk, .brew-swirl { animation: none !important; }
+}
+
 @media print {
     .appbar, .tabbar, .xp-dock, .xp-top, .xp-help-chip, .xp-seasonal, .xp-progress,
     .toast, [aria-label="كلمنا واتساب"], .statusbar-shim { display: none !important; }

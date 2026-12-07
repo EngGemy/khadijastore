@@ -88,11 +88,17 @@
     $usageIntro = $audienceContent['how_to_use'] ?? null;
     $howSteps = how_to_steps($usageIntro);
     $audienceDescription = $audienceContent['description'] ?? $product->description;
+    $recentProductPayload = [
+        'id' => $product->id,
+        'name' => $product->name,
+        'slug' => $product->slug,
+        'cover' => $product->cover,
+    ];
 @endphp
 
 @section('content')
 <div x-data="product(@js($variants), @js($media))" class="product-page pb-40 md:pb-16"
-     data-recent-product='@json(["id"=>$product->id,"name"=>$product->name,"slug"=>$product->slug,"cover"=>$product->cover], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)'>
+     data-recent-product='@json($recentProductPayload)'>
 <div class="container min-w-0 overflow-x-clip pt-4 md:pt-8">
     <nav class="mb-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted" aria-label="المسار">
         <a href="{{ route('shop') }}" class="hover:text-leaf">المتجر</a>
@@ -301,6 +307,10 @@
         <a href="{{ route('compare', ['ids' => $product->id]) }}" class="mt-4 inline-flex text-sm font-bold text-gold-light hover:underline">قارن مع أعشاب تانية ←</a>
     </section>
     @endif
+
+    <div class="mt-12">
+        <x-brew-guide-animation :product="$product" :sync-id="$product->slug" />
+    </div>
 
     @if (!empty($usageMethods))
     <section id="usage-methods" class="mt-12 scroll-mt-24" aria-labelledby="usage-methods-title">
