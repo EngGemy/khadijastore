@@ -39,11 +39,21 @@ PROMPT);
     public function metaSeo(Product $product): array
     {
         SmartFeatureStat::bump('meta_seo_ai', 'impressions');
-        $ai = $this->gemini->generateJson("SEO لمنتج {$product->name}: JSON meta_title, meta_description (عربي مصري)");
-        if ($ai) {
-            SmartFeatureStat::bump('meta_seo_ai', 'completions');
 
-            return ['meta' => $ai, 'source' => 'gemini'];
+        // Prefer the dedicated SEO fixer (stronger prompt + length/truncation guards).
+        $fixed = app(\App\Services\GeminiSeoFixer::class)->fixMeta($product, save: false, force: true);
+        if (($fixed['meta_title'] ?? '') !== '' && ($fixed['meta_description'] ?? '') !== '') {
+            if ($fixed['source'] === 'gemini') {
+                SmartFeatureStat::bump('meta_seo_ai', 'completions');
+            }
+
+            return [
+                'meta' => [
+                    'meta_title' => $fixed['meta_title'],
+                    'meta_description' => $fixed['meta_description'],
+                ],
+                'source' => $fixed['source'],
+            ];
         }
 
         $title = "{$product->name} | سند — أعشاب أصيلة";
