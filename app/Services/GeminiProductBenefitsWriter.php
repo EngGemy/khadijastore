@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Support\ProductBenefits;
+use App\Support\ProductUsage;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -19,9 +20,9 @@ class GeminiProductBenefitsWriter
     }
 
     /**
-     * Generate + persist description + benefits for one product.
+     * Generate + persist description + benefits + usage for one product.
      *
-     * @return array{description: string, benefits: list<string>, source: string}
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
      */
     public function writeFor(Product $product, bool $persist = true): array
     {
@@ -31,6 +32,9 @@ class GeminiProductBenefitsWriter
             $product->update([
                 'description' => $payload['description'],
                 'benefits' => $payload['benefits'],
+                'how_to_use' => $payload['how_to_use'],
+                'usage_methods' => $payload['usage_methods'],
+                'meta_description' => Str::limit(strip_tags($payload['description']), 155, ''),
             ]);
         }
 
@@ -38,7 +42,7 @@ class GeminiProductBenefitsWriter
     }
 
     /**
-     * @return array{description: string, benefits: list<string>, source: string}
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
      */
     public function compose(Product $product): array
     {
@@ -49,6 +53,8 @@ class GeminiProductBenefitsWriter
                 return [
                     'description' => $data['description'],
                     'benefits' => $data['benefits'],
+                    'how_to_use' => $data['how_to_use'],
+                    'usage_methods' => $data['usage_methods'],
                     'source' => 'gemini',
                 ];
             } catch (Throwable $e) {
@@ -63,7 +69,7 @@ class GeminiProductBenefitsWriter
     }
 
     /**
-     * @return array{description: string, benefits: list<string>}
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>}
      */
     protected function fromGemini(Product $product): array
     {
@@ -73,36 +79,46 @@ class GeminiProductBenefitsWriter
         $store = setting('store_name') ?: 'سند';
         $brief = $this->productBrief($product);
         $research = $this->researchHints($product->slug);
+        $usageHint = json_encode(ProductUsage::forSlug($product->slug), JSON_UNESCAPED_UNICODE);
 
         $prompt = <<<PROMPT
 أنت كاتب محتوى وخبير أعشاب رجالية لدى متجر «{$store}» في مصر.
-المهمة: اكتب وصف تسويقي قوي للمنتج + فوايد مفصّلة، مع تركيز أساسي على الصحة الجنسية للراجل.
+المهمة: اكتب وصف تسويقي قوي + فوايد مفصّلة + طرق استخدام عملية، مع تركيز أساسي على الصحة الجنسية للراجل والطاقة والحيوية.
 
 قواعد اللغة:
 - عربية مصرية راقية، واضحة، جذّابة، بدون إسفاف.
-- لهجة بيع قوية حول: الصلابة، ثبات الانتصاب، الرغبة، القدرة، التحمل، الثقة في العلاقة، الرجولة.
-- ممنوع: علاج / يشفي / يقضي على / ضمان 100% / تشخيص مرض.
-- استخدم: يدعم، يعزّز الإحساس، يساعد مع الاستمرار، روتين، استخدام تقليدي.
+- لهجة بيع قوية حول: الصلابة، ثبات الانتصاب، الرغبة، القدرة، التحمل، الثقة في العلاقة، الرجولة، الطاقة اليومية.
+- ممنوع: علاج / يشفي / يقضي على / ضمان 100% / تشخيص مرض / بديل للدواء.
+- استخدم: يدعم، يعزّز الإحساس، يساعد مع الاستمرار، روتين، استخدام تقليدي، دراسات أولية/محدودة بدون اختراع أرقام وهمية.
 
-بحث/سياق المنتج (استخدمه بذكاء، متخترعش دراسات وهمية):
+بحث/سياق علمي وتقليدي (استخدمه بذكاء، متخترعش دراسات وهمية ولا نسب مئوية مختلقة):
 {$research}
+
+مرجع طرق استخدام محلي (طوّره واجعله أقوى وأوضح، متتنسخهش حرفي لو تقدر تحسّنه):
+{$usageHint}
 
 بيانات المنتج الحالية:
 {$brief}
 
 المطلوب JSON فقط:
 {
-  "description": "فقرة وصف 2-4 جمل باللهجة المصرية، تشرح المنتج وأصله وشكله وليه الرجالة بتطلبه (خصوصًا الجانب الجنسي/الحيوية) من غير وعود طبية قاطعة",
-  "sexual_benefits": ["20 فايدة على الأقل — كل سطر قصير وقوي عن الصحة الجنسية للراجل، لازم يظهر فيها كلمات زي: رجالي/رجالة/قدرة/رغبة/انتصاب/علاقة/حيوية جنسية/تحمل حميمي/ثقة كراجل"],
-  "energy_benefits": ["6 فوايد طاقة على الأقل"],
+  "description": "فقرة 3-5 جمل باللهجة المصرية: الأصل، الشكل، ليه الرجالة بتطلبه (جنسي/حيوية/طاقة)، ونبرة ثقة بدون وعود طبية قاطعة",
+  "sexual_benefits": ["20 فايدة فريدة على الأقل — قصيرة وقوية، فيها كلمات: رجالي/رجالة/قدرة/رغبة/انتصاب/علاقة/حيوية جنسية/تحمل حميمي/ثقة كراجل/صلابة"],
+  "energy_benefits": ["8 فوايد طاقة/تحمل/نشاط على الأقل"],
   "immunity_benefits": ["6 فوايد مناعة/عافية على الأقل"],
-  "quality_benefits": ["3-6 فوايد جودة/استخدام/خامة"]
+  "quality_benefits": ["4-6 فوايد جودة/خامة/استخدام"],
+  "how_to_use": "ملخص استخدام في جملتين واضحتين",
+  "usage_methods": [
+    {"title": "اسم الطريقة", "body": "شرح عملي 1-3 جمل بالجرعة التقريبية والوقت"},
+    {"title": "...", "body": "..."}
+  ]
 }
 
 قيود:
-- sexual_benefits لازم تكون 20 عنصر فريد على الأقل، مخصّصة لهذا المنتج مش عامة مكررة.
-- كل فايدة جملة واحدة قصيرة (أقل من 90 حرف تقريبًا).
-- اربط الفايدة بطبيعة المنتج (جذور/بودر/شاي/راتنج…) لما ينفع.
+- sexual_benefits: 20 عنصر فريد مخصّص لهذا المنتج.
+- usage_methods: 3 إلى 5 طرق عملية مختلفة.
+- كل فايدة جملة واحدة قصيرة (أقل من 95 حرف).
+- اربط الفايدة بشكل المنتج (جذور/بودر/شاي/راتنج) لما ينفع.
 PROMPT;
 
         $response = Http::timeout(120)
@@ -134,7 +150,6 @@ PROMPT;
             throw new RuntimeException('Gemini returned fewer than 20 sexual benefits.');
         }
 
-        // Ensure classifier keeps them in sexual section.
         $sexual = array_map(fn ($line) => $this->ensureSexualKeyword($line), $sexual);
 
         $benefits = $this->mergeLists([
@@ -149,21 +164,33 @@ PROMPT;
             $description = (string) $product->description;
         }
 
+        $usageFallback = ProductUsage::forSlug($product->slug);
+        $how = trim((string) Arr::get($decoded, 'how_to_use', ''));
+        if ($how === '') {
+            $how = $usageFallback['how_to_use'];
+        }
+
+        $methods = $this->normalizeUsageMethods(Arr::get($decoded, 'usage_methods'));
+        if (count($methods) < 2) {
+            $methods = $usageFallback['usage_methods'];
+        }
+
         return [
-            'description' => Str::limit($description, 1200, ''),
+            'description' => Str::limit($description, 1400, ''),
             'benefits' => $benefits,
+            'how_to_use' => Str::limit($how, 500, ''),
+            'usage_methods' => $methods,
         ];
     }
 
     /**
-     * @return array{description: string, benefits: list<string>, source: string}
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
      */
     protected function fallback(Product $product): array
     {
         $map = ProductBenefits::bySlug();
-        $benefits = $map[$product->slug] ?? ProductBenefits::pack();
+        $benefits = $map[$product->slug] ?? ProductBenefits::pack([], $product->slug);
 
-        // Pad sexual to 20 from researched bank if needed.
         $grouped = collect($benefits)->groupBy(fn ($b) => ProductBenefits::group($b));
         $sexual = $grouped->get('sexual', collect())->values()->all();
         if (count($sexual) < 20) {
@@ -181,9 +208,13 @@ PROMPT;
             $grouped->get('quality', collect())->all(),
         ]);
 
+        $usage = ProductUsage::forSlug($product->slug);
+
         return [
             'description' => (string) ($product->description ?: $product->name),
             'benefits' => $benefits,
+            'how_to_use' => $usage['how_to_use'],
+            'usage_methods' => $usage['usage_methods'],
             'source' => 'fallback',
         ];
     }
@@ -211,24 +242,76 @@ PROMPT;
     protected function researchHints(string $slug): string
     {
         $hints = [
-            'ginseng-fresh' => 'جينسنج أحمر كوري: استخدام تقليدي آسيوي كمنشط رجالي ومقوّي للرغبة والأداء؛ يرتبط في الأدبيات بمركبات الجنسنوزيدات ودعم الإحساس بالحيوية الجنسية مع الاستمرار. الجذور الكاملة تعطي ثقة في الخامة.',
-            'ginseng-dry' => 'جينسنج ناشف للطحن: نفس عائلة الجينسنج الأحمر بتركيز أعلى للتخزين؛ مناسب لروتين قدرة يومي بعد الطحن.',
-            'ginseng-powder' => 'جينسنج بودر: أسهل جرعة يومية لدعم الرغبة والنشاط الرجالي والطاقة قبل العلاقة أو الجيم.',
-            'tongkat-pebbles' => 'تونكات علي (Eurycoma longifolia): مشهور تقليديًا في جنوب شرق آسيا كعشبة رجالية قوية للرغبة والقدرة؛ يُغلى كشاي. محور أساسي في باقات العريس.',
-            'tongkat-powder' => 'تونكات بودر: نفس هدف التونكات بجرعة أدق؛ دعم الإحساس بالصلابة والتحمل الحميمي مع الالتزام.',
-            'goat-weed-leaf' => 'عشبة العنزة (Epimedium): في الطب الصيني التقليدي ترتبط بـ«طاقة الكلى» والنشاط الجنسي؛ تُعمل شاي أوراق.',
-            'goat-weed-powder' => 'عشبة العنزة بودر: استخدام عملي لدعم الرغبة والأداء الرجالي في مشروب يومي.',
-            'maca' => 'ماكا بيرو: سوبر فود تقليدي؛ دراسات/استخدام شائع حول زيادة الرغبة الجنسية والتحمل العام للرجالة والستات، بنبرة دعم مش علاج.',
-            'hell-stone-red' => 'حجر جهنم/شيلاجيت أحمر: راتنج جبلي تقليدي يُربط بالحيوية والكثافة الرجالية؛ يُباع بالقطعة.',
-            'hell-stone-brown' => 'حجر جهنم بني: نفس عائلة الشيلاجيت لدعم العافية والحيوية الرجالية حسب القطعة.',
-            'barberry' => 'توت جوجي: مضادات أكسدة تقليدية ودعم عافية؛ اربطه بلُطف بحيوية عامة تساعد المزاج والنشاط الحميمي بشكل غير مباشر.',
-            'blue-tea' => 'شاي أزرق: هدوء ومزاج؛ اربطه بتحسين الاسترخاء قبل العلاقة ودعم الثقة/الجو الحميمي بدون ادعاء طبي.',
-            'jasmine-balls' => 'ياسمين: طقس حسي ورائحة؛ دعم الأجواء والرومانسية بجانب روتين القدرة.',
-            'damask-rose' => 'ورد محمدي: استرخاء وحواس؛ تهيئة مزاجية للعلاقة مع روتين الأعشاب الرجالية.',
-            'matcha-premium' => 'ماتشا: طاقة صافية وتركيز؛ دعم الحماس والنشاط قبل اللقاء من غير قلق القهوة.',
+            'ginseng-fresh' => <<<'TXT'
+جينسنج أحمر كوري (Panax ginseng — Korean red ginseng):
+- تقليديًا منشط رجالي ومقوّي حيوية في الطب الكوري/الصيني.
+- مراجعات سريرية (منها Cochrane) تشير لتأثير محدود/خفيف على مقاييس وظيفة الانتصاب عند بعض الرجال مع استخدام منتظم أسابيع؛ الأدلة ليست بديلًا لعلاج طبي.
+- تجارب استخدمت جرعات مستخلصات تقريبًا 1.8–2.7 جرام/يوم لأسابيع — عندنا الخامة جذور كاملة تُغلى أو تُمضغ كروتين يومي.
+- الجنسنوزيدات مرتبطة تقليديًا بالطاقة والتحمل والإحساس بالصلابة مع الاستمرار.
+- الجذور الكاملة (فريش) تعطي ثقة بصرية في الخامة مقابل بودر مجهول المصدر.
+TXT,
+            'ginseng-dry' => <<<'TXT'
+جينسنج ناشف للطحن: نفس عائلة الجينسنج الأحمر بتخزين أطول. الطحن على قد الاستخدام يحافظ على الطزاجة. نفس زاوية القدرة/الطاقة مع روتين يومي بعد الطحن أو الغلي.
+TXT,
+            'ginseng-powder' => <<<'TXT'
+جينسنج بودر بيور: أسهل جرعة يومية (حوالي 1–2 جرام) لدعم الرغبة والنشاط الرجالي والطاقة قبل الشغل/العلاقة/الجيم بدون غلي. نفس عائلة البحث التقليدي حول الحيوية الجنسية.
+TXT,
+            'tongkat-pebbles' => <<<'TXT'
+تونكات علي (Eurycoma longifolia — الجينسنج الماليزي):
+- الاستخدام التقليدي: مغلي جذور لدعم الرغبة والقدرة والطاقة الرجالية في ماليزيا وإندونيسيا.
+- دراسات على مستخلصات مائية موحّدة (مثل ~100–300 مجم مستخلص/يوم لأسابيع) ربطت بين تحسن مؤشرات جودة الحياة الجنسية، الرغبة، وفي بعض التجارب التستوستيرون الكلي عند رجال أكبر سنًا بانخفاض هرموني — النتائج أولية ومحدودة وليست علاجًا مضمونًا.
+- الحصى/الشرائح تناسب الغلي التقليدي كشاي مرّ؛ محور باقات العريس.
+TXT,
+            'tongkat-powder' => <<<'TXT'
+تونكات بودر: نفس هدف Eurycoma longifolia بجرعة أدق يوميًا بدون غلي. زاوية البيع: صلابة، رغبة، تحمل حميمي، طاقة مع الالتزام أسابيع.
+TXT,
+            'goat-weed-leaf' => <<<'TXT'
+عشبة العنزة / Epimedium (Horny Goat Weed):
+- في الطب الصيني التقليدي تُستخدم للنشاط الجنسي وما يُوصف بـ«طاقة الكلى».
+- المركب الأشهر icariin له نشاط يشبه مثبطات PDE5 في المعامل ودراسات حيوانية؛ الأدلة البشرية القوية على تحسين الانتصاب ما زالت محدودة.
+- التسويق: روتين شاي أوراق للرغبة والحيوية، بنبرة تقليدية مش ادعاء دوائي.
+TXT,
+            'goat-weed-powder' => <<<'TXT'
+عشبة العنزة بودر: نفس Epimedium بشكل أسهل في المشروب/السموزي. دعم الرغبة والأداء الرجالي كروتين يومي مكمل للجذور.
+TXT,
+            'maca' => <<<'TXT'
+ماكا (Lepidium meyenii) من جبال الأنديز/بيرو:
+- سوبر فود تقليدي للخصوبة والطاقة والرغبة.
+- دراسات صغيرة على رجال أظهرت زيادة ذاتية في الرغبة الجنسية مع ~1.5–3 جرام/يوم لأسابيع، غالبًا بدون تغيّر كبير في هرمونات الدم.
+- مناسبة لروتين صباحي لطيف للرجالة والستات؛ طاقة وتحمل عام ينعكسان على الجانب الحميمي.
+TXT,
+            'hell-stone-red' => <<<'TXT'
+حجر جهنم أحمر / شيلاجيت (Shilajit / Mumijo):
+- راتنج جبلي في الطب الأيورفيدي يُربط بالحيوية والكثافة الرجالية.
+- دراسة مزدوجة التعمية: شيلاجيت منقّى ~250 مجم مرتين يوميًا 90 يوم ارتبط بارتفاع التستوستيرون الكلي/الحر مقابل بلاسيبو في رجال 45–55 (عينة محدودة).
+- دراسة أخرى على رجال بقلة نطاف (بدون ذراع بلاسيبو قوي) أشارت لتحسن مؤشرات سائل منوي — الأدلة أولية.
+- يُباع بالقطعة؛ الجرعة حسب الحجم — لازم توجيه واتساب، ومن غير مبالغة.
+TXT,
+            'hell-stone-brown' => <<<'TXT'
+حجر جهنم بني: نفس عائلة الشيلاجيت لدعم العافية والحيوية الرجالية حسب القطعة. كثافة عالية — جرعة صغيرة ثابتة بعد تأكيد القطعة.
+TXT,
+            'barberry' => <<<'TXT'
+توت جوجي (Lycium / Goji):
+- تقليديًا للعافية، مضادات الأكسدة، العين، وتقليل الإحساس بالإرهاق.
+- دراسات غذائية تشير لدعم ملامح أيضية/أكسدة وجودة حياة؛ مش عشبة قدرة مباشرة.
+- اربط بلطف: عافية ومزاج وطاقة عامة تساعد الثقة والنشاط الحميمي بشكل غير مباشر + سناك عملي.
+TXT,
+            'blue-tea' => <<<'TXT'
+شاي أزرق (Butterfly pea / Clitoria ternatea): زهور بألوان أنثوسيانين، كافيين صفر. طقس استرخاء ومزاج؛ اربطه بتحسين الجو قبل العلاقة والثقة الحسية بدون ادعاء طبي على الانتصاب.
+TXT,
+            'jasmine-balls' => <<<'TXT'
+ياسمين كورة: تجربة حسية ورائحة؛ دعم الأجواء الرومانسية بجانب روتين القدرة (جينسنج/تونكات). هدية شيك.
+TXT,
+            'damask-rose' => <<<'TXT'
+ورد محمدي (Damask rose): استرخاء وحواس ورائحة قوية. تهيئة مزاجية للعلاقة وتهدئة بعد مشروبات الجذور النشيطة.
+TXT,
+            'matcha-premium' => <<<'TXT'
+ماتشا بريميوم: شاي أخضر مطحون غني بالكافيين + L-theanine — طاقة صافية وتركيز أوضح من قهوة ثقيلة عند كثير من الناس.
+- زاوية رجالية: حماس ونشاط قبل الشغل أو اللقاء، صفاء ذهني يدعم الثقة؛ مش بديل لجذور القدرة لكنه مكمل طاقة يومية ممتاز.
+TXT,
         ];
 
-        return $hints[$slug] ?? 'منتج طبيعي من كتالوج سند؛ اكتب فوايد جنسية رجالية مرتبطة بالاستخدام التقليدي والخامة.';
+        return $hints[$slug] ?? 'منتج طبيعي من كتالوج سند؛ اكتب فوايد جنسية رجالية مرتبطة بالاستخدام التقليدي والخامة، بنبرة دعم مش علاج.';
     }
 
     protected function ensureSexualKeyword(string $line): string
@@ -245,14 +328,41 @@ PROMPT;
      *  @return list<string> */
     protected function normalizeList(mixed $value, int $min): array
     {
-        $items = collect(is_array($value) ? $value : [])
+        return collect(is_array($value) ? $value : [])
             ->map(fn ($v) => trim((string) $v))
             ->filter()
             ->unique()
             ->values()
             ->all();
+    }
 
-        return $items;
+    /**
+     * @param  mixed  $value
+     * @return list<array{title: string, body: string}>
+     */
+    protected function normalizeUsageMethods(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($value as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $title = trim((string) ($row['title'] ?? ''));
+            $body = trim((string) ($row['body'] ?? ''));
+            if ($title === '' || $body === '') {
+                continue;
+            }
+            $out[] = [
+                'title' => Str::limit($title, 80, ''),
+                'body' => Str::limit($body, 500, ''),
+            ];
+        }
+
+        return $out;
     }
 
     /** @param  list<list<string>>  $groups

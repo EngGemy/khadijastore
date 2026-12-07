@@ -104,7 +104,9 @@
                 <div class="hero-copy">
                     @if ($loop->first)
                         <div class="hero-heritage" aria-label="خبرة ٥٠ عامًا">
+                            <span class="hero-heritage-glow" aria-hidden="true"></span>
                             <span class="hero-heritage-ring" aria-hidden="true"></span>
+                            <span class="hero-heritage-ring hero-heritage-ring-inner" aria-hidden="true"></span>
                             <span class="hero-heritage-num" x-data="heritageCount(50)" x-text="n">٥٠</span>
                             <span class="hero-heritage-label">عام خبرة</span>
                         </div>
@@ -153,7 +155,9 @@
             <article class="hero-slide is-active">
                 <div class="hero-copy">
                     <div class="hero-heritage" aria-label="خبرة ٥٠ عامًا">
+                        <span class="hero-heritage-glow" aria-hidden="true"></span>
                         <span class="hero-heritage-ring" aria-hidden="true"></span>
+                        <span class="hero-heritage-ring hero-heritage-ring-inner" aria-hidden="true"></span>
                         <span class="hero-heritage-num" x-data="heritageCount(50)" x-text="n">٥٠</span>
                         <span class="hero-heritage-label">عام خبرة</span>
                     </div>
@@ -242,14 +246,82 @@
     <div class="container">
         <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
             @foreach ($badges as $b)
-                <li class="flex min-h-[72px] items-start gap-3 rounded-[20px] bg-white p-4 shadow-card">
-                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf/10 text-leaf"><x-icon :name="$b['icon'] ?? 'check'" class="h-6 w-6"/></span>
+                <li class="flex min-h-[76px] items-start gap-3.5 rounded-[20px] bg-white p-4 ring-1 ring-cream-300/80 shadow-card">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf/10 text-leaf"><x-icon :name="$b['icon'] ?? 'check'" class="h-5 w-5"/></span>
                     <span>
-                        <span class="block font-display font-bold leading-tight text-leaf">{{ $b['text'] ?? '' }}</span>
+                        <span class="block font-display text-[15px] font-semibold leading-snug text-ink">{{ $b['text'] ?? '' }}</span>
                     </span>
                 </li>
             @endforeach
         </ul>
+    </div>
+</section>
+@endif
+
+{{-- Brand story (raised high under trust) --}}
+<section class="section about-story" aria-labelledby="about-title" x-data="aboutStory()">
+    <div class="container grid gap-8 md:grid-cols-2 md:gap-12 md:items-center">
+        <div class="about-story-copy" :class="{ 'is-in': shown }">
+            <p class="eyebrow">مين هو {{ setting('store_name') }}؟</p>
+            <h2 id="about-title" class="h2 mt-1">{{ site_text('home_about_title') }}</h2>
+            <p class="mt-4 leading-8 text-cream/85">{{ site_text('home_about_text', ['products' => $top->take(6)->pluck('name')->implode('، ') ?: 'الأعشاب والجذور الطبيعية']) }}</p>
+            <ul class="about-story-pills" aria-label="أبرز نقاط سند">
+                <li>خبرة ٥٠ عامًا</li>
+                <li>طب بديل وأعشاب</li>
+                <li>من أفضل المستوردين</li>
+            </ul>
+            <p class="mt-4 text-xs leading-6 text-cream/55">{{ site_text('disclaimer') }}</p>
+        </div>
+        <div class="about-story-stage" :class="{ 'is-in': shown }" aria-hidden="true">
+            <div class="about-story-aura"></div>
+            <div class="about-story-orbits">
+                <span class="about-orbit about-orbit-a"></span>
+                <span class="about-orbit about-orbit-b"></span>
+                <span class="about-orbit about-orbit-c"></span>
+            </div>
+            <div class="about-story-core">
+                <span class="about-story-badge">من أفضل المستوردين</span>
+                <span class="about-story-years"><b x-text="n">٥٠</b></span>
+                <span class="about-story-unit">عامًا من الخبرة</span>
+                <span class="about-story-caption">في الأعشاب والطب البديل<br>بمصر والعالم العربي</span>
+            </div>
+            <span class="about-spark about-spark-1"></span>
+            <span class="about-spark about-spark-2"></span>
+            <span class="about-spark about-spark-3"></span>
+            <span class="about-spark about-spark-4"></span>
+        </div>
+        @if (setting('brand_video'))
+            <div class="md:col-span-2 overflow-hidden rounded-[20px] bg-black ring-1 ring-cream/15">
+                <video src="{{ media_url(setting('brand_video')) }}" controls muted playsinline preload="none" poster="{{ media_url(setting('hero_image')) }}" class="aspect-video w-full object-cover" aria-label="فيديو {{ setting('store_name') }}"></video>
+            </div>
+        @elseif ($faq->isNotEmpty())
+            <div class="md:col-span-2">
+                <h2 class="font-display text-2xl font-bold">أسئلة بتتسأل كتير</h2>
+                <div class="mt-4 grid gap-2 md:grid-cols-2">
+                    @foreach ($faq->filter(fn ($f) => ($f['home'] ?? true))->take(4) as $f)
+                        <details class="group rounded-[20px] bg-cream/[.06]" @if ($loop->first) open @endif>
+                            <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">{{ $f['q'] }}<span class="text-xl text-gold-light transition group-open:rotate-45" aria-hidden="true">+</span></summary>
+                            <p class="px-5 pb-4 leading-8 text-cream/85">{{ $f['a'] }}</p>
+                        </details>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </div>
+</section>
+
+@if ($faq->isNotEmpty() && setting('brand_video'))
+<section class="section border-t border-cream/10">
+    <div class="container max-w-3xl">
+        <h2 class="h2 mb-5">أسئلة بتتسأل كتير</h2>
+        <div class="space-y-2">
+            @foreach ($faq as $f)
+                <details class="group rounded-[20px] bg-cream/[.06]">
+                    <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">{{ $f['q'] }}<span class="text-xl text-gold-light transition group-open:rotate-45" aria-hidden="true">+</span></summary>
+                    <p class="px-5 pb-4 leading-8 text-cream/85">{{ $f['a'] }}</p>
+                </details>
+            @endforeach
+        </div>
     </div>
 </section>
 @endif
@@ -399,72 +471,6 @@
                 </li>
             @endforeach
         </ol>
-    </div>
-</section>
-@endif
-
-{{-- 8) Brand story --}}
-<section class="section about-story" aria-labelledby="about-title" x-data="aboutStory()">
-    <div class="container grid gap-8 md:grid-cols-2 md:gap-12 md:items-center">
-        <div class="about-story-copy" :class="{ 'is-in': shown }">
-            <p class="eyebrow">مين هو {{ setting('store_name') }}؟</p>
-            <h2 id="about-title" class="h2 mt-1">{{ site_text('home_about_title') }}</h2>
-            <p class="mt-4 leading-8 text-cream/85">{{ site_text('home_about_text', ['products' => $top->take(6)->pluck('name')->implode('، ') ?: 'الأعشاب والجذور الطبيعية']) }}</p>
-            <ul class="about-story-pills" aria-label="أبرز نقاط سند">
-                <li>خبرة ٥٠ عامًا</li>
-                <li>طب بديل وأعشاب</li>
-                <li>من أفضل المستوردين</li>
-            </ul>
-            <p class="mt-4 text-xs leading-6 text-cream/55">{{ site_text('disclaimer') }}</p>
-        </div>
-        <div class="about-story-stage" :class="{ 'is-in': shown }" aria-hidden="true">
-            <div class="about-story-orbits">
-                <span class="about-orbit about-orbit-a"></span>
-                <span class="about-orbit about-orbit-b"></span>
-                <span class="about-orbit about-orbit-c"></span>
-            </div>
-            <div class="about-story-core">
-                <span class="about-story-years"><b x-text="n">٥٠</b></span>
-                <span class="about-story-unit">عامًا</span>
-                <span class="about-story-caption">خبرة في الأعشاب<br>والطب البديل</span>
-            </div>
-            <span class="about-spark about-spark-1"></span>
-            <span class="about-spark about-spark-2"></span>
-            <span class="about-spark about-spark-3"></span>
-        </div>
-        @if (setting('brand_video'))
-            <div class="md:col-span-2 overflow-hidden rounded-[20px] bg-black ring-1 ring-cream/15">
-                <video src="{{ media_url(setting('brand_video')) }}" controls muted playsinline preload="none" poster="{{ media_url(setting('hero_image')) }}" class="aspect-video w-full object-cover" aria-label="فيديو {{ setting('store_name') }}"></video>
-            </div>
-        @elseif ($faq->isNotEmpty())
-            <div class="md:col-span-2">
-                <h2 class="font-display text-2xl font-bold">أسئلة بتتسأل كتير</h2>
-                <div class="mt-4 grid gap-2 md:grid-cols-2">
-                    @foreach ($faq->filter(fn ($f) => ($f['home'] ?? true))->take(4) as $f)
-                        <details class="group rounded-[20px] bg-cream/[.06]" @if ($loop->first) open @endif>
-                            <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">{{ $f['q'] }}<span class="text-xl text-gold-light transition group-open:rotate-45" aria-hidden="true">+</span></summary>
-                            <p class="px-5 pb-4 leading-8 text-cream/85">{{ $f['a'] }}</p>
-                        </details>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-    </div>
-</section>
-
-{{-- 9) FAQ (if brand video took the side slot) --}}
-@if ($faq->isNotEmpty() && setting('brand_video'))
-<section class="section border-t border-cream/10">
-    <div class="container max-w-3xl">
-        <h2 class="h2 mb-5">أسئلة بتتسأل كتير</h2>
-        <div class="space-y-2">
-            @foreach ($faq as $f)
-                <details class="group rounded-[20px] bg-cream/[.06]">
-                    <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">{{ $f['q'] }}<span class="text-xl text-gold-light transition group-open:rotate-45" aria-hidden="true">+</span></summary>
-                    <p class="px-5 pb-4 leading-8 text-cream/85">{{ $f['a'] }}</p>
-                </details>
-            @endforeach
-        </div>
     </div>
 </section>
 @endif

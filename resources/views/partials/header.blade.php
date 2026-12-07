@@ -14,15 +14,15 @@
 
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5" aria-label="{{ setting('store_name') }} – الرئيسية">
             <img src="{{ asset('icons/icon-192.png') }}" alt="شعار {{ setting('store_name') }}" width="44" height="44" class="h-9 w-9 rounded-full object-cover ring-1 ring-cream/15 md:h-11 md:w-11">
-            <span class="font-display text-xl font-extrabold max-md:hidden md:text-2xl">{{ setting('store_name') }}</span>
+            <span class="font-display text-xl font-bold max-md:hidden md:text-2xl">{{ setting('store_name') }}</span>
         </a>
 
         <nav class="hidden flex-1 items-center gap-1 md:flex" aria-label="القائمة الرئيسية">
             @foreach ($nav as [$r, $label])
                 <a href="{{ route($r) }}" @class([
                     'rounded-full px-4 py-2 text-[15px] font-semibold transition',
-                    'bg-gold/15 text-gold-light ring-1 ring-gold/50' => request()->routeIs($r),
-                    'hover:bg-cream/5' => ! request()->routeIs($r),
+                    'bg-gold/12 text-gold-light ring-1 ring-gold/35' => request()->routeIs($r),
+                    'text-cream/80 hover:bg-cream/5 hover:text-cream' => ! request()->routeIs($r),
                 ]) @if (request()->routeIs($r)) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
         </nav>

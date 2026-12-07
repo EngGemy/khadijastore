@@ -38,7 +38,7 @@
         @if ($p->video)<span class="absolute bottom-2.5 left-2.5 grid h-8 w-8 place-items-center rounded-full bg-night/70 text-cream" title="فيه فيديو"><x-icon name="play" class="h-3.5 w-3.5"/></span>@endif
     </a>
     <div class="flex flex-1 flex-col p-3 md:p-4">
-        <h3 class="font-bold leading-snug text-ink md:text-[15px]"><a href="{{ route('product', $p) }}" class="hover:text-leaf">{{ $p->name }}</a></h3>
+        <h3 class="font-semibold leading-snug text-ink md:text-[15px]"><a href="{{ route('product', $p) }}" class="hover:text-leaf">{{ $p->name }}</a></h3>
         @if ($p->subtitle)<p class="mt-0.5 line-clamp-1 text-xs text-muted">{{ $p->subtitle }}</p>@endif
 
         @if ($options->count() > 1)

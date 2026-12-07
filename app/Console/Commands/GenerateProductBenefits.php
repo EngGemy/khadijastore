@@ -5,7 +5,9 @@ namespace App\Console\Commands;
 use App\Models\Product;
 use App\Services\GeminiProductBenefitsWriter;
 use App\Support\ProductBenefits;
+use App\Support\ProductUsage;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 use Throwable;
 
 class GenerateProductBenefits extends Command
@@ -15,7 +17,7 @@ class GenerateProductBenefits extends Command
         {--dry-run : من غير حفظ في الداتابيز}
         {--fallback : استخدم البنك المحلي من غير Gemini}';
 
-    protected $description = 'Gemini يوصف كل منتج ويكتب ≥20 فايدة صحة جنسية + طاقة + مناعة ويضيفهم للمنتج';
+    protected $description = 'Gemini يوصف كل منتج ويكتب ≥20 فايدة صحة جنسية + طاقة + مناعة + طرق استخدام ويحفظهم';
 
     public function handle(GeminiProductBenefitsWriter $writer): int
     {
@@ -47,14 +49,20 @@ class GenerateProductBenefits extends Command
                 if ($this->option('fallback')) {
                     $payload = $this->localPack($product);
                     if (! $dry) {
-                        $product->update(['benefits' => $payload['benefits']]);
+                        $product->update([
+                            'benefits' => $payload['benefits'],
+                            'how_to_use' => $payload['how_to_use'],
+                            'usage_methods' => $payload['usage_methods'],
+                            'meta_description' => Str::limit(strip_tags((string) $product->description), 155, ''),
+                        ]);
                     }
                 } else {
                     $payload = $writer->writeFor($product, persist: ! $dry);
                 }
 
                 $sex = collect($payload['benefits'])->filter(fn ($b) => ProductBenefits::group($b) === 'sexual')->count();
-                $this->info('  ✓ source='.$payload['source'].' total='.count($payload['benefits'])." sexual={$sex}");
+                $methods = count($payload['usage_methods'] ?? []);
+                $this->info('  ✓ source='.$payload['source'].' total='.count($payload['benefits'])." sexual={$sex} methods={$methods}");
                 if ($sex < 20) {
                     $this->warn('  ! أقل من 20 فايدة جنسية');
                 }
@@ -73,7 +81,9 @@ class GenerateProductBenefits extends Command
         return $ok === $products->count() ? self::SUCCESS : self::FAILURE;
     }
 
-    /** @return array{description: string, benefits: list<string>, source: string} */
+    /**
+     * @return array{description: string, benefits: list<string>, how_to_use: string, usage_methods: list<array{title: string, body: string}>, source: string}
+     */
     private function localPack(Product $product): array
     {
         $benefits = ProductBenefits::bySlug()[$product->slug] ?? ProductBenefits::pack([], $product->slug);
@@ -88,10 +98,13 @@ class GenerateProductBenefits extends Command
         }
 
         $rest = collect($benefits)->reject(fn ($b) => ProductBenefits::group($b) === 'sexual')->values()->all();
+        $usage = ProductUsage::forSlug($product->slug);
 
         return [
             'description' => (string) $product->description,
             'benefits' => array_values(array_unique([...$sexual->all(), ...$rest])),
+            'how_to_use' => $usage['how_to_use'],
+            'usage_methods' => $usage['usage_methods'],
             'source' => 'fallback',
         ];
     }

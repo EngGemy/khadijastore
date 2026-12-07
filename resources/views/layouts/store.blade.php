@@ -8,7 +8,7 @@
     $robots = trim($__env->yieldContent('robots')) ?: 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
     $ogType = trim($__env->yieldContent('og_type')) ?: 'website';
     $ogAlt = title_limit(trim($__env->yieldContent('og_image_alt')) ?: $pageTitle, 90);
-    $fonts = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
+    $fonts = 'https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
 @endphp
 <!doctype html>
 <html lang="ar-EG" dir="rtl">
@@ -57,7 +57,7 @@
 
     {{-- ===== Installable app (PWA) + mobile chrome ===== --}}
     <link rel="manifest" href="{{ route('manifest') }}">
-    <meta name="theme-color" content="#0E1A07">
+    <meta name="theme-color" content="#141F16">
     <meta name="color-scheme" content="dark">
     <meta name="application-name" content="{{ setting('store_name') }}">
     <meta name="mobile-web-app-capable" content="yes">

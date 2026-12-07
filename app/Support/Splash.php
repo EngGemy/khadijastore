@@ -11,7 +11,7 @@ use Illuminate\Support\HtmlString;
  */
 class Splash
 {
-    public const BG = [14, 26, 7]; // #0E1A07, same as theme_color
+    public const BG = [20, 31, 22]; // #141F16, same as theme_color
 
     /** [css width, css height, pixel ratio] of every portrait iPhone / iPad screen. */
     public const DEVICES = [
