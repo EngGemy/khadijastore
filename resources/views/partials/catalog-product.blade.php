@@ -69,9 +69,15 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h4 id="benefits-{{ $product->slug }}" class="text-[13px] font-bold tracking-wide text-gold-light">الفوايد · {{ $allBenefits->count() }}</h4>
                     <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                        <span class="rounded-full bg-gold/20 px-2 py-1 text-gold-light">{{ $isFemale ? 'حيوية' : 'قدرة' }} {{ $byGroup->get('sexual', collect())->count() }}</span>
-                        <span class="rounded-full bg-leaf/40 px-2 py-1 text-cream">طاقة {{ $byGroup->get('energy', collect())->count() }}</span>
-                        <span class="rounded-full bg-cream/10 px-2 py-1 text-cream/80">مناعة {{ $byGroup->get('immunity', collect())->count() }}</span>
+                        @if ($isFemale)
+                            <span class="rounded-full bg-gold/20 px-2 py-1 text-gold-light">جنسية {{ $byGroup->get('sexual', collect())->count() }}</span>
+                            <span class="rounded-full bg-rose/25 px-2 py-1 text-cream">بشرة {{ $byGroup->get('skin', collect())->count() }}</span>
+                            <span class="rounded-full bg-leaf/40 px-2 py-1 text-cream">نفسية {{ $byGroup->get('mental', collect())->count() }}</span>
+                        @else
+                            <span class="rounded-full bg-gold/20 px-2 py-1 text-gold-light">قدرة {{ $byGroup->get('sexual', collect())->count() }}</span>
+                            <span class="rounded-full bg-leaf/40 px-2 py-1 text-cream">طاقة {{ $byGroup->get('energy', collect())->count() }}</span>
+                            <span class="rounded-full bg-cream/10 px-2 py-1 text-cream/80">مناعة {{ $byGroup->get('immunity', collect())->count() }}</span>
+                        @endif
                     </div>
                 </div>
                 @foreach ($catalogSections as $gKey => $preview)

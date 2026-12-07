@@ -64,15 +64,16 @@
         $media->splice(1, 0, [['type' => 'video', 'src' => $product->video_url, 'thumb' => $product->poster_url, 'alt' => 'فيديو '.$product->name]]);
     }
     $rating = $reviews->isNotEmpty() ? $reviews->avg('rating') : null;
-    $audienceUsage = \App\Support\ProductUsage::forSlug($product->slug, $audience ?? null);
-    $usageMethods = ($audience ?? null) === 'female'
+    $activeAudience = $audience ?? \App\Support\Audience::current() ?? \App\Support\Audience::MALE;
+    $isFemaleProductPage = $activeAudience === \App\Support\Audience::FEMALE;
+    $audienceUsage = \App\Support\ProductUsage::forSlug($product->slug, $activeAudience);
+    $usageMethods = $isFemaleProductPage
         ? ($audienceUsage['usage_methods'] ?? [])
         : ($product->usage_methods ?: ($audienceUsage['usage_methods'] ?? []));
-    $howSteps = how_to_steps(
-        ($audience ?? null) === 'female'
-            ? ($audienceUsage['how_to_use'] ?? $product->how_to_use)
-            : $product->how_to_use
-    );
+    $usageIntro = $isFemaleProductPage
+        ? ($audienceUsage['how_to_use'] ?? $product->how_to_use)
+        : ($product->how_to_use ?: ($audienceUsage['how_to_use'] ?? null));
+    $howSteps = how_to_steps($usageIntro);
 @endphp
 
 @section('content')
@@ -262,17 +263,36 @@
     @endif
 
     @if (!empty($usageMethods))
-    <section id="usage-methods" class="mt-12 scroll-mt-24">
-        <p class="eyebrow">أكتر من طريقة</p>
-        <h2 class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">طرق الاستخدام</h2>
-        <div class="grid gap-3 md:grid-cols-2">
-            @foreach ($usageMethods as $method)
-                <div class="rounded-[18px] border border-cream-400 bg-white p-4">
-                    <h3 class="font-display text-lg font-bold text-leaf">{{ $method['title'] ?? 'طريقة' }}</h3>
-                    <p class="mt-2 text-[15px] leading-7 text-ink/85">{{ $method['body'] ?? '' }}</p>
-                </div>
+    <section id="usage-methods" class="mt-12 scroll-mt-24" aria-labelledby="usage-methods-title">
+        <p class="eyebrow">{{ $isFemaleProductPage ? '٨ طرق تحضير واستخدام' : 'أكتر من طريقة' }}</p>
+        <h2 id="usage-methods-title" class="mt-1 font-display text-2xl font-bold md:text-3xl">{{ $isFemaleProductPage ? 'طرق التحضير والاستخدام' : 'طرق الاستخدام' }}</h2>
+        @if (!empty($usageIntro))
+            <p class="mt-3 max-w-3xl text-[15px] leading-8 text-ink/85">{{ $usageIntro }}</p>
+        @endif
+        <p class="mt-2 text-sm text-muted">
+            <span class="font-bold text-leaf">{{ count($usageMethods) }}</span>
+            {{ $isFemaleProductPage ? 'طرق جاهزة تختاري منها وتلتزمي بروتين يناسبك' : 'طرق عملية للاستخدام اليومي' }}
+        </p>
+        <ol class="mt-5 grid list-none gap-4 md:grid-cols-2">
+            @foreach ($usageMethods as $i => $method)
+                <li @class([
+                    'relative flex gap-4 rounded-[20px] border p-4 md:p-5',
+                    'border-rose-soft/50 bg-gradient-to-br from-rose-blush/40 to-white' => $isFemaleProductPage,
+                    'border-cream-400 bg-white' => ! $isFemaleProductPage,
+                ])>
+                    <span @class([
+                        'grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-display text-lg font-extrabold',
+                        'bg-rose text-cream' => $isFemaleProductPage,
+                        'bg-leaf text-cream' => ! $isFemaleProductPage,
+                    ]) aria-hidden="true">{{ $i + 1 }}</span>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="font-display text-lg font-bold text-ink">{{ $method['title'] ?? 'طريقة' }}</h3>
+                        <p class="mt-2 text-[15px] leading-7 text-ink/85">{{ $method['body'] ?? '' }}</p>
+                    </div>
+                </li>
             @endforeach
-        </div>
+        </ol>
+        <a href="{{ wa_link('عايز أستفسر عن طريقة استخدام '.$product->name) }}" target="_blank" rel="noopener" class="btn-wa mt-5 inline-flex h-11 items-center gap-2 px-4 text-sm"><x-icon name="wa" class="h-5 w-5"/>{{ $isFemaleProductPage ? 'اسألي عن الجرعة المناسبة' : 'اسأل عن الجرعة المناسبة' }}</a>
     </section>
     @elseif ($howSteps)
     <section id="how-to-use" class="mt-12 scroll-mt-24" aria-labelledby="how-title">
@@ -301,10 +321,10 @@
     <section class="mt-12" x-data="{ days: {{ max(7, (int) $product->take_days ?: 7) }}, dose: {{ (float) $product->dose_grams }} }">
         <div class="rounded-[20px] border border-cream-400 bg-white p-5 md:p-6">
             <h2 class="font-display text-xl font-bold text-ink md:text-2xl">حاسبة الكمية التقريبية</h2>
-            <p class="mt-1 text-sm text-muted">حسب الجرعة الافتراضية للمنتج — استشرنا لو عندك حالة خاصة.</p>
-            <label class="mt-4 block text-sm" for="dose-days">كام يوم هتستخدم؟</label>
+            <p class="mt-1 text-sm text-muted">{{ $isFemaleProductPage ? 'حسب الجرعة الافتراضية للمنتج — استشيرينا لو عندك حالة خاصة.' : 'حسب الجرعة الافتراضية للمنتج — استشرنا لو عندك حالة خاصة.' }}</p>
+            <label class="mt-4 block text-sm" for="dose-days">{{ $isFemaleProductPage ? 'كام يوم هتستخدمي؟' : 'كام يوم هتستخدم؟' }}</label>
             <input id="dose-days" type="range" min="7" max="60" step="1" x-model.number="days" class="mt-2 w-full accent-[#B8863A]">
-            <p class="mt-3 text-[15px]">هتحتاج تقريبًا <b class="text-gold-light" x-text="Math.ceil(days * dose) + ' جرام'"></b>
+            <p class="mt-3 text-[15px]">{{ $isFemaleProductPage ? 'هتحتاجي تقريبًا' : 'هتحتاج تقريبًا' }} <b class="text-gold-light" x-text="Math.ceil(days * dose) + ' جرام'"></b>
                 · حوالي <b x-text="egp(Math.ceil(days * dose) * {{ (float) ($product->price_per_gram ?: 0) }})"></b></p>
         </div>
     </section>

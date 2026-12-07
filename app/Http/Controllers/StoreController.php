@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Review;
 use App\Models\Variant;
 use App\Services\ProductAffinity;
+use App\Support\Audience;
 use App\Support\HerbEffects;
 use Illuminate\Http\Request;
 
@@ -102,7 +103,7 @@ class StoreController extends Controller
             'paired' => $paired,
             'questions' => $questions,
             'compareCandidates' => $compareCandidates,
-            'dimensions' => HerbEffects::dimensions(),
+            'dimensions' => HerbEffects::dimensionsFor(Audience::current()),
         ]);
     }
 

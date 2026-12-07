@@ -418,8 +418,14 @@ class ProductBenefits
     }
 
     /** Ordered sections for UI. */
-    public static function sectionOrder(): array
+    public static function sectionOrder(?string $audience = null): array
     {
+        $audience = Audience::normalize($audience) ?? Audience::current() ?? Audience::MALE;
+
+        if ($audience === Audience::FEMALE) {
+            return FemaleProductBenefits::sectionOrder();
+        }
+
         return ['sexual', 'energy', 'immunity', 'quality'];
     }
 
