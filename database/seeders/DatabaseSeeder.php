@@ -96,7 +96,10 @@ class DatabaseSeeder extends Seeder
         // shipping fee 0 until you set the real prices in «الشحن والمحافظات»
         $govs = ['القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية', 'الدقهلية', 'الغربية', 'المنوفية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح', 'شمال سيناء', 'جنوب سيناء'];
         foreach ($govs as $i => $g) {
-            Governorate::updateOrCreate(['name' => $g], ['sort' => $i]);
+            Governorate::updateOrCreate(
+                ['name' => $g],
+                ['sort' => $i, 'is_active' => true, 'delivery_time' => '2-4 أيام']
+            );
         }
 
         Setting::put([

@@ -354,6 +354,7 @@ document.addEventListener('alpine:init', () => {
             this.quote = data;
         },
         async submit() {
+            if (this.sending || !this.item) return;
             this.sending = true; this.errors = {};
             try {
                 const { data } = await axios.post('/quick-order', { ...this.form, variant_id: this.item.id, qty: this.qty });
@@ -361,13 +362,102 @@ document.addEventListener('alpine:init', () => {
                 localStorage.setItem('sanad_customer', JSON.stringify(keep));
                 window.location = data.redirect;
             } catch (e) {
-                if (e.response?.status === 422) this.errors = e.response.data.errors || {};
-                else if (e.response?.status === 429) Alpine.store('toast').show('طلبات كتير ورا بعض، استنى دقيقة وجرّب تاني', { error: true });
+                if (e.response?.status === 422) {
+                    this.errors = e.response.data.errors || {};
+                    if (!Object.keys(this.errors).length && e.response.data.message) {
+                        Alpine.store('toast').show(e.response.data.message, { error: true });
+                    }
+                } else if (e.response?.status === 429) Alpine.store('toast').show('طلبات كتير ورا بعض، استنى دقيقة وجرّب تاني', { error: true });
                 else Alpine.store('toast').show('حصلت مشكلة في الاتصال، جرّب تاني أو اطلب واتساب', { error: true });
                 this.sending = false;
             }
         },
     });
+
+    // ------------------------------------------------------------ swipe-to-confirm (order submit)
+    Alpine.data('swipeConfirm', () => ({
+        progress: 0,
+        dragging: false,
+        locked: false,
+        threshold: 0.9,
+        _max: 0,
+        _rtl: true,
+        _startX: 0,
+        _startProg: 0,
+        get pct() { return `${Math.round(this.progress * 100)}%`; },
+        get knobStyle() {
+            const travel = Math.max(0, this._max) * this.progress;
+            return this._rtl
+                ? `transform: translateX(${-travel}px)`
+                : `transform: translateX(${travel}px)`;
+        },
+        measure() {
+            const track = this.$refs.track;
+            const knob = this.$refs.knob;
+            if (!track || !knob) return;
+            this._rtl = getComputedStyle(track).direction === 'rtl';
+            this._max = Math.max(0, track.clientWidth - knob.offsetWidth - 8);
+        },
+        isDisabled() {
+            const v = this.$el.getAttribute('data-disabled');
+            return v === '' || v === 'true' || v === '1';
+        },
+        onDown(e) {
+            if (this.locked || this.isDisabled()) return;
+            e.preventDefault();
+            this.measure();
+            this.dragging = true;
+            this._startX = (e.touches?.[0] || e).clientX;
+            this._startProg = this.progress;
+            window.addEventListener('pointermove', this._onMove);
+            window.addEventListener('pointerup', this._onUp);
+            window.addEventListener('pointercancel', this._onUp);
+            window.addEventListener('touchmove', this._onMove, { passive: false });
+            window.addEventListener('touchend', this._onUp);
+            window.addEventListener('touchcancel', this._onUp);
+        },
+        init() {
+            this._onMove = (e) => this.onMove(e);
+            this._onUp = () => this.onUp();
+            this.$nextTick(() => this.measure());
+            window.addEventListener('resize', () => this.measure(), { passive: true });
+        },
+        onMove(e) {
+            if (!this.dragging) return;
+            if (e.cancelable) e.preventDefault();
+            const x = (e.touches?.[0] || e).clientX;
+            const dx = x - this._startX;
+            const delta = this._rtl ? -dx : dx;
+            this.progress = Math.min(1, Math.max(0, this._startProg + delta / Math.max(this._max, 1)));
+        },
+        onUp() {
+            if (!this.dragging) return;
+            this.dragging = false;
+            window.removeEventListener('pointermove', this._onMove);
+            window.removeEventListener('pointerup', this._onUp);
+            window.removeEventListener('pointercancel', this._onUp);
+            window.removeEventListener('touchmove', this._onMove);
+            window.removeEventListener('touchend', this._onUp);
+            window.removeEventListener('touchcancel', this._onUp);
+            if (this.progress >= this.threshold) {
+                this.progress = 1;
+                this.locked = true;
+                if (navigator.vibrate) navigator.vibrate(14);
+                this.$dispatch('swipe-confirm');
+            } else {
+                this.progress = 0;
+            }
+        },
+        reset() {
+            this.progress = 0;
+            this.dragging = false;
+            this.locked = false;
+        },
+        armLoading() {
+            this.progress = 1;
+            this.locked = true;
+        },
+    }));
 
     // ------------------------------------------------------------ «خلّينا نكلمك»: consultation / call / follow-up
     Alpine.data('callback', (types, wa) => ({
@@ -487,15 +577,91 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
-    // ------------------------------------------------------------ checkout (live shipping)
+    // ------------------------------------------------------------ checkout (live shipping + swipe confirm)
     Alpine.data('checkout', (subtotal) => ({
         subtotal, shipping: null, eta: null, sending: false,
+        name: '', phone: '', governorateId: '', address: '',
+        swipeProgress: 0, swipeDragging: false, swipeThreshold: 0.9,
+        _swipeMax: 0, _swipeRtl: true, _swipeStartX: 0, _swipeStartProg: 0,
+        init() {
+            this.name = this.$refs.checkoutForm?.querySelector('#name')?.value || '';
+            this.phone = this.$refs.checkoutForm?.querySelector('#phone')?.value || '';
+            this.governorateId = this.$refs.gov?.value || '';
+            this.address = this.$refs.checkoutForm?.querySelector('#address')?.value || '';
+            this._onSwipeMove = (e) => this.swipeMove(e);
+            this._onSwipeUp = () => this.swipeUp();
+            this.$nextTick(() => this.measureSwipe());
+            window.addEventListener('resize', () => this.measureSwipe(), { passive: true });
+        },
+        get canSwipe() {
+            return !!(this.name?.trim() && this.phone?.trim() && this.governorateId && this.address?.trim());
+        },
+        get swipeKnobStyle() {
+            const travel = Math.max(0, this._swipeMax) * this.swipeProgress;
+            return this._swipeRtl
+                ? `transform: translateX(${-travel}px)`
+                : `transform: translateX(${travel}px)`;
+        },
+        measureSwipe() {
+            const track = this.$refs.swipeTrack;
+            const knob = this.$refs.swipeKnob;
+            if (!track || !knob) return;
+            this._swipeRtl = getComputedStyle(track).direction === 'rtl';
+            this._swipeMax = Math.max(0, track.clientWidth - knob.offsetWidth - 8);
+        },
+        swipeDown(e) {
+            if (!this.canSwipe || this.sending) return;
+            e.preventDefault();
+            this.measureSwipe();
+            this.swipeDragging = true;
+            this._swipeStartX = (e.touches?.[0] || e).clientX;
+            this._swipeStartProg = this.swipeProgress;
+            window.addEventListener('pointermove', this._onSwipeMove);
+            window.addEventListener('pointerup', this._onSwipeUp);
+            window.addEventListener('pointercancel', this._onSwipeUp);
+            window.addEventListener('touchmove', this._onSwipeMove, { passive: false });
+            window.addEventListener('touchend', this._onSwipeUp);
+            window.addEventListener('touchcancel', this._onSwipeUp);
+        },
+        swipeMove(e) {
+            if (!this.swipeDragging) return;
+            if (e.cancelable) e.preventDefault();
+            const x = (e.touches?.[0] || e).clientX;
+            const dx = x - this._swipeStartX;
+            const delta = this._swipeRtl ? -dx : dx;
+            this.swipeProgress = Math.min(1, Math.max(0, this._swipeStartProg + delta / Math.max(this._swipeMax, 1)));
+        },
+        swipeUp() {
+            if (!this.swipeDragging) return;
+            this.swipeDragging = false;
+            window.removeEventListener('pointermove', this._onSwipeMove);
+            window.removeEventListener('pointerup', this._onSwipeUp);
+            window.removeEventListener('pointercancel', this._onSwipeUp);
+            window.removeEventListener('touchmove', this._onSwipeMove);
+            window.removeEventListener('touchend', this._onSwipeUp);
+            window.removeEventListener('touchcancel', this._onSwipeUp);
+            if (this.swipeProgress >= this.swipeThreshold) {
+                this.swipeProgress = 1;
+                if (navigator.vibrate) navigator.vibrate(14);
+                this.confirmSwipe();
+            } else {
+                this.swipeProgress = 0;
+            }
+        },
         async quote(id) {
-            if (!id) return;
+            if (!id) { this.shipping = null; this.eta = null; return; }
             const { data } = await axios.get('/shipping', { params: { governorate_id: id } });
             this.shipping = data.shipping; this.eta = data.delivery_time;
         },
         get total() { return this.subtotal + (this.shipping || 0); },
+        confirmSwipe() {
+            if (this.sending || !this.canSwipe) return;
+            this.swipeProgress = 1;
+            const form = this.$refs.checkoutForm;
+            if (!form) return;
+            if (typeof form.requestSubmit === 'function') form.requestSubmit();
+            else form.submit();
+        },
     }));
 
     // ------------------------------------------------------------ AI herb quiz (gamified)

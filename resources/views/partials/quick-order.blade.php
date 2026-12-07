@@ -83,10 +83,54 @@
             <p class="text-xs text-ink/60" x-show="$store.quick.quote?.delivery_time" x-text="'التوصيل خلال ' + $store.quick.quote?.delivery_time"></p>
         </div>
 
-        <button type="submit" class="btn-leaf shine mt-4 h-14 w-full font-display text-base" :disabled="$store.quick.sending || !$store.quick.item">
-            <span x-show="!$store.quick.sending">أكّد الطلب · الدفع عند الاستلام</span>
-            <span x-show="$store.quick.sending" x-cloak class="inline-flex items-center gap-2"><span class="h-4 w-4 animate-spin rounded-full border-2 border-cream/40 border-t-cream"></span>بنسجل طلبك…</span>
-        </button>
+        <div class="mt-4"
+             x-data="swipeConfirm()"
+             @swipe-confirm="$store.quick.submit()"
+             x-effect="
+                if ($store.quick.sending) armLoading();
+                else if (locked && !$store.quick.sending) reset();
+             "
+             :data-disabled="!$store.quick.item || $store.quick.sending || !$store.quick.form.name || !$store.quick.form.phone || !$store.quick.form.governorate_id || !$store.quick.form.address"
+             :class="{
+                'swipe-confirm': true,
+                'is-dragging': dragging,
+                'is-ready': progress >= threshold,
+                'is-loading': $store.quick.sending,
+                'is-disabled': !$store.quick.item || $store.quick.sending || !$store.quick.form.name || !$store.quick.form.phone || !$store.quick.form.governorate_id || !$store.quick.form.address
+             }"
+             role="slider"
+             tabindex="0"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             :aria-valuenow="Math.round(progress * 100)"
+             aria-label="اسحب لتأكيد الطلب"
+             @keydown.enter.prevent="if (!isDisabled()) { progress = 1; locked = true; $dispatch('swipe-confirm') }"
+             @keydown.space.prevent="if (!isDisabled()) { progress = 1; locked = true; $dispatch('swipe-confirm') }">
+            <div class="swipe-confirm-track" x-ref="track">
+                <div class="swipe-confirm-fill" :style="`width: ${pct}`"></div>
+                <p class="swipe-confirm-label" x-show="!$store.quick.sending">
+                    <span x-show="progress < 0.15">اسحب لتأكيد الطلب</span>
+                    <span x-show="progress >= 0.15 && progress < threshold" x-cloak>كمّل السحب…</span>
+                    <span x-show="progress >= threshold" x-cloak>سيّب عشان يتأكد</span>
+                </p>
+                <p class="swipe-confirm-label" x-show="$store.quick.sending" x-cloak>
+                    <span class="inline-flex items-center gap-2">
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-cream/40 border-t-cream"></span>
+                        بنسجل طلبك…
+                    </span>
+                </p>
+                <button type="button" class="swipe-confirm-knob" x-ref="knob" :style="knobStyle"
+                        @pointerdown="onDown($event)" @touchstart.prevent="onDown($event)"
+                        :disabled="$store.quick.sending || !$store.quick.item"
+                        aria-hidden="true" tabindex="-1">
+                        <x-icon name="next" class="h-5 w-5 swipe-confirm-arrow"/>
+                    </button>
+            </div>
+            <p class="mt-2 text-center text-xs text-ink/55" x-show="!$store.quick.form.governorate_id || !$store.quick.form.address || !$store.quick.form.name || !$store.quick.form.phone">عبّي البيانات وبعدين اسحب للتأكيد</p>
+        </div>
+        @if ($governorates->isEmpty())
+            <p class="mt-2 rounded-2xl border border-clay/30 bg-clay/10 px-3 py-2 text-sm text-clay">المحافظات لسه مش متفعّلة — كلمنا واتساب عشان نثبت الطلب.</p>
+        @endif
         <div class="mt-2.5 flex gap-2 pb-4 md:pb-0">
             <a :href="$store.quick.item?.wa" target="_blank" rel="noopener" class="btn-wa h-12 flex-1">أو اطلب واتساب</a>
             <button type="button" @click="$store.quick.close()" class="btn h-12 border border-cream-400 px-5 text-ink">إلغاء</button>

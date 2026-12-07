@@ -1498,6 +1498,124 @@ html.a11y-reduce-motion *::after {
     background: linear-gradient(270deg, #C9A55C, #B8863A);
 }
 
+/* ---- Swipe to confirm order ---- */
+.swipe-confirm {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+.swipe-confirm.is-disabled {
+    opacity: .55;
+    pointer-events: none;
+}
+.swipe-confirm-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 3.5rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: #E5E2D8;
+    border: 1px solid rgb(58 90 46 / .22);
+    transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.swipe-confirm--gold .swipe-confirm-track {
+    background: rgb(184 134 58 / .16);
+    border-color: rgb(184 134 58 / .4);
+}
+.swipe-confirm-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(270deg, #4A7040 0%, #3A5A2E 55%, #2C4032 100%);
+    transition: width .08s linear, background .3s ease;
+    pointer-events: none;
+}
+.swipe-confirm--gold .swipe-confirm-fill {
+    background: linear-gradient(270deg, #C9A55C 0%, #B8863A 55%, #9A6F2E 100%);
+}
+.swipe-confirm.is-ready .swipe-confirm-fill,
+.swipe-confirm.is-loading .swipe-confirm-fill {
+    background: linear-gradient(270deg, #5F8A4E 0%, #3A5A2E 45%, #1A2A1D 100%);
+}
+.swipe-confirm--gold.is-ready .swipe-confirm-fill,
+.swipe-confirm--gold.is-loading .swipe-confirm-fill {
+    background: linear-gradient(270deg, #D4B36A 0%, #B8863A 45%, #8A6428 100%);
+}
+.swipe-confirm.is-loading .swipe-confirm-track {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(58 90 46 / .28);
+}
+.swipe-confirm--gold.is-loading .swipe-confirm-track {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(184 134 58 / .3);
+}
+.swipe-confirm-label {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding-inline: 3.75rem 1rem;
+    text-align: center;
+    font-family: Cairo, sans-serif;
+    font-size: .95rem;
+    font-weight: 700;
+    color: #1A221C;
+    pointer-events: none;
+    transition: color .2s ease;
+}
+.swipe-confirm.is-ready .swipe-confirm-label,
+.swipe-confirm.is-loading .swipe-confirm-label {
+    color: #F2F0EA;
+}
+.swipe-confirm-knob {
+    position: absolute;
+    inset-block: 4px;
+    inset-inline-start: 4px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: calc(3.5rem - 8px);
+    border-radius: 9999px;
+    background: #3A5A2E;
+    color: #F2F0EA;
+    border: 0;
+    box-shadow: 0 6px 16px rgb(20 31 22 / .28);
+    cursor: grab;
+    transition: background-color .25s ease, transform .12s ease, box-shadow .25s ease;
+}
+.swipe-confirm--gold .swipe-confirm-knob {
+    background: #B8863A;
+    color: #141F16;
+}
+.swipe-confirm.is-dragging .swipe-confirm-knob {
+    cursor: grabbing;
+    box-shadow: 0 10px 22px rgb(20 31 22 / .35);
+}
+.swipe-confirm.is-ready .swipe-confirm-knob,
+.swipe-confirm.is-loading .swipe-confirm-knob {
+    background: #F2F0EA;
+    color: #3A5A2E;
+}
+.swipe-confirm--gold.is-ready .swipe-confirm-knob,
+.swipe-confirm--gold.is-loading .swipe-confirm-knob {
+    background: #141F16;
+    color: #C9A55C;
+}
+.swipe-confirm-arrow {
+    transition: transform .2s ease;
+}
+.swipe-confirm.is-dragging .swipe-confirm-arrow {
+    transform: translateX(-2px);
+}
+.swipe-confirm.is-loading .swipe-confirm-knob {
+    pointer-events: none;
+}
+body.theme-light .swipe-confirm--gold .swipe-confirm-label { color: #1A221C; }
+body.theme-light .swipe-confirm--gold.is-ready .swipe-confirm-label,
+body.theme-light .swipe-confirm--gold.is-loading .swipe-confirm-label { color: #F2F0EA; }
+
 .xp-dock {
     position: fixed;
     z-index: 55;
