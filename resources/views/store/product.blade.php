@@ -69,10 +69,10 @@
 
 @section('content')
 <div x-data="product(@js($variants), @js($media))" class="container pb-36 pt-4 md:pb-16 md:pt-8">
-    <nav class="mb-4 text-sm text-cream/60" aria-label="المسار">
-        <a href="{{ route('shop') }}" class="hover:text-gold-light">المتجر</a>
-        @if ($product->category) <span class="mx-1">/</span><a href="{{ route('shop', ['category' => $product->category->slug]) }}" class="hover:text-gold-light">{{ $product->category->name }}</a>@endif
-        <span class="mx-1">/</span><span aria-current="page" class="text-cream/85">{{ $product->name }}</span>
+    <nav class="mb-4 text-sm text-muted" aria-label="المسار">
+        <a href="{{ route('shop') }}" class="hover:text-leaf">المتجر</a>
+        @if ($product->category) <span class="mx-1">/</span><a href="{{ route('shop', ['category' => $product->category->slug]) }}" class="hover:text-leaf">{{ $product->category->name }}</a>@endif
+        <span class="mx-1">/</span><span aria-current="page" class="text-ink">{{ $product->name }}</span>
     </nav>
 
     <div class="grid gap-8 md:grid-cols-2 md:gap-12">
@@ -108,8 +108,8 @@
             @if ($product->category)
                 <a href="{{ route('shop', ['category' => $product->category->slug]) }}" class="inline-flex rounded-full bg-cream/10 px-3 py-1 text-sm font-bold text-gold-light ring-1 ring-cream/15">{{ $product->category->name }}</a>
             @endif
-            <h1 class="mt-2 font-display text-3xl font-extrabold md:text-[2.75rem] md:leading-tight">{{ $product->name }}</h1>
-            @if ($product->subtitle)<p class="mt-1 text-[15px] text-cream/75">{{ $product->subtitle }}</p>@endif
+            <h1 class="mt-2 font-display text-3xl font-bold text-ink md:text-[2.75rem] md:leading-tight">{{ $product->name }}</h1>
+            @if ($product->subtitle)<p class="mt-1 text-[15px] text-muted">{{ $product->subtitle }}</p>@endif
             @if ($rating)
                 <a href="#reviews" class="mt-3 inline-flex items-center gap-2 text-sm"><span class="flex text-gold">@for ($i = 0; $i < 5; $i++)<x-icon name="star" class="h-4 w-4 {{ $i < round($rating) ? '' : 'opacity-25' }}"/>@endfor</span><span class="text-cream/80">{{ number_format($rating, 1) }} · {{ $reviews->count() }} تقييم</span></a>
             @endif
@@ -294,7 +294,7 @@
             <h2 class="font-display text-xl font-bold md:text-2xl">حاسبة الكمية التقريبية</h2>
             <p class="mt-1 text-sm text-cream/65">حسب الجرعة الافتراضية للمنتج — استشرنا لو عندك حالة خاصة.</p>
             <label class="mt-4 block text-sm" for="dose-days">كام يوم هتستخدم؟</label>
-            <input id="dose-days" type="range" min="7" max="60" step="1" x-model.number="days" class="mt-2 w-full accent-[#E8A33D]">
+            <input id="dose-days" type="range" min="7" max="60" step="1" x-model.number="days" class="mt-2 w-full accent-[#B8863A]">
             <p class="mt-3 text-[15px]">هتحتاج تقريبًا <b class="text-gold-light" x-text="Math.ceil(days * dose) + ' جرام'"></b>
                 · حوالي <b x-text="egp(Math.ceil(days * dose) * {{ (float) ($product->price_per_gram ?: 0) }})"></b></p>
         </div>

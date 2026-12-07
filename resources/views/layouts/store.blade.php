@@ -9,9 +9,10 @@
     $ogType = trim($__env->yieldContent('og_type')) ?: 'website';
     $ogAlt = title_limit(trim($__env->yieldContent('og_image_alt')) ?: $pageTitle, 90);
     $fonts = 'https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
+    $themeLight = ! request()->routeIs('home', 'quiz', 'quiz.result');
 @endphp
 <!doctype html>
-<html lang="ar-EG" dir="rtl">
+<html lang="ar-EG" dir="rtl" @class(['theme-light' => $themeLight])>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -57,8 +58,8 @@
 
     {{-- ===== Installable app (PWA) + mobile chrome ===== --}}
     <link rel="manifest" href="{{ route('manifest') }}">
-    <meta name="theme-color" content="#141F16">
-    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="{{ $themeLight ? '#F2F0EA' : '#141F16' }}">
+    <meta name="color-scheme" content="{{ $themeLight ? 'light' : 'dark' }}">
     <meta name="application-name" content="{{ setting('store_name') }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -94,13 +95,13 @@
     @endif
     @stack('head')
 </head>
-<body data-cart="{{ $cartCount }}" data-route="{{ Route::currentRouteName() }}" class="app-body min-h-screen overflow-x-hidden">
+<body data-cart="{{ $cartCount }}" data-route="{{ Route::currentRouteName() }}" @class(['app-body min-h-screen overflow-x-hidden', 'theme-light' => $themeLight])>
 <div class="statusbar-shim" aria-hidden="true"></div>
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-gold focus:px-4 focus:py-2 focus:text-night">تخطي للمحتوى</a>
 
 @php($stripBanners = store_banners('strip'))
 @foreach ($stripBanners as $strip)
-    <div class="px-3 py-2 text-center text-sm font-bold text-cream" style="background: {{ $strip->bg_color ?: '#2F4A10' }}">
+    <div class="px-3 py-2 text-center text-sm font-semibold text-cream" style="background: {{ $strip->bg_color ?: '#3A5A2E' }}">
         @if ($strip->cta_url)
             <a href="{{ url($strip->cta_url) }}" class="underline-offset-2 hover:underline">
                 {{ $strip->title }}@if($strip->subtitle) — {{ $strip->subtitle }}@endif

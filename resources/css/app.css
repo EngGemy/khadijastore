@@ -23,6 +23,7 @@
     }
     [x-cloak] { display: none !important; }
     :focus-visible { @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-night; }
+    .theme-light :focus-visible { @apply ring-offset-cream; }
     input, select, textarea { font-size: 16px; } /* no iOS zoom on focus */
     h1, h2, h3, .h2, .hero-brand, .hero-title {
         letter-spacing: 0;
@@ -206,10 +207,10 @@
     }
     .hero-brand {
         font-family: Cairo, sans-serif;
-        font-weight: 700;
+        font-weight: 600;
         font-size: clamp(2.35rem, 10vw, 3.3rem);
-        line-height: 1;
-        letter-spacing: -0.01em;
+        line-height: 1.05;
+        letter-spacing: 0;
         color: #F2F0EA;
         text-shadow: 0 6px 20px rgb(0 0 0 / .4);
     }
@@ -638,6 +639,99 @@
     .about-story-copy,
     .about-story-stage { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
+
+/* =====================================================================
+   Light reading theme (shop / blog / product / cart …)
+   Home + quiz stay on the dark heritage shell.
+   ===================================================================== */
+html.theme-light,
+body.theme-light {
+    background-color: #F2F0EA;
+    color: #1A221C;
+}
+body.theme-light .statusbar-shim { background: #F2F0EA; }
+body.theme-light .eyebrow { color: #3A5A2E; }
+body.theme-light .h2 { color: #1A221C; }
+body.theme-light .panel {
+    background: #fff;
+    border-color: rgb(196 191 176 / .85);
+}
+body.theme-light .btn-ghost {
+    border-color: rgb(26 34 28 / .14);
+    color: #1A221C;
+}
+body.theme-light .btn-ghost:hover { background: rgb(26 34 28 / .05); }
+body.theme-light .field {
+    background: #fff;
+    border-color: #C4BFB0;
+    color: #1A221C;
+}
+body.theme-light .field::placeholder { color: #667066; }
+body.theme-light .field:focus {
+    border-color: #B8863A;
+    --tw-ring-color: #B8863A;
+}
+body.theme-light footer {
+    border-color: rgb(196 191 176 / .75);
+    background: #fff;
+    color: #1A221C;
+}
+body.theme-light .chips-sticky {
+    background: rgb(242 240 234 / .94);
+}
+body.theme-light .prose-cream,
+body.theme-light .prose-cream h2 { color: #1A221C; }
+
+/* Remap translucent cream surfaces → paper cards on light pages */
+body.theme-light .bg-cream\/\[\.05\],
+body.theme-light .bg-cream\/\[\.06\],
+body.theme-light .bg-cream\/\[\.07\],
+body.theme-light .bg-cream\/\[\.08\],
+body.theme-light .bg-cream\/5,
+body.theme-light .bg-cream\/10 {
+    background-color: #fff !important;
+}
+body.theme-light .border-cream\/10,
+body.theme-light .border-cream\/15,
+body.theme-light .border-cream\/20,
+body.theme-light .border-cream\/25,
+body.theme-light .border-cream\/30,
+body.theme-light .divide-cream\/10 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(196 191 176 / .8) !important;
+}
+body.theme-light .ring-cream\/10,
+body.theme-light .ring-cream\/15,
+body.theme-light .ring-cream\/20 {
+    --tw-ring-color: rgb(196 191 176 / .75);
+}
+body.theme-light .text-cream\/40,
+body.theme-light .text-cream\/45,
+body.theme-light .text-cream\/50,
+body.theme-light .text-cream\/55,
+body.theme-light .text-cream\/60,
+body.theme-light .text-cream\/65,
+body.theme-light .text-cream\/70,
+body.theme-light .text-cream\/75 {
+    color: #667066 !important;
+}
+body.theme-light .text-cream\/80,
+body.theme-light .text-cream\/85,
+body.theme-light .text-cream\/88,
+body.theme-light .text-cream\/90,
+body.theme-light .text-cream\/95 {
+    color: #2a342d !important;
+}
+body.theme-light .text-gold-light { color: #9A6F2E !important; }
+body.theme-light .hover\:bg-cream\/5:hover { background-color: rgb(26 34 28 / .05) !important; }
+body.theme-light .bg-night\/90,
+body.theme-light .bg-night\/85 {
+    background-color: rgb(242 240 234 / .94) !important;
+}
+body.theme-light .from-leaf\/40 { --tw-gradient-from: rgb(58 90 46 / .18) var(--tw-gradient-from-position); }
+body.theme-light .to-night-700 { --tw-gradient-to: #E5E2D8 var(--tw-gradient-to-position); }
+
+/* Leaf / night filled controls keep light glyphs */
+body.theme-light .btn-leaf { color: #F2F0EA; }
 
 /* =====================================================================
    App-like shell (mobile / installed PWA)

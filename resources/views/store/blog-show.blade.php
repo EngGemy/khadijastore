@@ -14,29 +14,29 @@
 
 @section('content')
 <article class="container max-w-3xl pb-24 pt-6 md:pb-16 md:pt-10">
-    <nav class="mb-4 text-sm text-cream/60">
-        <a href="{{ route('blog') }}" class="hover:text-gold-light">البلوج</a>
+    <nav class="mb-4 text-sm text-muted">
+        <a href="{{ route('blog') }}" class="hover:text-leaf">البلوج</a>
         <span class="mx-1">/</span>
-        <span>{{ $post->title }}</span>
+        <span class="text-ink">{{ $post->title }}</span>
     </nav>
 
     @if ($post->focus_keyword)
         <p class="eyebrow">{{ $post->focus_keyword }}</p>
     @endif
-    <h1 class="font-display text-3xl font-extrabold md:text-4xl">{{ $post->title }}</h1>
-    <p class="mt-3 text-sm text-cream/55">
+    <h1 class="font-display text-3xl font-bold text-ink md:text-4xl">{{ $post->title }}</h1>
+    <p class="mt-3 text-sm text-muted">
         {{ optional($post->published_at)->translatedFormat('l j F Y') }}
         · {{ $post->reading_minutes }} دقائق قراءة
         · {{ setting('store_name') }}
     </p>
     @if ($post->excerpt)
-        <p class="mt-4 text-lg leading-8 text-cream/80">{{ $post->excerpt }}</p>
+        <p class="mt-4 text-lg leading-8 text-ink/80">{{ $post->excerpt }}</p>
     @endif
 
     @if ($post->geo_answer)
         <div class="blog-geo-answer mt-6 rounded-[20px] border border-gold/30 bg-gold/10 p-5">
-            <p class="text-xs font-bold text-gold-light">الخلاصة السريعة</p>
-            <p class="mt-2 text-[15px] leading-7 text-cream/90">{{ $post->geo_answer }}</p>
+            <p class="text-xs font-semibold text-leaf">الخلاصة السريعة</p>
+            <p class="mt-2 text-[15px] leading-7 text-ink/90">{{ $post->geo_answer }}</p>
         </div>
     @endif
 
@@ -44,10 +44,10 @@
         <img src="{{ $post->cover_url }}" alt="{{ $post->title }}" width="1200" height="675" class="mt-6 aspect-[16/9] w-full rounded-[20px] object-cover" fetchpriority="high" decoding="async">
     @endif
 
-    <div class="prose-cream mt-8 space-y-6 text-[16px] leading-8 text-cream/90">
+    <div class="prose-cream mt-8 space-y-6 text-[16px] leading-8 text-ink/90">
         @foreach ($blocks as $block)
             @if ($block['heading'])
-                <h2 class="font-display text-2xl font-bold text-cream">{{ $block['heading'] }}</h2>
+                <h2 class="font-display text-2xl font-bold text-ink">{{ $block['heading'] }}</h2>
             @endif
             @foreach (preg_split("/\n\s*\n/", $block['body']) as $para)
                 @if (trim($para) !== '')

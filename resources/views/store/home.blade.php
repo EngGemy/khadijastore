@@ -220,7 +220,7 @@
 @if ($promoBanners->isNotEmpty())
     <div class="container my-6 space-y-3">
         @foreach ($promoBanners as $banner)
-            <div class="overflow-hidden rounded-2xl" style="background: {{ $banner->bg_color ?: '#2F4A10' }}">
+            <div class="overflow-hidden rounded-2xl" style="background: {{ $banner->bg_color ?: '#3A5A2E' }}">
                 <div class="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
                     <div class="text-cream">
                         <h2 class="font-display text-xl font-bold md:text-2xl">{{ $banner->title }}</h2>

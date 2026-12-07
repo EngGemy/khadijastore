@@ -14,7 +14,7 @@
         'is_offer' => (bool) $v->is_offer,
         'wholesale' => variant_is_wholesale($v),
         'tier' => offer_tier_line($v),
-        'accent' => $v->is_offer ? offer_accent($v) : '#2F4A10',
+        'accent' => $v->is_offer ? offer_accent($v) : '#3A5A2E',
         'days' => offer_days_left($v),
         'image' => $v->image_url ?: $product?->cover,
         'quick' => quick_item($product, $v),

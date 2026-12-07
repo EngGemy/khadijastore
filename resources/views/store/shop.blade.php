@@ -34,28 +34,28 @@
             <form action="{{ route('shop') }}" class="relative min-w-0 flex-1 md:w-72 md:flex-none" role="search">
                 @if ($category)<input type="hidden" name="category" value="{{ $category->slug }}">@endif
                 <label for="shop-q" class="sr-only">دوّر على منتج</label>
-                <input id="shop-q" name="q" value="{{ $term }}" placeholder="دوّر على منتج" class="field h-12 pe-11">
-                <x-icon name="search" class="pointer-events-none absolute left-4 top-3.5 text-cream/50"/>
+                <input id="shop-q" name="q" value="{{ $term }}" placeholder="دوّر على منتج" class="field-light h-12 pe-11">
+                <x-icon name="search" class="pointer-events-none absolute left-4 top-3.5 text-muted"/>
             </form>
         </div>
     </div>
 
-    <nav class="chips-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto overscroll-x-contain bg-night/90 px-4 py-2.5 backdrop-blur-xl md:mx-0 md:px-0" aria-label="الأقسام"
+    <nav class="chips-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-2.5 backdrop-blur-xl md:mx-0 md:px-0" aria-label="الأقسام"
          x-data x-init="
             const cur = $el.querySelector('[aria-current]');
             if (!cur) return;
             const delta = cur.getBoundingClientRect().left - $el.getBoundingClientRect().left - ($el.clientWidth - cur.clientWidth) / 2;
             $el.scrollTo({ left: $el.scrollLeft + delta, behavior: 'auto' });
          ">
-        <a href="{{ route('shop') }}" data-haptic @class(['tap shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold', 'bg-gold text-night' => ! $category, 'border border-cream/30' => $category]) @unless ($category) aria-current="page" @endunless>الكل</a>
+        <a href="{{ route('shop') }}" data-haptic @class(['tap shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold', 'bg-gold text-night' => ! $category, 'border border-cream-400 bg-white text-ink hover:bg-cream-200' => $category]) @unless ($category) aria-current="page" @endunless>الكل</a>
         @foreach ($categories as $c)
-            <a href="{{ route('shop', ['category' => $c->slug]) }}" data-haptic @class(['tap shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold', 'bg-gold text-night' => $category?->id === $c->id, 'border border-cream/30 hover:bg-cream/5' => $category?->id !== $c->id]) @if ($category?->id === $c->id) aria-current="page" @endif>{{ $c->name }}</a>
+            <a href="{{ route('shop', ['category' => $c->slug]) }}" data-haptic @class(['tap shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold', 'bg-gold text-night' => $category?->id === $c->id, 'border border-cream-400 bg-white text-ink hover:bg-cream-200' => $category?->id !== $c->id]) @if ($category?->id === $c->id) aria-current="page" @endif>{{ $c->name }}</a>
         @endforeach
     </nav>
 
     @if ($products->isEmpty())
         <div class="panel mt-8 p-10 text-center">
-            <p class="text-lg">مفيش منتجات بالاسم ده.</p>
+            <p class="text-lg text-ink">مفيش منتجات بالاسم ده.</p>
             <a href="{{ wa_link('بدوّر على '.$term) }}" target="_blank" rel="noopener" class="btn-wa mt-4 h-12 px-6">اسألنا واتساب</a>
         </div>
     @else
