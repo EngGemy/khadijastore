@@ -359,4 +359,79 @@ class Seo
 
         return $faq;
     }
+
+    /** HowTo schema from product usage steps (GEO + rich results). */
+    public static function howTo(Product $p, ?string $intro, array $steps): ?array
+    {
+        $steps = array_values(array_filter(array_map('trim', $steps)));
+        if ($steps === []) {
+            return null;
+        }
+
+        return [
+            '@context' => self::CONTEXT,
+            '@type' => 'HowTo',
+            'name' => 'طريقة استخدام '.$p->name,
+            'description' => self::plain($intro ?: ('خطوات استخدام '.$p->name), 300),
+            'inLanguage' => 'ar-EG',
+            'totalTime' => 'PT15M',
+            'step' => collect($steps)->values()->map(fn ($text, $i) => [
+                '@type' => 'HowToStep',
+                'position' => $i + 1,
+                'name' => 'خطوة '.($i + 1),
+                'text' => self::plain($text, 400),
+            ])->all(),
+        ];
+    }
+
+    /** @param list<string> $cssSelectors */
+    public static function speakable(array $cssSelectors): array
+    {
+        return [
+            '@type' => 'SpeakableSpecification',
+            'cssSelector' => array_values($cssSelectors),
+        ];
+    }
+
+    /** Direct Q&A block for answer engines. */
+    public static function answerBox(string $question, string $answer, string $url): array
+    {
+        return [
+            '@context' => self::CONTEXT,
+            '@type' => 'QAPage',
+            'mainEntity' => [
+                '@type' => 'Question',
+                'name' => self::plain($question, 120),
+                'text' => self::plain($question, 120),
+                'answerCount' => 1,
+                'url' => $url,
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => self::plain($answer, 500),
+                    'url' => $url,
+                    'inLanguage' => 'ar-EG',
+                    'author' => ['@id' => self::orgId()],
+                ],
+            ],
+        ];
+    }
+
+    /** Short GEO answer for a product page. */
+    public static function productGeoAnswer(Product $p): ?string
+    {
+        $bits = array_filter([
+            $p->name,
+            $p->subtitle ? '— '.$p->subtitle : null,
+            $p->origin_country ? 'المنشأ: '.$p->origin_country.'.' : null,
+            $p->form_type ? 'الشكل: '.$p->form_type.'.' : null,
+        ]);
+        $text = trim(implode(' ', $bits));
+        $desc = self::plain($p->description, 140);
+        if ($desc) {
+            $text = trim($text.'. '.$desc);
+        }
+        $text = self::plain($text, 280);
+
+        return $text !== '' ? $text : null;
+    }
 }

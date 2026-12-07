@@ -38,5 +38,22 @@
         fbq('track', 'Purchase', { value: {{ $order->total }}, currency: 'EGP' }, { eventID: @json($order->code) });
         sessionStorage.setItem('px_{{ $order->code }}', 1);
     }
+    (function celebrate() {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (sessionStorage.getItem('xp_cele_{{ $order->code }}')) return;
+        sessionStorage.setItem('xp_cele_{{ $order->code }}', '1');
+        const layer = document.createElement('div');
+        layer.className = 'xp-celebrate';
+        layer.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 28; i++) {
+            const d = document.createElement('i');
+            d.style.left = Math.random() * 100 + '%';
+            d.style.background = ['#B8863A', '#C9A55C', '#3A5A2E', '#F2F0EA'][i % 4];
+            d.style.animationDelay = (Math.random() * 0.6) + 's';
+            layer.appendChild(d);
+        }
+        document.body.appendChild(layer);
+        setTimeout(() => layer.remove(), 2200);
+    })();
 </script>
 @endpush

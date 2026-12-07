@@ -5,8 +5,13 @@
 @section('content')
 <div class="container min-w-0 pb-24 pt-6 md:pb-16 md:pt-10" x-data>
     <p class="eyebrow">محفوظ عندك</p>
-    <h1 class="font-display text-3xl font-bold text-ink">المفضلة</h1>
-    <p class="mt-2 text-sm text-muted">محفوظة على جهازك — تقدر ترجع تطلب في أي وقت.</p>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1 class="font-display text-3xl font-bold text-ink">المفضلة</h1>
+            <p class="mt-2 text-sm text-muted">محفوظة على جهازك — تقدر ترجع تطلب في أي وقت.</p>
+        </div>
+        <button type="button" class="btn-ghost h-11 px-4 text-sm" x-show="$store.wishlist.items.length" x-cloak @click="$store.wishlist.share()">مشاركة المفضلة</button>
+    </div>
 
     <div x-show="!$store.wishlist.items.length" x-cloak class="panel mt-8 p-8 text-center text-muted">
         لسه مفيش حاجة في المفضلة.

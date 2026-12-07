@@ -67,6 +67,8 @@
 
     {{-- ===== AI answer engines: machine-readable summary of the store ===== --}}
     <link rel="alternate" type="text/plain" href="{{ url('/llms.txt') }}" title="LLMs.txt">
+    <link rel="alternate" type="text/plain" href="{{ url('/ai.txt') }}" title="ai.txt">
+    <link rel="alternate" type="application/atom+xml" href="{{ url('/feed.xml') }}" title="{{ setting('store_name') }} — المدونة">
     <link rel="sitemap" type="application/xml" href="{{ url('/sitemap.xml') }}">
 
     {{-- ===== Installable app (PWA) + mobile chrome ===== --}}
@@ -171,6 +173,7 @@
 @endif
 @include('partials.audience-gate')
 @include('partials.smart.concierge')
+@include('partials.experience-shell')
 @stack('scripts')
 </body>
 </html>

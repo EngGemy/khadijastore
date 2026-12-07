@@ -39,6 +39,23 @@
         [$product->name, route('product', $product)],
     ])))) }}
     @if ($faqLd = Seo::faq($faq)){{ Seo::script($faqLd) }}@endif
+    @php
+        $geoAnswer = Seo::productGeoAnswer($product);
+        $howStepsLd = how_to_steps($product->how_to_use);
+    @endphp
+    @if ($geoAnswer)
+        {{ Seo::script(Seo::answerBox('إيه هو '.$product->name.'؟', $geoAnswer, route('product', $product))) }}
+        {{ Seo::script([
+            '@context' => 'https://schema.org',
+            '@type' => 'WebPage',
+            '@id' => route('product', $product).'#webpage',
+            'url' => route('product', $product),
+            'name' => $product->name,
+            'speakable' => Seo::speakable(['.geo-answer-text', 'h1']),
+            'mainEntity' => ['@id' => route('product', $product).'#product'],
+        ]) }}
+    @endif
+    @if ($howToLd = Seo::howTo($product, $product->how_to_use, $howStepsLd)){{ Seo::script($howToLd) }}@endif
 @endpush
 
 @php
@@ -74,7 +91,8 @@
 @endphp
 
 @section('content')
-<div x-data="product(@js($variants), @js($media))" class="product-page pb-40 md:pb-16">
+<div x-data="product(@js($variants), @js($media))" class="product-page pb-40 md:pb-16"
+     data-recent-product='@json(["id"=>$product->id,"name"=>$product->name,"slug"=>$product->slug,"cover"=>$product->cover], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)'>
 <div class="container min-w-0 overflow-x-clip pt-4 md:pt-8">
     <nav class="mb-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted" aria-label="المسار">
         <a href="{{ route('shop') }}" class="hover:text-leaf">المتجر</a>
@@ -117,6 +135,16 @@
             @endif
             <h1 class="mt-2 font-display text-[1.65rem] font-bold leading-snug text-ink sm:text-3xl md:text-[2.5rem] md:leading-tight">{{ $product->name }}</h1>
             @if ($product->subtitle)<p class="mt-1 text-[15px] text-muted">{{ $product->subtitle }}</p>@endif
+            @if (! empty($geoAnswer))
+                <div class="mt-4" x-data>
+                    @include('partials.geo-answer', [
+                        'question' => 'إيه هو '.$product->name.'؟',
+                        'answer' => $geoAnswer,
+                        'citeUrl' => route('product', $product),
+                    ])
+                </div>
+            @endif
+            <p class="mt-3 text-[12px] text-muted">آخر تحديث للأسعار في المتجر: <time datetime="{{ \App\Support\Llms::lastUpdated() }}">{{ \App\Support\Llms::lastUpdated() }}</time> · <a href="{{ route('cite') }}" class="underline">صيغة الاقتباس</a></p>
             @if ($rating)
                 <a href="#reviews" class="mt-3 inline-flex items-center gap-2 text-sm"><span class="flex text-gold">@for ($i = 0; $i < 5; $i++)<x-icon name="star" class="h-4 w-4 {{ $i < round($rating) ? '' : 'opacity-25' }}"/>@endfor</span><span class="text-muted">{{ number_format($rating, 1) }} · {{ $reviews->count() }} تقييم</span></a>
             @endif
@@ -210,7 +238,19 @@
                 @if ($compareCandidates->isNotEmpty())
                     <a href="{{ route('compare', ['ids' => $product->id.','.$compareCandidates->first()->id]) }}" class="btn-ghost h-10 px-4 text-sm">مع {{ $compareCandidates->first()->name }}</a>
                 @endif
+                <button type="button" class="btn-ghost h-10 px-4 text-sm" x-data
+                    @click="window.sanadCopy(@js(($geoAnswer ?: $product->name).' — '.route('product', $product)), 'اتنسخ اقتباس المنتج')">نسخ اقتباس</button>
+                <button type="button" class="btn-ghost h-10 px-4 text-sm print:hidden" onclick="window.print()">طباعة</button>
             </div>
+
+            <p class="mt-3 text-[12px] leading-6 text-muted">التوافر: الطلب بيتأكد بالتليفون قبل الشحن — لو الحجم خلص هنقولك بديل مناسب. مش بنستخدم عدّاد وهمي.</p>
+            <div class="mt-3 flex flex-wrap gap-2 text-[12px]">
+                <a href="#faq" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">الأسئلة</a>
+                <a href="#usage-methods" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">طريقة الاستخدام</a>
+                <a href="#reviews" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">التقييمات</a>
+                <a href="{{ route('smart.goals') }}" class="rounded-full bg-gold/15 px-3 py-1 font-semibold text-ink ring-1 ring-gold/35">مسار هدف مناسب</a>
+            </div>
+            <p class="mt-3 text-[12px] text-muted">موعد التوصيل التقريبي بيتحسب حسب محافظتك في السلة/الطلب السريع · <a class="underline" href="{{ wa_link('سؤال عن '.$product->name.' من صفحة المنتج') }}" target="_blank" rel="noopener">واتساب بسياق المنتج</a></p>
 
             @php $badges = setting_list('trust_badges'); @endphp
             @if (count($badges))
@@ -230,8 +270,11 @@
         <h2 id="about-title" class="mb-4 mt-1 font-display text-2xl font-bold md:text-3xl">{{ $isFemaleProductPage ? 'ليه يناسبكِ' : 'عن المنتج' }}</h2>
         <div class="cream-card grid items-center gap-5 overflow-hidden p-5 md:grid-cols-[200px_1fr] md:p-6">
             <img src="{{ $product->cover }}" alt="{{ $product->name }}" width="400" height="400" loading="lazy" decoding="async" class="aspect-square w-full rounded-[16px] object-cover transition duration-700 hover:scale-[1.03]">
-            <p class="text-[15px] leading-8 text-ink/90">{{ $audienceDescription }}</p>
+            <div class="text-[15px] leading-8 text-ink/90" data-glossary-scope>{{ $audienceDescription }}</div>
         </div>
+        <p class="mt-3 text-sm">
+            <a href="{{ route('compare', ['ids' => $product->id]) }}" class="font-bold text-gold-light hover:underline">قارن {{ $product->name }} مع منتجات قريبة من فوايده ←</a>
+        </p>
     </section>
     @endif
 
@@ -341,7 +384,7 @@
     </section>
     @endif
 
-    <p class="mt-10 text-xs leading-6 text-cream/55">{{ site_text('disclaimer') }}</p>
+    <p class="mt-10 text-xs leading-6 text-cream/55">{{ site_text('disclaimer') }} المحتوى هنا للتعريف بالمنتج وطريقة الطلب — مش تشخيص أو علاج طبي.</p>
 
     @if (($boughtWith ?? collect())->isNotEmpty() || ($paired ?? collect())->isNotEmpty())
     <section class="mt-12">
@@ -356,7 +399,7 @@
 
     {{-- FAQ --}}
     @if ($faq->isNotEmpty())
-    <section class="mt-12" aria-labelledby="faq-title">
+    <section id="faq" class="mt-12 scroll-mt-24" aria-labelledby="faq-title">
         <h2 id="faq-title" class="mb-3 font-display text-2xl font-bold">أسئلة عن {{ $product->name }}</h2>
         <div class="space-y-2 md:max-w-3xl">
             @foreach ($faq as $f)

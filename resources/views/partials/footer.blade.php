@@ -29,7 +29,7 @@
 
         {{-- info list --}}
         <ul class="divide-y divide-cream/10 overflow-hidden rounded-2xl bg-cream/[.06] ring-1 ring-cream/10">
-            @foreach ([['blog', 'المدونة', 'cup'], ['catalog', 'كتالوج المنتجات', 'grid'], ['about', 'من نحن', 'leaf'], ['contact', 'الأسئلة الشائعة وتواصل', 'shield'], ['cart', 'السلة', 'cart']] as [$r, $label, $icon])
+            @foreach ([['blog', 'المدونة', 'cup'], ['catalog', 'كتالوج المنتجات', 'grid'], ['knowledge', 'مركز المعرفة', 'spark'], ['topics', 'محاور المواضيع', 'target'], ['experience', 'تجربة سند', 'leaf'], ['about', 'من نحن', 'leaf'], ['contact', 'الأسئلة الشائعة وتواصل', 'shield'], ['cart', 'السلة', 'cart']] as [$r, $label, $icon])
                 <li><a href="{{ route($r) }}" @if ($r === 'cart') rel="nofollow" @endif class="ah-press flex h-14 items-center gap-3 px-4 text-[15px] font-semibold"><x-icon :name="$icon" class="h-5 w-5 text-gold-light"/><span class="flex-1">{{ $label }}</span><x-icon name="next" class="h-4 w-4 text-cream/40"/></a></li>
             @endforeach
         </ul>
@@ -78,6 +78,10 @@
                 <li><a href="{{ route('quiz') }}" class="hover:text-gold-light">إيه المناسب ليك؟</a></li>
                 <li><a href="{{ route('blog') }}" class="hover:text-gold-light">المدونة</a></li>
                 <li><a href="{{ route('guides') }}" class="hover:text-gold-light">أدلة الاستخدام</a></li>
+                <li><a href="{{ route('knowledge') }}" class="hover:text-gold-light">مركز المعرفة</a></li>
+                <li><a href="{{ route('topics') }}" class="hover:text-gold-light">محاور المواضيع</a></li>
+                <li><a href="{{ route('experience') }}" class="hover:text-gold-light">تجربة سند (٥٠ ميزة)</a></li>
+                <li><a href="{{ route('cite') }}" class="hover:text-gold-light">اقتباس للمتجر</a></li>
                 <li><a href="{{ route('cart') }}" rel="nofollow" class="hover:text-gold-light">السلة</a></li>
             </ul>
         </div>

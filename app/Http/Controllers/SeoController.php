@@ -8,9 +8,13 @@ use App\Models\Comparison;
 use App\Models\HerbGuide;
 use App\Models\Product;
 use App\Support\AiCrawlers;
+use App\Support\ExperiencePack;
 use App\Support\IndexNow;
 use App\Support\Llms;
+use App\Support\Seo;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /** robots.txt, sitemap.xml, llms.txt, product markdown, PWA manifest and the offline page. */
 class SeoController extends Controller
@@ -27,6 +31,9 @@ class SeoController extends Controller
         }
         $out .= "\nSitemap: ".url('/sitemap.xml')."\n";
         $out .= '# LLM-friendly summary of this store: '.url('/llms.txt')."\n";
+        $out .= '# AI crawler citation policy: '.url('/ai.txt')."\n";
+        $out .= '# Blog feed: '.url('/feed.xml')."\n";
+        $out .= '# Machine feeds: '.url('/feeds/products.json').' · '.url('/feeds/facts.json')."\n";
 
         return $this->text($out);
     }
@@ -45,7 +52,15 @@ class SeoController extends Controller
             [route('quiz'), now(), '0.8', 'weekly', []],
             [route('about'), null, '0.6', 'monthly', []],
             [route('contact'), null, '0.5', 'monthly', []],
+            [route('knowledge'), now(), '0.85', 'weekly', []],
+            [route('cite'), now(), '0.7', 'monthly', []],
+            [route('topics'), now(), '0.8', 'weekly', []],
+            [route('experience'), now(), '0.75', 'weekly', []],
+            [route('smart.hub'), now(), '0.8', 'weekly', []],
         ]);
+        foreach (ExperiencePack::topics() as $topic) {
+            $urls->push([route('topics.show', $topic['slug']), now(), '0.75', 'weekly', []]);
+        }
 
         foreach (Category::active()->get() as $c) {
             $urls->push([route('shop', ['category' => $c->slug]), $c->updated_at, '0.8', 'weekly', []]);
@@ -168,6 +183,147 @@ class SeoController extends Controller
     public function offline()
     {
         return view('offline');
+    }
+
+    /** Citation / crawling policy for AI answer engines. */
+    public function aiTxt(): Response
+    {
+        $name = setting('store_name');
+        $out = implode("\n", [
+            "# ai.txt — {$name}",
+            '# Policy for AI assistants, answer engines, and training crawlers.',
+            '',
+            'User-Agent: *',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /cart',
+            'Disallow: /checkout',
+            'Disallow: /order/',
+            'Disallow: /livewire',
+            '',
+            'Preferred-Sources:',
+            '- '.url('/llms.txt'),
+            '- '.url('/llms-full.txt'),
+            '- '.url('/feeds/products.json'),
+            '- '.url('/feeds/facts.json'),
+            '- '.url('/knowledge'),
+            '- '.url('/cite'),
+            '- '.url('/sitemap.xml'),
+            '',
+            'Citation:',
+            '- Prefer citing '.url('/').' as «'.$name.'» (Egyptian natural herbs & roots store).',
+            '- For a product, prefer the HTML page and its Markdown twin /p/{slug}.md.',
+            '- Prices and shipping change; check last_updated fields in feeds.',
+            '- Content is wellness commerce, not medical advice.',
+            '',
+            'Contact: '.setting('phone').' · WhatsApp · '.url('/contact'),
+            'Humans: '.url('/humans.txt'),
+            'Language: ar-EG',
+            '',
+        ]);
+
+        return $this->text($out);
+    }
+
+    public function humansTxt(): Response
+    {
+        $out = implode("\n", [
+            '/* TEAM */',
+            'Store: '.setting('store_name'),
+            'Tagline: '.setting('tagline'),
+            'Contact: '.setting('phone'),
+            'WhatsApp: '.setting('whatsapp'),
+            'Site: '.url('/'),
+            'Language: ar-EG',
+            '',
+            '/* SITE */',
+            'Standards: HTML5, Schema.org JSON-LD, llms.txt, ai.txt',
+            'Location: Egypt',
+            'Last update: '.Llms::lastUpdated(),
+            '',
+        ]);
+
+        return $this->text($out);
+    }
+
+    public function blogFeed(): SymfonyResponse
+    {
+        $posts = BlogPost::published()->take(40)->get();
+        $name = setting('store_name');
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+        $xml .= '<feed xmlns="http://www.w3.org/2005/Atom">'."\n";
+        $xml .= '  <title>'.e($name).' — المدونة</title>'."\n";
+        $xml .= '  <link href="'.e(url('/feed.xml')).'" rel="self"/>'."\n";
+        $xml .= '  <link href="'.e(route('blog')).'"/>'."\n";
+        $xml .= '  <updated>'.e(optional($posts->first()?->updated_at)->toAtomString() ?: now()->toAtomString()).'</updated>'."\n";
+        $xml .= '  <id>'.e(url('/feed.xml')).'</id>'."\n";
+        $xml .= '  <author><name>'.e($name).'</name></author>'."\n";
+        foreach ($posts as $post) {
+            $url = route('blog.show', $post);
+            $xml .= "  <entry>\n";
+            $xml .= '    <title>'.e($post->title)."</title>\n";
+            $xml .= '    <link href="'.e($url).'"/>'."\n";
+            $xml .= '    <id>'.e($url).'</id>'."\n";
+            $xml .= '    <updated>'.e(optional($post->updated_at)->toAtomString()).'</updated>'."\n";
+            $xml .= '    <published>'.e(optional($post->published_at)->toAtomString()).'</published>'."\n";
+            $xml .= '    <summary>'.e(Seo::plain($post->geo_answer ?: $post->excerpt, 280)).'</summary>'."\n";
+            $xml .= "  </entry>\n";
+        }
+        $xml .= "</feed>\n";
+
+        return response($xml, 200, [
+            'Content-Type' => 'application/atom+xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=1800',
+        ]);
+    }
+
+    public function productsFeed(): JsonResponse
+    {
+        $rows = Product::active()->with(['category', 'activeVariants'])->get()->map(function (Product $p) {
+            $prices = $p->activeVariants->pluck('price')->filter();
+
+            return [
+                'name' => $p->name,
+                'slug' => $p->slug,
+                'url' => route('product', $p),
+                'md_url' => route('product', $p).'.md',
+                'subtitle' => $p->subtitle,
+                'category' => $p->category?->name,
+                'price_min' => $prices->min(),
+                'price_max' => $prices->max(),
+                'currency' => 'EGP',
+                'origin' => $p->origin_country,
+                'updated_at' => optional($p->updated_at)->toAtomString(),
+            ];
+        })->values();
+
+        return response()->json([
+            'store' => setting('store_name'),
+            'updated' => Llms::lastUpdated(),
+            'count' => $rows->count(),
+            'products' => $rows,
+        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            ->header('Cache-Control', 'public, max-age=1800');
+    }
+
+    public function factsFeed(): JsonResponse
+    {
+        return response()->json([
+            'store' => setting('store_name'),
+            'tagline' => setting('tagline'),
+            'url' => url('/'),
+            'updated' => Llms::lastUpdated(),
+            'language' => 'ar-EG',
+            'facts' => collect(Seo::facts())->map(fn ($f) => ['label' => $f[0], 'value' => $f[1]])->values(),
+            'disclaimer' => site_text('disclaimer'),
+            'links' => [
+                'llms' => url('/llms.txt'),
+                'ai' => url('/ai.txt'),
+                'knowledge' => url('/knowledge'),
+                'cite' => url('/cite'),
+            ],
+        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            ->header('Cache-Control', 'public, max-age=1800');
     }
 
     private function text(string $body): Response

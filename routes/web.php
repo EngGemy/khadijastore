@@ -3,6 +3,7 @@
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ExperienceController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SalesRequestController;
 use App\Http\Controllers\SeoController;
@@ -17,10 +18,25 @@ Route::controller(SeoController::class)->group(function () {
     Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
     Route::get('/llms.txt', 'llms')->name('llms');
     Route::get('/llms-full.txt', 'llmsFull')->name('llms.full');
+    Route::get('/ai.txt', 'aiTxt')->name('ai.txt');
+    Route::get('/humans.txt', 'humansTxt')->name('humans.txt');
+    Route::get('/feed.xml', 'blogFeed')->name('feed.blog');
+    Route::get('/feeds/products.json', 'productsFeed')->name('feeds.products');
+    Route::get('/feeds/facts.json', 'factsFeed')->name('feeds.facts');
     Route::get('/p/{slug}.md', 'productMarkdown')->where('slug', '[^/]+')->name('product.md');
     Route::get('/manifest.webmanifest', 'manifest')->name('manifest');
     Route::get('/offline', 'offline')->name('offline');
     Route::get('/{key}.txt', 'indexNowKey')->where('key', '[a-f0-9]{32}')->name('indexnow.key');
+});
+
+Route::controller(ExperienceController::class)->group(function () {
+    Route::get('/experience', 'showcase')->name('experience');
+    Route::get('/knowledge', 'knowledge')->name('knowledge');
+    Route::get('/cite', 'cite')->name('cite');
+    Route::get('/topics', 'topicsIndex')->name('topics');
+    Route::get('/topics/{topic}', 'topicsShow')->where('topic', '[a-z0-9\-]+')->name('topics.show');
+    Route::get('/experience/seasonal-tip', 'seasonalTip')->name('experience.seasonal');
+    Route::get('/experience/glossary', 'glossary')->name('experience.glossary');
 });
 
 Route::get('/', [StoreController::class, 'home'])->name('home');
