@@ -9,7 +9,9 @@ use App\Support\GeminiClient;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Panel;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
 
 class SeoHealth extends Page
 {
@@ -24,6 +26,19 @@ class SeoHealth extends Page
     protected static ?int $navigationSort = 3;
 
     protected static string $view = 'filament.pages.seo-health';
+
+    /**
+     * Accept the underscore URL people type/bookmark (/admin/seo_health)
+     * in addition to Filament's kebab slug (/admin/seo-health).
+     */
+    public static function routes(Panel $panel): void
+    {
+        parent::routes($panel);
+
+        Route::get('/seo_health', static::class)
+            ->middleware(static::getRouteMiddleware($panel))
+            ->withoutMiddleware(static::getWithoutRouteMiddleware($panel));
+    }
 
     /** @var list<array<string, mixed>>|null */
     public ?array $lastFixLog = null;
