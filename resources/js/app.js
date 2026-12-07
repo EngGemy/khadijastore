@@ -367,9 +367,13 @@ document.addEventListener('alpine:init', () => {
                     if (!Object.keys(this.errors).length && e.response.data.message) {
                         Alpine.store('toast').show(e.response.data.message, { error: true });
                     }
-                } else if (e.response?.status === 429) Alpine.store('toast').show('طلبات كتير ورا بعض، استنى دقيقة وجرّب تاني', { error: true });
-                else Alpine.store('toast').show('حصلت مشكلة في الاتصال، جرّب تاني أو اطلب واتساب', { error: true });
+                } else if (e.response?.status === 429) {
+                    Alpine.store('toast').show('استنى شوية وجرّب تاني — في طلبات كتير من نفس الشبكة', { error: true });
+                } else {
+                    Alpine.store('toast').show('حصلت مشكلة في الاتصال، جرّب تاني أو اطلب واتساب', { error: true });
+                }
                 this.sending = false;
+                window.dispatchEvent(new CustomEvent('sanad:swipe-reset'));
             }
         },
     });
@@ -403,7 +407,9 @@ document.addEventListener('alpine:init', () => {
             return v === '' || v === 'true' || v === '1';
         },
         onDown(e) {
-            if (this.locked || this.isDisabled()) return;
+            // pointerdown + touchstart can both fire; ignore the second so we
+            // don't stack listeners and accidentally confirm twice.
+            if (this.locked || this.isDisabled() || this.dragging) return;
             e.preventDefault();
             this.measure();
             this.dragging = true;
@@ -419,6 +425,7 @@ document.addEventListener('alpine:init', () => {
         init() {
             this._onMove = (e) => this.onMove(e);
             this._onUp = () => this.onUp();
+            this.bindReset();
             this.$nextTick(() => this.measure());
             window.addEventListener('resize', () => this.measure(), { passive: true });
         },
@@ -456,6 +463,13 @@ document.addEventListener('alpine:init', () => {
         armLoading() {
             this.progress = 1;
             this.locked = true;
+        },
+        bindReset() {
+            this._onReset = () => this.reset();
+            window.addEventListener('sanad:swipe-reset', this._onReset);
+        },
+        destroy() {
+            if (this._onReset) window.removeEventListener('sanad:swipe-reset', this._onReset);
         },
     }));
 
@@ -610,7 +624,7 @@ document.addEventListener('alpine:init', () => {
             this._swipeMax = Math.max(0, track.clientWidth - knob.offsetWidth - 8);
         },
         swipeDown(e) {
-            if (!this.canSwipe || this.sending) return;
+            if (!this.canSwipe || this.sending || this.swipeDragging) return;
             e.preventDefault();
             this.measureSwipe();
             this.swipeDragging = true;

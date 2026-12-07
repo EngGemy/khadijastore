@@ -8,7 +8,10 @@ use App\Models\Product;
 use App\Models\Variant;
 use App\Services\Cart;
 use App\Support\IndexNow;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->configureRateLimiting();
+
         // Flush storefront caches when catalogue data changes (social proof, etc.).
         $flushCatalogue = function () {
             Cache::forget('social_proof_products');
@@ -57,6 +62,21 @@ class AppServiceProvider extends ServiceProvider
                 'announcements' => collect(preg_split('/\r?\n/', (string) setting('announcements')))->filter()->values(),
                 'governorates' => Schema::hasTable('governorates') ? Governorate::active()->get(['id', 'name', 'shipping_fee', 'delivery_time']) : collect(),
             ]);
+        });
+    }
+
+    /**
+     * Keep checkout/quick-order off the same bucket as reviews/leads so
+     * a few failed form tries (or shared LAN IP) don't block real orders.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('orders', function (Request $request) {
+            return Limit::perMinute(30)->by($request->ip());
+        });
+
+        RateLimiter::for('leads', function (Request $request) {
+            return Limit::perMinute(12)->by($request->ip());
         });
     }
 }

@@ -88,7 +88,7 @@
              @swipe-confirm="$store.quick.submit()"
              x-effect="
                 if ($store.quick.sending) armLoading();
-                else if (locked && !$store.quick.sending) reset();
+                else if (locked && !$store.quick.sending) { reset(); }
              "
              :data-disabled="!$store.quick.item || $store.quick.sending || !$store.quick.form.name || !$store.quick.form.phone || !$store.quick.form.governorate_id || !$store.quick.form.address"
              :class="{

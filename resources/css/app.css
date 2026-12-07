@@ -1506,8 +1506,19 @@ html.a11y-reduce-motion *::after {
     touch-action: none;
 }
 .swipe-confirm.is-disabled {
-    opacity: .55;
     pointer-events: none;
+}
+.swipe-confirm.is-disabled .swipe-confirm-track {
+    background: #E8E5DC;
+    border-color: rgb(58 90 46 / .14);
+}
+.swipe-confirm.is-disabled .swipe-confirm-knob {
+    background: #8AA07A;
+    box-shadow: none;
+}
+.swipe-confirm.is-disabled .swipe-confirm-label {
+    color: #3A463D !important;
+    opacity: .85;
 }
 .swipe-confirm-track {
     position: relative;
@@ -1516,13 +1527,13 @@ html.a11y-reduce-motion *::after {
     height: 3.5rem;
     overflow: hidden;
     border-radius: 9999px;
-    background: #E5E2D8;
-    border: 1px solid rgb(58 90 46 / .22);
+    background: #D8D3C6;
+    border: 1px solid rgb(58 90 46 / .28);
     transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
 }
 .swipe-confirm--gold .swipe-confirm-track {
-    background: rgb(184 134 58 / .16);
-    border-color: rgb(184 134 58 / .4);
+    background: #E6D7B5;
+    border-color: rgb(184 134 58 / .45);
 }
 .swipe-confirm-fill {
     position: absolute;
@@ -1546,9 +1557,13 @@ html.a11y-reduce-motion *::after {
     background: linear-gradient(270deg, #D4B36A 0%, #B8863A 45%, #8A6428 100%);
 }
 .swipe-confirm.is-loading .swipe-confirm-track {
+    background: #3A5A2E;
+    border-color: #2C4032;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(58 90 46 / .28);
 }
 .swipe-confirm--gold.is-loading .swipe-confirm-track {
+    background: #B8863A;
+    border-color: #9A6F2E;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(184 134 58 / .3);
 }
 .swipe-confirm-label {
@@ -1558,15 +1573,17 @@ html.a11y-reduce-motion *::after {
     padding-inline: 3.75rem 1rem;
     text-align: center;
     font-family: Cairo, sans-serif;
-    font-size: .95rem;
-    font-weight: 700;
-    color: #1A221C;
+    font-size: .98rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    color: #141F16 !important;
+    text-shadow: 0 1px 0 rgb(255 255 255 / .35);
     pointer-events: none;
-    transition: color .2s ease;
+    transition: color .2s ease, text-shadow .2s ease;
 }
-.swipe-confirm.is-ready .swipe-confirm-label,
 .swipe-confirm.is-loading .swipe-confirm-label {
-    color: #F2F0EA;
+    color: #F2F0EA !important;
+    text-shadow: 0 1px 2px rgb(0 0 0 / .25);
 }
 .swipe-confirm-knob {
     position: absolute;
@@ -1612,9 +1629,6 @@ html.a11y-reduce-motion *::after {
 .swipe-confirm.is-loading .swipe-confirm-knob {
     pointer-events: none;
 }
-body.theme-light .swipe-confirm--gold .swipe-confirm-label { color: #1A221C; }
-body.theme-light .swipe-confirm--gold.is-ready .swipe-confirm-label,
-body.theme-light .swipe-confirm--gold.is-loading .swipe-confirm-label { color: #F2F0EA; }
 
 .xp-dock {
     position: fixed;
