@@ -57,7 +57,7 @@ class SeoHealth extends Page
                 ->requiresConfirmation()
                 ->modalHeading('إصلاح SEO بالذكاء')
                 ->modalDescription('Gemini هيفحص المنتجات ويكتب meta_title و meta_description أقوى للعناوين القصيرة والأوصاف المقطوعة، ويحفظها مباشرة.')
-                ->action(fn () => $this->runGeminiFix(force: false)),
+                ->action(fn () => $this->runGeminiFix(false)),
             Action::make('geminiFixAll')
                 ->label('أعد كتابة الكل')
                 ->icon('heroicon-o-bolt')
@@ -66,7 +66,7 @@ class SeoHealth extends Page
                 ->requiresConfirmation()
                 ->modalHeading('إعادة كتابة SEO لكل المنتجات')
                 ->modalDescription('هيعيد توليد عنوان ووصف SEO لكل المنتجات حتى لو شكلها مقبول. استخدمها بحذر.')
-                ->action(fn () => $this->runGeminiFix(force: true)),
+                ->action(fn () => $this->runGeminiFix(true)),
         ];
     }
 
@@ -74,7 +74,7 @@ class SeoHealth extends Page
     {
         $product = Product::query()->with(['images', 'variants', 'category'])->findOrFail($productId);
         $fixer = app(GeminiSeoFixer::class);
-        $result = $fixer->fixMeta($product, save: true, force: true);
+        $result = $fixer->fixMeta($product, true, true);
 
         $this->lastFixLog = [[
             'id' => $product->id,
@@ -107,7 +107,7 @@ class SeoHealth extends Page
             return;
         }
 
-        $result = $fixer->fixMany($products, force: $force, save: true);
+        $result = $fixer->fixMany($products, $force, true);
         $this->lastFixLog = $result['rows'];
 
         $note = Notification::make()
