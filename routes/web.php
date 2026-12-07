@@ -70,9 +70,11 @@ Route::middleware('throttle:60,1')->group(function () {
 });
 
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
-Route::middleware('throttle:8,1')->group(function () {
+Route::middleware('throttle:orders')->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::post('/quick-order', [CheckoutController::class, 'quick'])->name('quick');
+});
+Route::middleware('throttle:leads')->group(function () {
     Route::post('/p/{product}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
     Route::post('/sales-requests', [SalesRequestController::class, 'store'])->name('sales-requests.store');
 });
