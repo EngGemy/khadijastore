@@ -13,6 +13,7 @@ use Filament\Forms\Set;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfitReport extends Page implements HasForms
 {
@@ -48,17 +49,21 @@ class ProfitReport extends Page implements HasForms
             Forms\Components\Select::make('preset')->label('اختصار')->live()
                 ->placeholder('اختر فترة')
                 ->options([
+                    'today' => 'النهارده',
                     '7' => 'آخر 7 أيام',
                     '30' => 'آخر 30 يوم',
                     'month' => 'الشهر الحالي',
+                    'last_month' => 'الشهر اللي فات',
                 ])
                 ->afterStateUpdated(function (?string $state, Set $set) {
                     if (! $state) {
                         return;
                     }
                     [$from, $to] = match ($state) {
+                        'today' => [today(), today()],
                         '7' => [today()->subDays(6), today()],
                         '30' => [today()->subDays(29), today()],
+                        'last_month' => [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()],
                         default => [now()->startOfMonth(), today()],
                     };
                     $set('from', $from->toDateString());
@@ -158,5 +163,42 @@ class ProfitReport extends Page implements HasForms
             ->groupBy('cancel_reason')
             ->orderByDesc('cnt')
             ->get();
+    }
+
+    public function exportCsv(): StreamedResponse
+    {
+        $filename = 'sanad-profit-'.$this->fromDate().'-'.$this->toDate().'.csv';
+
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+
+            $s = $this->summary;
+            fputcsv($out, ['الملخص']);
+            fputcsv($out, ['الطلبات المحتسبة', $s['orders']]);
+            fputcsv($out, ['المبيعات', $s['revenue']]);
+            fputcsv($out, ['التكلفة', $s['cost']]);
+            fputcsv($out, ['الربح', $s['profit']]);
+            fputcsv($out, ['الهامش %', $s['margin'] ?? '']);
+            fputcsv($out, ['أصناف بدون تكلفة', $s['missing_cost']]);
+            fputcsv($out, []);
+
+            fputcsv($out, ['حسب المنتج']);
+            fputcsv($out, ['المنتج', 'الكمية', 'المبيعات', 'التكلفة', 'الربح', 'الهامش %']);
+            foreach ($this->byProduct as $row) {
+                fputcsv($out, [$row->name, $row->qty, $row->revenue, $row->cost, $row->profit, $row->margin ?? '']);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['أسباب الإلغاء / المرتجع']);
+            fputcsv($out, ['السبب', 'العدد']);
+            foreach ($this->cancelReasons as $row) {
+                fputcsv($out, [$row->cancel_reason, $row->cnt]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }

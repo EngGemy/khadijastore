@@ -600,9 +600,337 @@ button.fi-sanad-step:disabled {
     .fi-resource-orders .fi-ta-cell {
         display: flex;
         justify-content: space-between;
+        align-items: flex-start;
         gap: 0.75rem;
         width: 100% !important;
-        padding: 0.35rem 0 !important;
+        padding: 0.4rem 0 !important;
         border: 0 !important;
     }
+
+    .fi-resource-orders .fi-ta-cell::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        min-width: 4.5rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: rgb(120 113 108);
+        padding-top: 0.15rem;
+    }
+}
+
+/* ── Global panel chrome: inputs, tables, filters, reports ───────────── */
+
+.fi-body,
+.fi-main,
+.fi-simple-page {
+    font-feature-settings: "tnum" 1;
+}
+
+.fi-sidebar-header {
+    padding-inline: 1rem;
+}
+
+.fi-sidebar-nav-groups > * + * {
+    margin-top: 0.35rem;
+}
+
+.fi-sidebar-item-button {
+    border-radius: 0.8rem;
+}
+
+.fi-topbar {
+    backdrop-filter: blur(10px);
+}
+
+.fi-sanad-quick-add {
+    background: linear-gradient(135deg, #24380c, #2F4A10 55%, #3d5f16) !important;
+    border-radius: 0.85rem !important;
+}
+
+.fi-sanad-quick-add:hover {
+    filter: brightness(1.05);
+}
+
+.fi-input,
+.fi-select-input,
+textarea.fi-input,
+.fi-fo-field-wrp input:not([type="checkbox"]):not([type="radio"]),
+.fi-fo-field-wrp select,
+.fi-fo-field-wrp textarea {
+    border-radius: 0.85rem !important;
+}
+
+.fi-input:focus,
+.fi-select-input:focus,
+textarea.fi-input:focus {
+    box-shadow: 0 0 0 3px rgba(47, 74, 16, 0.12);
+}
+
+.fi-btn {
+    border-radius: 0.8rem !important;
+}
+
+.fi-ta-ctn,
+.fi-section,
+.fi-wi-widget {
+    border-radius: 1.05rem !important;
+}
+
+.fi-ta-header-toolbar,
+.fi-ta-header-cell {
+    font-weight: 700;
+}
+
+.fi-ta-table {
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-ta-row:hover {
+    background-color: rgba(47, 74, 16, 0.03);
+}
+
+.dark .fi-ta-row:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.fi-ta-filters-dropdown .fi-dropdown-panel,
+.fi-dropdown-panel {
+    border-radius: 1rem !important;
+}
+
+.fi-fo-field-wrp-label {
+    font-weight: 700;
+}
+
+.fi-badge {
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.fi-tabs {
+    gap: 0.35rem;
+}
+
+.fi-tabs-item {
+    border-radius: 999px !important;
+}
+
+/* Dashboard filters card */
+.fi-dashboard-page .fi-fo-component-ctn {
+    gap: 0.85rem;
+}
+
+.fi-page-dashboard-filters,
+.fi-dashboard-page form.fi-form {
+    margin-bottom: 0.35rem;
+}
+
+/* Report pages */
+.fi-sanad-report-filters .fi-section-content-ctn {
+    padding-top: 0.35rem;
+}
+
+.fi-sanad-kpi-grid {
+    margin-block: 0.15rem;
+}
+
+.fi-sanad-kpi {
+    border-radius: 1.1rem;
+    border: 1px solid rgba(47, 74, 16, 0.12);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 247, 240, 0.7));
+    padding: 1rem 1.1rem;
+    box-shadow: 0 1px 2px rgba(47, 74, 16, 0.04);
+}
+
+.dark .fi-sanad-kpi {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+
+.fi-sanad-kpi.is-good {
+    border-color: rgba(22, 163, 74, 0.28);
+}
+
+.fi-sanad-kpi.is-bad {
+    border-color: rgba(178, 58, 46, 0.28);
+}
+
+.fi-sanad-kpi-label {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: rgb(120 113 108);
+}
+
+.dark .fi-sanad-kpi-label {
+    color: rgb(168 162 158);
+}
+
+.fi-sanad-kpi-value {
+    margin: 0.35rem 0 0;
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: #2F4A10;
+}
+
+.dark .fi-sanad-kpi-value {
+    color: #FBF4E6;
+}
+
+.fi-sanad-kpi.is-good .fi-sanad-kpi-value {
+    color: #15803d;
+}
+
+.fi-sanad-kpi.is-bad .fi-sanad-kpi-value {
+    color: #b42318;
+}
+
+.fi-sanad-kpi-hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    color: rgb(120 113 108);
+}
+
+.fi-sanad-kpi-hint.is-warn {
+    color: #b45309;
+    font-weight: 700;
+}
+
+.fi-sanad-mini-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1024px) {
+    .fi-sanad-mini-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1280px) {
+    .fi-sanad-mini-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+.fi-sanad-mini {
+    border-radius: 0.95rem;
+    border: 1px solid rgba(47, 74, 16, 0.1);
+    background: rgba(250, 247, 240, 0.55);
+    padding: 0.85rem 0.95rem;
+}
+
+.dark .fi-sanad-mini {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.fi-sanad-mini span {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(120 113 108);
+}
+
+.fi-sanad-mini strong {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-sanad-mini.is-warn strong {
+    color: #b45309;
+}
+
+.fi-sanad-table-wrap {
+    overflow-x: auto;
+    border-radius: 0.95rem;
+    border: 1px solid rgba(47, 74, 16, 0.1);
+}
+
+.dark .fi-sanad-table-wrap {
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.fi-sanad-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-sanad-table th {
+    text-align: start;
+    font-weight: 700;
+    color: rgb(120 113 108);
+    background: rgba(47, 74, 16, 0.04);
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid rgba(47, 74, 16, 0.1);
+    white-space: nowrap;
+}
+
+.dark .fi-sanad-table th {
+    color: rgb(168 162 158);
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.fi-sanad-table td {
+    text-align: start;
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid rgba(47, 74, 16, 0.07);
+    vertical-align: middle;
+}
+
+.dark .fi-sanad-table td {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+.fi-sanad-table tbody tr:hover td {
+    background: rgba(47, 74, 16, 0.03);
+}
+
+.dark .fi-sanad-table tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.fi-sanad-table td.is-empty {
+    color: rgb(120 113 108);
+    text-align: center;
+    padding: 1.25rem 0.9rem;
+}
+
+.fi-sanad-chip {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: 0.35rem;
+    border-radius: 999px;
+    background: rgba(232, 163, 61, 0.16);
+    color: #92400e;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+.dark .fi-sanad-chip {
+    color: #F2CD7E;
+    background: rgba(232, 163, 61, 0.18);
+}
+
+/* Compact order action groups */
+.fi-resource-orders .fi-ta-actions {
+    gap: 0.25rem;
+    flex-wrap: nowrap;
+}
+
+.fi-resource-orders .fi-ta-actions .fi-dropdown-trigger,
+.fi-resource-orders .fi-ta-actions .fi-btn {
+    min-height: 2.25rem;
 }

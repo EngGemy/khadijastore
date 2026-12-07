@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Enums\OrderStatus;
+use App\Filament\Exports\OrderExporter;
 use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\OrderResource\Widgets\OrderStatsOverview;
 use App\Models\Order;
@@ -17,7 +18,14 @@ class ListOrders extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [Actions\CreateAction::make()->label('طلب مندوب (واتساب/تليفون)')];
+        return [
+            Actions\ExportAction::make()
+                ->label('تصدير Excel')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
+                ->exporter(OrderExporter::class),
+            Actions\CreateAction::make()->label('طلب مندوب (واتساب/تليفون)'),
+        ];
     }
 
     protected function getHeaderWidgets(): array

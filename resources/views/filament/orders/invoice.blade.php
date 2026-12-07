@@ -10,56 +10,216 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $multi ? 'فواتير ('.$orders->count().')' : 'فاتورة '.$order->code }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root { --ink:#1a1a1a; --muted:#5c5c5c; --line:#e5e5e5; --brand:#2F4A10; --paper:#fff; }
+        :root {
+            --ink: #1c1917;
+            --muted: #78716c;
+            --line: #e7e5e4;
+            --soft: #faf7f0;
+            --brand: #2F4A10;
+            --brand-deep: #24380c;
+            --gold: #E8A33D;
+            --paper: #fff;
+        }
         * { box-sizing: border-box; }
-        body { margin:0; font-family:'IBM Plex Sans Arabic', Tahoma, sans-serif; color:var(--ink); background:#f3f4f6; line-height:1.45; }
-        .toolbar { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content:space-between; padding:.75rem 1rem; background:#111; color:#fff; }
-        .toolbar a, .toolbar button { appearance:none; border:0; border-radius:.6rem; padding:.55rem .9rem; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; color:#111; background:#fff; }
-        .toolbar .ghost { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.35); }
-        .sheet { width: {{ $isThermal ? '80mm' : '210mm' }}; max-width:100%; margin:1.25rem auto; background:var(--paper); padding: {{ $isThermal ? '6mm 4mm' : '14mm 16mm' }}; box-shadow:0 8px 30px rgba(0,0,0,.08); }
+        body {
+            margin: 0;
+            font-family: 'IBM Plex Sans Arabic', Tahoma, sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(232,163,61,.12), transparent 28%),
+                linear-gradient(180deg, #f5f5f4, #eceae6);
+            line-height: 1.5;
+        }
+        .toolbar {
+            position: sticky; top: 0; z-index: 10;
+            display: flex; flex-wrap: wrap; gap: .75rem;
+            align-items: center; justify-content: space-between;
+            padding: .85rem 1.1rem;
+            background: linear-gradient(135deg, #171717, #2F4A10);
+            color: #fff;
+            box-shadow: 0 8px 24px rgba(0,0,0,.18);
+        }
+        .toolbar .meta-line { opacity: .86; font-size: .92rem; }
+        .toolbar a, .toolbar button {
+            appearance: none; border: 0; border-radius: .75rem;
+            padding: .55rem .95rem; font: inherit; font-weight: 700;
+            cursor: pointer; text-decoration: none; color: #111; background: #fff;
+        }
+        .toolbar .ghost {
+            background: transparent; color: #fff;
+            border: 1px solid rgba(255,255,255,.32);
+        }
+        .toolbar .ghost.is-active {
+            background: rgba(255,255,255,.14);
+            border-color: rgba(255,255,255,.55);
+        }
+        .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .sheet {
+            width: {{ $isThermal ? '80mm' : '210mm' }};
+            max-width: 100%;
+            margin: 1.35rem auto;
+            background: var(--paper);
+            padding: {{ $isThermal ? '6mm 4mm' : '0' }};
+            box-shadow: 0 18px 48px rgba(47,74,16,.12);
+            border-radius: {{ $isThermal ? '.75rem' : '1.15rem' }};
+            overflow: hidden;
+        }
         .page-break { page-break-after: always; }
-        .brand { display:flex; align-items:center; gap:.75rem; margin-bottom:1rem; }
-        .brand img { width: {{ $isThermal ? '42px' : '56px' }}; height: {{ $isThermal ? '42px' : '56px' }}; border-radius:.75rem; object-fit:cover; }
-        .brand h1 { margin:0; font-size: {{ $isThermal ? '1.25rem' : '1.75rem' }}; color:var(--brand); letter-spacing:-.02em; }
-        .meta { font-size: {{ $isThermal ? '.8rem' : '.95rem' }}; color:var(--muted); }
-        .meta strong { color:var(--ink); }
-        .grid-2 { display:grid; grid-template-columns: {{ $isThermal ? '1fr' : '1fr 1fr' }}; gap:1rem; margin:1rem 0 1.25rem; }
-        .box { border:1px solid var(--line); border-radius:.75rem; padding:.85rem 1rem; }
-        .box h3 { margin:0 0 .4rem; font-size:.8rem; color:var(--muted); font-weight:700; }
-        table { width:100%; border-collapse:collapse; font-size: {{ $isThermal ? '.78rem' : '.92rem' }}; }
-        th, td { padding: {{ $isThermal ? '.4rem .2rem' : '.65rem .4rem' }}; border-bottom:1px solid var(--line); text-align:right; vertical-align:middle; }
-        th { color:var(--muted); font-weight:700; font-size:.75rem; }
-        .thumb { width:40px; height:40px; border-radius:.5rem; object-fit:cover; background:#FBF4E6; }
-        .totals { margin-top:1rem; width:100%; max-width: {{ $isThermal ? '100%' : '280px' }}; margin-inline-start:auto; }
-        .totals .row { display:flex; justify-content:space-between; padding:.35rem 0; font-variant-numeric:tabular-nums; }
-        .totals .grand { margin-top:.35rem; padding:.75rem .9rem; border-radius:.75rem; background:var(--brand); color:#FBF4E6; font-size: {{ $isThermal ? '1.1rem' : '1.35rem' }}; font-weight:800; }
-        .cod { margin-top:1rem; text-align:center; font-weight:800; color:var(--brand); font-size: {{ $isThermal ? '.95rem' : '1.1rem' }}; }
-        .foot { margin-top:1.25rem; display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; border-top:1px dashed var(--line); padding-top:1rem; }
-        .qr { width: {{ $isThermal ? '72px' : '96px' }}; height:auto; }
-        .thanks { margin:0; color:var(--muted); font-size:.9rem; }
+        .hero {
+            background:
+                linear-gradient(135deg, rgba(47,74,16,.96), rgba(36,56,12,.98)),
+                radial-gradient(circle at top left, rgba(232,163,61,.35), transparent 42%);
+            color: #FBF4E6;
+            padding: {{ $isThermal ? '0.9rem 0.85rem 1rem' : '1.35rem 1.5rem 1.2rem' }};
+        }
+        .brand { display: flex; align-items: center; gap: .85rem; }
+        .brand img {
+            width: {{ $isThermal ? '42px' : '58px' }};
+            height: {{ $isThermal ? '42px' : '58px' }};
+            border-radius: .9rem;
+            object-fit: cover;
+            box-shadow: 0 0 0 2px rgba(255,255,255,.18);
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: {{ $isThermal ? '1.3rem' : '1.85rem' }};
+            letter-spacing: -.02em;
+            font-weight: 800;
+        }
+        .brand .tag {
+            margin-top: .15rem;
+            font-size: {{ $isThermal ? '.72rem' : '.86rem' }};
+            opacity: .86;
+        }
+        .hero-meta {
+            display: flex; flex-wrap: wrap; gap: .45rem .75rem;
+            margin-top: .95rem;
+            font-size: {{ $isThermal ? '.78rem' : '.9rem' }};
+        }
+        .pill {
+            display: inline-flex; align-items: center; gap: .35rem;
+            padding: .28rem .65rem;
+            border-radius: 999px;
+            background: rgba(255,255,255,.1);
+            border: 1px solid rgba(255,255,255,.14);
+        }
+        .body { padding: {{ $isThermal ? '0.85rem 0.15rem 0.35rem' : '1.25rem 1.5rem 1.35rem' }}; }
+        .meta { font-size: {{ $isThermal ? '.8rem' : '.95rem' }}; color: var(--muted); }
+        .meta strong { color: var(--ink); font-weight: 700; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: {{ $isThermal ? '1fr' : '1fr 1fr' }};
+            gap: .85rem;
+            margin: 1rem 0 1.2rem;
+        }
+        .box {
+            border: 1px solid var(--line);
+            border-radius: 1rem;
+            padding: .9rem 1rem;
+            background: linear-gradient(180deg, #fff, var(--soft));
+        }
+        .box h3 {
+            margin: 0 0 .45rem;
+            font-size: .78rem;
+            color: var(--muted);
+            font-weight: 700;
+            letter-spacing: .02em;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: {{ $isThermal ? '.78rem' : '.92rem' }}; }
+        thead th {
+            background: rgba(47,74,16,.05);
+            color: var(--muted);
+            font-weight: 700;
+            font-size: .75rem;
+            border-bottom: 1px solid var(--line);
+        }
+        th, td {
+            padding: {{ $isThermal ? '.42rem .2rem' : '.7rem .45rem' }};
+            border-bottom: 1px solid var(--line);
+            text-align: right;
+            vertical-align: middle;
+        }
+        tbody tr:last-child td { border-bottom: 0; }
+        .thumb {
+            width: 42px; height: 42px; border-radius: .65rem;
+            object-fit: cover; background: var(--soft);
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+        }
+        .totals {
+            margin-top: 1.1rem;
+            width: 100%;
+            max-width: {{ $isThermal ? '100%' : '300px' }};
+            margin-inline-start: auto;
+            border: 1px solid var(--line);
+            border-radius: 1rem;
+            overflow: hidden;
+            background: #fff;
+        }
+        .totals .row {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: .75rem; padding: .55rem .95rem;
+            font-variant-numeric: tabular-nums;
+            border-bottom: 1px solid var(--line);
+        }
+        .totals .row:last-child { border-bottom: 0; }
+        .totals .grand {
+            background: linear-gradient(135deg, var(--brand-deep), var(--brand));
+            color: #FBF4E6;
+            padding: .9rem 1rem;
+            font-size: {{ $isThermal ? '1.05rem' : '1.28rem' }};
+            font-weight: 800;
+        }
+        .cod {
+            margin: 1rem 0 0;
+            text-align: center;
+            font-weight: 800;
+            color: var(--brand);
+            font-size: {{ $isThermal ? '.95rem' : '1.05rem' }};
+            letter-spacing: .01em;
+        }
+        .foot {
+            margin-top: 1.15rem;
+            display: flex; flex-wrap: wrap; gap: 1rem;
+            align-items: center; justify-content: space-between;
+            border-top: 1px dashed var(--line);
+            padding-top: 1rem;
+        }
+        .qr {
+            width: {{ $isThermal ? '72px' : '96px' }};
+            height: auto;
+            border-radius: .75rem;
+            box-shadow: 0 0 0 1px var(--line);
+        }
+        .thanks { margin: 0; color: var(--muted); font-size: .9rem; }
         @media print {
-            body { background:#fff; }
-            .toolbar { display:none !important; }
-            .sheet { margin:0; box-shadow:none; width: {{ $isThermal ? '80mm' : '100%' }}; padding: {{ $isThermal ? '2mm' : '0' }}; }
-            @page { size: {{ $isThermal ? '80mm auto' : 'A4' }}; margin: {{ $isThermal ? '2mm' : '12mm' }}; }
+            body { background: #fff; }
+            .toolbar { display: none !important; }
+            .sheet {
+                margin: 0; box-shadow: none; border-radius: 0;
+                width: {{ $isThermal ? '80mm' : '100%' }};
+                padding: {{ $isThermal ? '2mm' : '0' }};
+            }
+            .hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .totals .grand { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            @page { size: {{ $isThermal ? '80mm auto' : 'A4' }}; margin: {{ $isThermal ? '2mm' : '10mm' }}; }
         }
     </style>
 </head>
 <body>
     <div class="toolbar">
-        <div>
+        <div class="meta-line">
             @if ($multi)
                 طباعة {{ $orders->count() }} فاتورة
             @else
                 فاتورة <strong>{{ $order->code }}</strong>
             @endif
             ·
-            <a class="ghost" href="{{ request()->fullUrlWithQuery(['size' => null]) }}">A4</a>
-            <a class="ghost" href="{{ request()->fullUrlWithQuery(['size' => '80mm']) }}">80مم</a>
+            <a class="ghost {{ ! $isThermal ? 'is-active' : '' }}" href="{{ request()->fullUrlWithQuery(['size' => null]) }}">A4</a>
+            <a class="ghost {{ $isThermal ? 'is-active' : '' }}" href="{{ request()->fullUrlWithQuery(['size' => '80mm']) }}">80مم</a>
         </div>
-        <div style="display:flex;gap:.5rem">
+        <div class="actions">
             <button type="button" onclick="window.print()">طباعة</button>
             @unless($multi)
                 <a class="ghost" href="{{ url('/admin/orders/'.$order->id.'/edit') }}">رجوع للطلب</a>

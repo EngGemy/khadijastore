@@ -45,18 +45,31 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('17.5rem')
+            ->collapsedSidebarWidth('4.5rem')
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => Blade::render(<<<'HTML'
+                    <style>
+                        :root {
+                            --fi-sanad-brand: #2F4A10;
+                            --fi-sanad-gold: #E8A33D;
+                            --fi-sanad-soft: #FAF7F0;
+                        }
+                    </style>
+                HTML),
+            )
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn (): string => Blade::render(<<<'HTML'
                     <a
                         href="{{ $url }}"
-                        class="fi-btn relative inline-flex items-center justify-center gap-x-1 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm outline-none transition duration-75 focus-visible:ring-2"
-                        style="background:#2F4A10"
+                        class="fi-btn fi-sanad-quick-add relative inline-flex items-center justify-center gap-x-1 rounded-xl px-3.5 py-2 text-sm font-semibold text-white shadow-sm outline-none transition duration-75 focus-visible:ring-2"
                     >
                         <x-filament::icon icon="heroicon-m-plus" class="h-5 w-5" />
-                        <span>إضافة</span>
+                        <span>إضافة منتج</span>
                     </a>
                 HTML, [
                     'url' => ProductResource::getUrl('create'),

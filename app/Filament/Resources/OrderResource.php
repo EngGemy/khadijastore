@@ -669,17 +669,21 @@ class OrderResource extends Resource
                     ->copyable()
                     ->copyMessage('اتنسخ')
                     ->weight('bold')
-                    ->fontFamily('mono'),
+                    ->fontFamily('mono')
+                    ->extraCellAttributes(['data-label' => 'رقم']),
                 Tables\Columns\TextColumn::make('customer_name')
                     ->label('العميل')
                     ->searchable(['customer_name', 'phone'])
-                    ->description(fn (Order $r) => $r->phone.(($local = phone_display_local($r->phone, $r->country_code ?: 'EG')) ? ' · '.$local : '')),
+                    ->description(fn (Order $r) => $r->phone.(($local = phone_display_local($r->phone, $r->country_code ?: 'EG')) ? ' · '.$local : ''))
+                    ->extraCellAttributes(['data-label' => 'العميل']),
                 Tables\Columns\TextColumn::make('governorate.name')
                     ->label('المحافظة')
-                    ->toggleable(),
+                    ->toggleable()
+                    ->extraCellAttributes(['data-label' => 'المحافظة']),
                 Tables\Columns\ViewColumn::make('items_summary')
                     ->label('المنتجات')
-                    ->view('filament.orders.list-items'),
+                    ->view('filament.orders.list-items')
+                    ->extraCellAttributes(['data-label' => 'المنتجات']),
                 Tables\Columns\TextColumn::make('total')
                     ->label('الإجمالي')
                     ->formatStateUsing(fn ($state) => money((int) $state))
@@ -687,10 +691,12 @@ class OrderResource extends Resource
                     ->weight('bold')
                     ->alignEnd()
                     ->extraAttributes(['class' => 'tabular-nums'])
+                    ->extraCellAttributes(['data-label' => 'الإجمالي'])
                     ->summarize(Tables\Columns\Summarizers\Sum::make()->label('المجموع')->formatStateUsing(fn ($state) => money((int) $state))),
                 Tables\Columns\TextColumn::make('status')
                     ->label('الحالة')
-                    ->badge(),
+                    ->badge()
+                    ->extraCellAttributes(['data-label' => 'الحالة']),
                 Tables\Columns\TextColumn::make('usage_plans_count')
                     ->label('خطة')
                     ->counts('usagePlans')
@@ -698,17 +704,20 @@ class OrderResource extends Resource
                     ->color(fn ($state) => ((int) $state) > 0 ? 'success' : 'gray')
                     ->formatStateUsing(fn ($state) => ((int) $state) > 0 ? (string) $state : '—')
                     ->alignCenter()
-                    ->toggleable(),
+                    ->toggleable()
+                    ->extraCellAttributes(['data-label' => 'خطة']),
                 Tables\Columns\TextColumn::make('tracking_number')
                     ->label('التتبع')
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true)
-                    ->description(fn (Order $r) => $r->carrier),
+                    ->description(fn (Order $r) => $r->carrier)
+                    ->extraCellAttributes(['data-label' => 'التتبع']),
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('من')
                     ->since()
                     ->sortable()
-                    ->tooltip(fn (Order $r) => $r->created_at?->translatedFormat('Y/m/d · h:i A')),
+                    ->tooltip(fn (Order $r) => $r->created_at?->translatedFormat('Y/m/d · h:i A'))
+                    ->extraCellAttributes(['data-label' => 'من']),
                 Tables\Columns\TextColumn::make('source')
                     ->label('المصدر')
                     ->badge()
@@ -718,17 +727,20 @@ class OrderResource extends Resource
                         'manual' => 'المندوب',
                         default => 'السلة',
                     })
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->extraCellAttributes(['data-label' => 'المصدر']),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')->label('الحالة')->options(OrderStatus::class)->multiple(),
                 Tables\Filters\Filter::make('stale_new')
                     ->label('جديد متأخر (+٢ ساعة)')
+                    ->toggle()
                     ->query(fn (Builder $q) => $q
                         ->where('status', OrderStatus::New)
                         ->where('created_at', '<', now()->subHours(2))),
                 Tables\Filters\Filter::make('no_usage_plan')
                     ->label('من غير خطة أعشاب')
+                    ->toggle()
                     ->query(fn (Builder $q) => $q->whereDoesntHave('usagePlans')),
                 Tables\Filters\SelectFilter::make('governorate_id')
                     ->label('المحافظة')
@@ -737,29 +749,46 @@ class OrderResource extends Resource
                     ->query(fn (Builder $q, array $data) => $q->when($data['value'] ?? null, fn ($q, $v) => $q->where('governorate_id', $v))),
                 Tables\Filters\SelectFilter::make('source')
                     ->label('المصدر')
-                    ->options(['quick' => 'طلب سريع', 'checkout' => 'السلة', 'manual' => 'المندوب']),
+                    ->options(['quick' => 'طلب سريع', 'checkout' => 'السلة', 'manual' => 'المندوب'])
+                    ->query(function (Builder $q, array $data) {
+                        $value = $data['value'] ?? null;
+                        if (blank($value)) {
+                            return $q;
+                        }
+                        if ($value === 'checkout') {
+                            return $q->where(fn (Builder $inner) => $inner
+                                ->where('source', 'checkout')
+                                ->orWhereNull('source')
+                                ->orWhere('source', ''));
+                        }
+
+                        return $q->where('source', $value);
+                    }),
                 Tables\Filters\Filter::make('created_at')
                     ->label('التاريخ')
                     ->form([
-                        Forms\Components\DatePicker::make('from')->label('من'),
-                        Forms\Components\DatePicker::make('to')->label('إلى'),
+                        Forms\Components\DatePicker::make('from')->label('من')->native(false),
+                        Forms\Components\DatePicker::make('to')->label('إلى')->native(false),
                     ])
+                    ->columns(2)
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+                        if ($data['from'] ?? null) {
+                            $indicators[] = 'من '.$data['from'];
+                        }
+                        if ($data['to'] ?? null) {
+                            $indicators[] = 'إلى '.$data['to'];
+                        }
+
+                        return $indicators;
+                    })
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['from'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
                         ->when($data['to'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))),
                 Tables\Filters\TrashedFilter::make()->label('المحذوف'),
-            ])
+            ], layout: Tables\Enums\FiltersLayout::Dropdown)
+            ->filtersFormColumns(2)
             ->actions([
-                Tables\Actions\Action::make('wa_card')->label('')->tooltip('واتساب + صورة الطلب')->icon('heroicon-o-photo')->color('success')
-                    ->modalHeading(fn (Order $r) => 'رسالة واتساب - طلب '.$r->code)
-                    ->modalDescription('الرسالة بتتغيّر حسب حالة الطلب الحالية')
-                    ->modalContent(fn (Order $r) => view('filament.orders.wa-card', ['order' => $r]))
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('إغلاق'),
-                Tables\Actions\Action::make('wa')->label('')->tooltip('واتساب نص')->icon('heroicon-o-chat-bubble-left-right')->color('gray')
-                    ->url(fn (Order $r) => $r->whatsapp_url, shouldOpenInNewTab: true),
-                Tables\Actions\Action::make('call')->label('')->tooltip('اتصال')->icon('heroicon-o-phone')->color('gray')
-                    ->url(fn (Order $r) => 'tel:'.$r->phone),
                 Tables\Actions\Action::make('next_status')
                     ->label('')
                     ->tooltip(fn (Order $r) => ($n = $r->status->next()) ? 'التالي: '.$n->label() : 'مفيش خطوة تالية')
@@ -788,111 +817,122 @@ class OrderResource extends Resource
                         $r->update($payload);
                         Notification::make()->title("الطلب {$r->code}: {$next->label()}")->success()->send();
                     }),
-                Tables\Actions\Action::make('cancel')
-                    ->label('')
-                    ->tooltip('إلغاء')
-                    ->icon('heroicon-o-x-circle')
-                    ->color('gray')
-                    ->visible(fn (Order $r) => ! $r->status->isTerminal())
-                    ->modalHeading(fn (Order $r) => 'إلغاء الطلب '.$r->code)
-                    ->form([
-                        Forms\Components\Select::make('cancel_reason')
-                            ->label('سبب الإلغاء')
-                            ->required()
-                            ->options(self::cancelReasons()),
-                        Forms\Components\TextInput::make('cancel_reason_other')
-                            ->label('سبب آخر')
-                            ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
-                            ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
-                    ])
-                    ->action(function (Order $r, array $data) {
-                        $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
-                            ? ($data['cancel_reason_other'] ?? 'أخرى')
-                            : ($data['cancel_reason'] ?? null);
-                        $r->update([
-                            'status' => OrderStatus::Cancelled,
-                            'cancel_reason' => $reason,
-                        ]);
-                        Notification::make()->title("الطلب {$r->code}: ملغي")->success()->send();
-                    }),
-                Tables\Actions\Action::make('return')
-                    ->label('')
-                    ->tooltip('مرتجع')
-                    ->icon('heroicon-o-arrow-uturn-left')
-                    ->color('danger')
-                    ->visible(fn (Order $r) => in_array($r->status, [OrderStatus::Shipped, OrderStatus::Delivered], true))
-                    ->modalHeading(fn (Order $r) => 'تسجيل مرتجع '.$r->code)
-                    ->form([
-                        Forms\Components\Select::make('cancel_reason')
-                            ->label('سبب المرتجع')
-                            ->required()
-                            ->options(self::returnReasons()),
-                        Forms\Components\TextInput::make('cancel_reason_other')
-                            ->label('سبب آخر')
-                            ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
-                            ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
-                    ])
-                    ->action(function (Order $r, array $data) {
-                        $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
-                            ? ($data['cancel_reason_other'] ?? 'أخرى')
-                            : ($data['cancel_reason'] ?? null);
-                        $r->update([
-                            'status' => OrderStatus::Returned,
-                            'cancel_reason' => $reason,
-                        ]);
-                        Notification::make()->title("الطلب {$r->code}: مرتجع")->success()->send();
-                    }),
-                Tables\Actions\Action::make('invoice')
-                    ->label('')
-                    ->tooltip('الفاتورة')
-                    ->icon('heroicon-o-printer')
-                    ->color('gray')
-                    ->url(fn (Order $r) => route('filament.admin.orders.invoice', $r), shouldOpenInNewTab: true),
-                Tables\Actions\Action::make('packing')
-                    ->label('')
-                    ->tooltip('بوليصة تعبئة')
-                    ->icon('heroicon-o-archive-box')
-                    ->color('gray')
-                    ->url(fn (Order $r) => route('filament.admin.orders.packing-slip', $r), shouldOpenInNewTab: true),
-                Tables\Actions\Action::make('wa_template')
-                    ->label('')
-                    ->tooltip('قالب واتساب')
-                    ->icon('heroicon-o-chat-bubble-bottom-center-text')
-                    ->color('success')
-                    ->form([
-                        Forms\Components\Select::make('template_id')
-                            ->label('القالب')
-                            ->required()
-                            ->options(fn () => \App\Models\WhatsappTemplate::active()->pluck('name', 'id')),
-                    ])
-                    ->action(function (Order $r, array $data) {
-                        $tpl = \App\Models\WhatsappTemplate::find($data['template_id'] ?? null);
-                        if (! $tpl) {
-                            Notification::make()->title('القالب مش موجود')->danger()->send();
+                Tables\Actions\Action::make('wa_card')->label('')->tooltip('واتساب + صورة الطلب')->icon('heroicon-o-photo')->color('success')
+                    ->modalHeading(fn (Order $r) => 'رسالة واتساب - طلب '.$r->code)
+                    ->modalDescription('الرسالة بتتغيّر حسب حالة الطلب الحالية')
+                    ->modalContent(fn (Order $r) => view('filament.orders.wa-card', ['order' => $r]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('إغلاق'),
+                Tables\Actions\EditAction::make()->label('')->tooltip('تعديل'),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\Action::make('wa')->label('واتساب نص')->icon('heroicon-o-chat-bubble-left-right')->color('gray')
+                        ->url(fn (Order $r) => $r->whatsapp_url, shouldOpenInNewTab: true),
+                    Tables\Actions\Action::make('call')->label('اتصال')->icon('heroicon-o-phone')->color('gray')
+                        ->url(fn (Order $r) => 'tel:'.$r->phone),
+                    Tables\Actions\Action::make('invoice')
+                        ->label('الفاتورة')
+                        ->icon('heroicon-o-printer')
+                        ->color('gray')
+                        ->url(fn (Order $r) => route('filament.admin.orders.invoice', $r), shouldOpenInNewTab: true),
+                    Tables\Actions\Action::make('packing')
+                        ->label('بوليصة تعبئة')
+                        ->icon('heroicon-o-archive-box')
+                        ->color('gray')
+                        ->url(fn (Order $r) => route('filament.admin.orders.packing-slip', $r), shouldOpenInNewTab: true),
+                    Tables\Actions\Action::make('wa_template')
+                        ->label('قالب واتساب')
+                        ->icon('heroicon-o-chat-bubble-bottom-center-text')
+                        ->color('success')
+                        ->form([
+                            Forms\Components\Select::make('template_id')
+                                ->label('القالب')
+                                ->required()
+                                ->options(fn () => \App\Models\WhatsappTemplate::active()->pluck('name', 'id')),
+                        ])
+                        ->action(function (Order $r, array $data) {
+                            $tpl = \App\Models\WhatsappTemplate::find($data['template_id'] ?? null);
+                            if (! $tpl) {
+                                Notification::make()->title('القالب مش موجود')->danger()->send();
 
-                            return;
-                        }
+                                return;
+                            }
 
-                        return redirect()->away($tpl->waUrl($r));
-                    }),
-                Tables\Actions\EditAction::make()->label(''),
-                Tables\Actions\RestoreAction::make()->label('')->tooltip('استرجاع'),
-                Tables\Actions\DeleteAction::make()
-                    ->label('')
-                    ->tooltip('حذف')
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? false)
-                    ->modalHeading('حذف الطلب')
-                    ->modalDescription('الحذف بيتسجل في تقرير الحذف.')
-                    ->form([
-                        Forms\Components\Textarea::make('deletion_reason')
-                            ->label('سبب الحذف')
-                            ->required()
-                            ->minLength(5)
-                            ->rows(3),
-                    ])
-                    ->before(function (array $data) {
-                        \App\Services\DeletionAuditor::setReason($data['deletion_reason'] ?? null);
-                    }),
+                            return redirect()->away($tpl->waUrl($r));
+                        }),
+                    Tables\Actions\Action::make('cancel')
+                        ->label('إلغاء')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('gray')
+                        ->visible(fn (Order $r) => ! $r->status->isTerminal())
+                        ->modalHeading(fn (Order $r) => 'إلغاء الطلب '.$r->code)
+                        ->form([
+                            Forms\Components\Select::make('cancel_reason')
+                                ->label('سبب الإلغاء')
+                                ->required()
+                                ->options(self::cancelReasons()),
+                            Forms\Components\TextInput::make('cancel_reason_other')
+                                ->label('سبب آخر')
+                                ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
+                                ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
+                        ])
+                        ->action(function (Order $r, array $data) {
+                            $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
+                                ? ($data['cancel_reason_other'] ?? 'أخرى')
+                                : ($data['cancel_reason'] ?? null);
+                            $r->update([
+                                'status' => OrderStatus::Cancelled,
+                                'cancel_reason' => $reason,
+                            ]);
+                            Notification::make()->title("الطلب {$r->code}: ملغي")->success()->send();
+                        }),
+                    Tables\Actions\Action::make('return')
+                        ->label('مرتجع')
+                        ->icon('heroicon-o-arrow-uturn-left')
+                        ->color('danger')
+                        ->visible(fn (Order $r) => in_array($r->status, [OrderStatus::Shipped, OrderStatus::Delivered], true))
+                        ->modalHeading(fn (Order $r) => 'تسجيل مرتجع '.$r->code)
+                        ->form([
+                            Forms\Components\Select::make('cancel_reason')
+                                ->label('سبب المرتجع')
+                                ->required()
+                                ->options(self::returnReasons()),
+                            Forms\Components\TextInput::make('cancel_reason_other')
+                                ->label('سبب آخر')
+                                ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
+                                ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
+                        ])
+                        ->action(function (Order $r, array $data) {
+                            $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
+                                ? ($data['cancel_reason_other'] ?? 'أخرى')
+                                : ($data['cancel_reason'] ?? null);
+                            $r->update([
+                                'status' => OrderStatus::Returned,
+                                'cancel_reason' => $reason,
+                            ]);
+                            Notification::make()->title("الطلب {$r->code}: مرتجع")->success()->send();
+                        }),
+                    Tables\Actions\RestoreAction::make()->label('استرجاع'),
+                    Tables\Actions\DeleteAction::make()
+                        ->label('حذف')
+                        ->visible(fn () => auth()->user()?->isAdmin() ?? false)
+                        ->modalHeading('حذف الطلب')
+                        ->modalDescription('الحذف بيتسجل في تقرير الحذف.')
+                        ->form([
+                            Forms\Components\Textarea::make('deletion_reason')
+                                ->label('سبب الحذف')
+                                ->required()
+                                ->minLength(5)
+                                ->rows(3),
+                        ])
+                        ->before(function (array $data) {
+                            \App\Services\DeletionAuditor::setReason($data['deletion_reason'] ?? null);
+                        }),
+                ])
+                    ->label('المزيد')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->color('gray')
+                    ->button()
+                    ->size('sm'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
