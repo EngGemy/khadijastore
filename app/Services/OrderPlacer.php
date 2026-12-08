@@ -13,7 +13,7 @@ use RuntimeException;
 class OrderPlacer
 {
     /**
-     * @param  array<int, array{variant: Variant, qty: int}>  $lines
+     * @param  array<int, array{variant: Variant, qty: int, price?: int, variant_name?: string, product_name?: string}>  $lines
      */
     public function place(array $lines, array $customer, string $source, int $shippingFee): Order
     {
@@ -41,11 +41,12 @@ class OrderPlacer
             foreach ($lines as $l) {
                 /** @var Variant $v */
                 $v = $l['variant'];
+                $v->loadMissing('product');
                 $order->items()->create([
                     'variant_id' => $v->id,
-                    'product_name' => $v->product->name,
-                    'variant_name' => $v->name,
-                    'price' => $v->price,
+                    'product_name' => $l['product_name'] ?? $v->product->name,
+                    'variant_name' => $l['variant_name'] ?? $v->name,
+                    'price' => array_key_exists('price', $l) ? (int) $l['price'] : (int) $v->price,
                     'qty' => $l['qty'],
                 ]);
             }
@@ -56,9 +57,9 @@ class OrderPlacer
         });
     }
 
-    public function shippingForSingle(Variant $v, ?Governorate $gov, int $subtotal): int
+    public function shippingForSingle(Variant $v, ?Governorate $gov, int $subtotal, bool $anyFreeShipping = false): int
     {
-        if (! $gov || $v->free_shipping) {
+        if (! $gov || $v->free_shipping || $anyFreeShipping) {
             return 0;
         }
         $freeOver = (int) setting('free_shipping_over');

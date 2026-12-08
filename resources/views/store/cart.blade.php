@@ -3,7 +3,18 @@
 @section('robots', 'noindex,nofollow')
 
 @php
-    $data = $lines->map(fn ($l) => ['id' => $l['variant']->id, 'product' => $l['variant']->product->name, 'variant' => $l['variant']->name, 'image' => $l['variant']->image_url, 'price' => $l['variant']->price, 'qty' => $l['qty'], 'line' => $l['line']])->values();
+    $data = $lines->map(fn ($l) => [
+        'id' => $l['variant']->id,
+        'product' => $l['variant']->product->name,
+        'variant' => $l['variant']->name,
+        'image' => $l['variant']->image_url,
+        'price' => $l['price'],
+        'list_price' => $l['list_price'],
+        'qty' => $l['qty'],
+        'line' => $l['line'],
+        'auto_offer' => $l['auto_offer'],
+        'discount_pct' => $l['discount_pct'],
+    ])->values();
 @endphp
 
 @section('content')
@@ -30,6 +41,7 @@
                 <div class="min-w-0 flex-1">
                     <b class="block truncate text-ink" x-text="l.product"></b>
                     <span class="block truncate text-sm text-muted" x-text="l.variant"></span>
+                    <span x-show="l.auto_offer" x-cloak class="mt-1 inline-flex rounded-md bg-gold/20 px-1.5 py-0.5 text-[10px] font-bold text-night" x-text="'عرض تكميلي −' + (l.discount_pct || 10) + '%'"></span>
                     <div class="mt-2 flex items-center gap-1">
                         <button type="button" @click="set(l, l.qty - 1)" class="grid h-9 w-9 place-items-center rounded-xl border border-cream-400" aria-label="قلل"><x-icon name="minus" class="h-4 w-4"/></button>
                         <span class="w-8 text-center font-bold" x-text="l.qty"></span>
@@ -38,6 +50,7 @@
                 </div>
                 <div class="text-left">
                     <b class="font-display text-lg text-leaf" x-text="egp(l.price * l.qty)"></b>
+                    <span x-show="l.auto_offer && l.list_price > l.price" x-cloak class="mt-0.5 block text-xs text-muted line-through" x-text="egp(l.list_price * l.qty)"></span>
                     <button type="button" @click="set(l, 0)" class="mt-2 block text-sm text-[#e8a091] hover:underline">حذف</button>
                 </div>
             </li>

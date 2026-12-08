@@ -65,6 +65,32 @@
             <input type="text" x-model="$store.quick.form.website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
         </div>
 
+        <div class="mt-4 space-y-2" x-show="$store.quick.item?.pair_offers?.length">
+            <p class="text-sm font-semibold text-ink">عرض تكميلي تلقائي <span class="font-normal text-ink/55">· خصم على المرتبط</span></p>
+            <ul class="space-y-2">
+                <template x-for="p in ($store.quick.item?.pair_offers || [])" :key="p.variant_id">
+                    <li>
+                        <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-cream-400 transition"
+                               :class="$store.quick.selectedPairs.includes(p.variant_id) ? 'ring-leaf/50 bg-leaf/5' : ''">
+                            <input type="checkbox" class="h-4 w-4 rounded border-cream-400 text-leaf focus:ring-leaf"
+                                   :checked="$store.quick.selectedPairs.includes(p.variant_id)"
+                                   @change="$store.quick.togglePair(p.variant_id)">
+                            <img :src="p.image" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover">
+                            <div class="min-w-0 flex-1">
+                                <b class="block truncate text-sm" x-text="p.product"></b>
+                                <span class="block truncate text-xs text-ink/55" x-text="p.variant"></span>
+                                <span class="mt-0.5 inline-flex rounded-md bg-gold/20 px-1.5 py-0.5 text-[10px] font-bold text-night" x-text="'خصم ' + p.discount_pct + '%'"></span>
+                            </div>
+                            <div class="text-left shrink-0">
+                                <b class="block font-display text-leaf" x-text="egp(p.price)"></b>
+                                <span class="text-xs text-ink/45 line-through" x-text="egp(p.list_price)" x-show="p.list_price > p.price"></span>
+                            </div>
+                        </label>
+                    </li>
+                </template>
+            </ul>
+        </div>
+
         <div class="mt-4 space-y-1.5 rounded-2xl bg-white p-4 text-sm" x-show="$store.quick.item">
             <div class="flex items-center justify-between pb-1">
                 <span class="font-semibold">الكمية</span>
@@ -75,10 +101,16 @@
                 </div>
             </div>
             <div class="flex justify-between"><span>المنتج</span><span x-text="egp(($store.quick.item?.price || 0) * $store.quick.qty)"></span></div>
+            <template x-for="p in $store.quick.pairLines" :key="'sum-' + p.variant_id">
+                <div class="flex justify-between text-ink/70">
+                    <span class="truncate pe-2" x-text="p.product + ' (−' + p.discount_pct + '%)'"></span>
+                    <span x-text="egp(p.price)"></span>
+                </div>
+            </template>
             <div class="flex justify-between"><span>الشحن</span><span x-text="$store.quick.quote ? (($store.quick.quote.shipping ?? 0) > 0 ? egp($store.quick.quote.shipping) : 'مجاني') : 'اختار المحافظة'"></span></div>
             <div class="flex justify-between border-t border-cream-300 pt-2 font-display text-base font-bold text-leaf">
                 <span>الإجمالي</span>
-                <span x-text="$store.quick.quote ? egp(($store.quick.item?.price || 0) * $store.quick.qty + ($store.quick.quote.shipping || 0)) : '—'"></span>
+                <span x-text="$store.quick.quote ? egp($store.quick.productsTotal + ($store.quick.quote.shipping || 0)) : egp($store.quick.productsTotal)"></span>
             </div>
             <p class="text-xs text-ink/60" x-show="$store.quick.quote?.delivery_time" x-text="'التوصيل خلال ' + $store.quick.quote?.delivery_time"></p>
         </div>

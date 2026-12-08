@@ -446,6 +446,7 @@ class ProductResource extends Resource
                         ->multiple()
                         ->searchable()
                         ->preload()
+                        ->helperText('أول منتجين هنا بيتضافوا أوتوماتيك مع الطلب السريع والسلة بخصم العرض التكميلي.')
                         ->options(fn (?Product $record) => Product::query()
                             ->when($record, fn ($q) => $q->whereKeyNot($record->id))
                             ->orderBy('name')

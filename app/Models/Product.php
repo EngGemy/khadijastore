@@ -115,7 +115,7 @@ class Product extends Model
         return $this->questions()->published();
     }
 
-    /** Complementary products from pairs_with product IDs. */
+    /** Complementary products from pairs_with product IDs (keeps admin order). */
     public function pairedProducts(int $limit = 4)
     {
         $ids = collect($this->pairs_with ?: [])->map(fn ($id) => (int) $id)->filter()->unique()->values();
@@ -123,11 +123,17 @@ class Product extends Model
             return collect();
         }
 
-        return static::active()->with(['images', 'activeVariants', 'category'])
+        $products = static::active()->with(['images', 'activeVariants', 'category'])
             ->whereIn('id', $ids)
             ->whereKeyNot($this->id)
+            ->get()
+            ->keyBy('id');
+
+        return $ids
+            ->map(fn (int $id) => $products->get($id))
+            ->filter()
             ->take($limit)
-            ->get();
+            ->values();
     }
 
     public function scopeActive(Builder $q): Builder

@@ -320,9 +320,11 @@ document.addEventListener('alpine:init', () => {
     // ------------------------------------------------------------ quick order bottom sheet
     Alpine.store('quick', {
         open: false, item: null, qty: 1, sending: false, errors: {}, quote: null,
+        selectedPairs: [],
         form: { name: '', phone: '', governorate_id: '', address: '', website: '' },
         show(item) {
             this.item = item; this.qty = 1; this.errors = {}; this.quote = null; this.open = true;
+            this.selectedPairs = (item.pair_offers || []).map((p) => p.variant_id);
             this._scrollY = window.scrollY;
             const saved = JSON.parse(localStorage.getItem('sanad_customer') || '{}');
             Object.assign(this.form, saved);
@@ -343,6 +345,24 @@ document.addEventListener('alpine:init', () => {
             };
             this.requote();
         },
+        togglePair(id) {
+            const n = Number(id);
+            if (this.selectedPairs.includes(n)) {
+                this.selectedPairs = this.selectedPairs.filter((x) => x !== n);
+            } else {
+                this.selectedPairs = [...this.selectedPairs, n];
+            }
+            this.requote();
+        },
+        get pairLines() {
+            return (this.item?.pair_offers || []).filter((p) => this.selectedPairs.includes(p.variant_id));
+        },
+        get pairTotal() {
+            return this.pairLines.reduce((a, p) => a + (p.price || 0) * (p.qty || 1), 0);
+        },
+        get productsTotal() {
+            return ((this.item?.price || 0) * this.qty) + this.pairTotal;
+        },
         close() {
             this.open = false;
             document.documentElement.classList.remove('overflow-hidden');
@@ -350,14 +370,26 @@ document.addEventListener('alpine:init', () => {
         },
         async requote() {
             if (!this.form.governorate_id || !this.item) return;
-            const { data } = await axios.get('/shipping', { params: { governorate_id: this.form.governorate_id, variant_id: this.item.id, qty: this.qty } });
+            const { data } = await axios.get('/shipping', {
+                params: {
+                    governorate_id: this.form.governorate_id,
+                    variant_id: this.item.id,
+                    qty: this.qty,
+                    pair_variant_ids: this.selectedPairs,
+                },
+            });
             this.quote = data;
         },
         async submit() {
             if (this.sending || !this.item) return;
             this.sending = true; this.errors = {};
             try {
-                const { data } = await axios.post('/quick-order', { ...this.form, variant_id: this.item.id, qty: this.qty });
+                const { data } = await axios.post('/quick-order', {
+                    ...this.form,
+                    variant_id: this.item.id,
+                    qty: this.qty,
+                    pair_variant_ids: this.selectedPairs,
+                });
                 const { website, ...keep } = this.form;
                 localStorage.setItem('sanad_customer', JSON.stringify(keep));
                 window.location = data.redirect;
