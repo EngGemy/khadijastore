@@ -8,8 +8,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Second-wave storefront experience pack (UX + content + SEO/GEO).
+ * Storefront experience pack (UX + content + SEO/GEO + herb-commerce trust).
  * Distinct from SmartFeatureCatalog's commerce/admin AI tools.
+ *
+ * Wave 1–2: features 1–50 (AI/SEO, UX shell, trust basics).
+ * Wave 3: features 51–130 (~80) inspired by global herb DTC leaders
+ * (Mountain Rose, Gaia, Pukka, Traditional Medicinals, Sacred Plant Co, Herbno)
+ * adapted to Sanad: Egyptian Arabic, COD, WhatsApp, 50-year heritage.
  */
 class ExperiencePack
 {
@@ -36,6 +41,10 @@ class ExperiencePack
             ['slug' => 'women', 'title' => 'عناية نسائي', 'blurb' => 'خيارات مناسبة لعرض الستات وفوائد مخصّصة.', 'keywords' => ['ستات', 'أنوثة', 'بشرة', 'شعر', 'دورة']],
             ['slug' => 'roots', 'title' => 'جذور فاخرة', 'blurb' => 'مجموعة الجذور المستوردة والمنتقاة بعناية.', 'keywords' => ['جذر', 'جذور', 'ناشف', 'مستورد']],
             ['slug' => 'tea', 'title' => 'مشروبات عشبية', 'blurb' => 'أعشاب تتنقع أو تتغلي كمشروب يومي.', 'keywords' => ['شاي', 'نقع', 'غلي', 'مشروب', 'كيس']],
+            ['slug' => 'skin', 'title' => 'بشرة ولمعة', 'blurb' => 'أعشاب وبودر بتدخل في روتين العناية بالمظهر من جوّا وبرّا.', 'keywords' => ['بشرة', 'لمعة', 'وجه', 'ماسك', 'توت']],
+            ['slug' => 'focus', 'title' => 'تركيز وذهن', 'blurb' => 'خيارات تدعم الصفا الذهني والانتباه في اليوم الطويل.', 'keywords' => ['تركيز', 'ذهن', 'ماتشا', 'شاي أخضر', 'انتباه']],
+            ['slug' => 'powders', 'title' => 'بودر ناعم', 'blurb' => 'أشكال مطحونة جاهزة للخلط في لبن أو عصير أو ماسك.', 'keywords' => ['بودر', 'مطحون', 'ناعم', 'مسحوق']],
+            ['slug' => 'gifts', 'title' => 'هدايا وأناقة', 'blurb' => 'منتجات بشكل شيك مناسبة للإهداء أو الطقس الخاص.', 'keywords' => ['هدية', 'ياسمين', 'كورة', 'شيك', 'أنيق']],
         ];
     }
 
@@ -128,6 +137,19 @@ class ExperiencePack
             'عسل' => 'يُذكر أحيانًا مع الأعشاب كمحلي طبيعي — مش بديل لدواء.',
             'نقع' => 'تغطيس العشب في ماء دافئ لمدة معيّنة حسب التعليمات.',
             'غلي' => 'غلي الجذر أو العشب في ماء ثم تهدية؛ مؤقت الغلي الذكي يساعدك بالخطوات.',
+            'ماكا' => 'جذر أنديزي يُقدَّم غالبًا كبودر؛ يُخلط في مشروبات أو أكل خفيف حسب صفحة المنتج.',
+            'عنزة' => 'اسم شائع لجذر يُستخدم في روتين الطاقة التقليدي؛ التفاصيل على بطاقة المنتج.',
+            'ماتشا' => 'بودر شاي أخضر مطحون ناعم؛ يُخفق مع ماء أو لبن حسب التعليمات.',
+            'ياسمين' => 'زهور عطرية تُستخدم في مشروبات ومشاهد حسية؛ مش دواء.',
+            'توت' => 'ثمار مجففة غنية بالمضادات الطبيعية في العرف التقليدي؛ للاستخدام الغذائي/التقديمي.',
+            'بودر' => 'شكل مطحون يسهّل القياس والخلط؛ احفظه بعيدًا عن الرطوبة.',
+            'جذر ناشف' => 'جذر مجفف يُغلى أو يُنقع؛ اللون والريحة مؤشرات جودة ظاهرية.',
+            'منشأ' => 'البلد أو المنطقة اللي اتورّد منها المنتج لما تكون معلنة عندنا.',
+            'نقاوة' => 'ملاحظة جودة ظاهرية (ريحة، لون، خلو من شوائب واضحة) — مش شهادة معمل لكل دفعة.',
+            'كود' => 'الدفع عند الاستلام في مصر: تتأكد من الطلب وتدفع لما يوصلك.',
+            'ستاك' => 'تجميع منتجات تكمّل بعض لهدف واحد — مش وصفة طبية.',
+            'COA' => 'شهادة تحليل معملية (لو متاحة للدُفعة)؛ في سند اسأل واتساب عن تفاصيل الدفعة.',
+            'لطين' => 'الاسم العلمي للنبات؛ بيظهر في بطاقة هوية العشب لما يكون معروف عندنا.',
         ];
     }
 
@@ -139,6 +161,225 @@ class ExperiencePack
             ['year' => '٢٠٠٠s', 'title' => 'انتشار أوضح', 'body' => 'توسيع الاختيار والتعامل مع مستوردين أوثق.'],
             ['year' => '٢٠٢٠s', 'title' => 'سند أونلاين', 'body' => 'متجر إلكتروني مصري: طلب سريع، واتساب، ودفع عند الاستلام.'],
             ['year' => 'الآن', 'title' => 'ذكاء + أصالة', 'body' => 'أدوات مساعدة للعميل مع نفس الشفافية في المنشأ والاستخدام.'],
+        ];
+    }
+
+    /**
+     * Quality pledges adapted from global herb transparency (non-lab-claim careful).
+     *
+     * @return list<array{title:string,body:string,icon:string}>
+     */
+    public static function qualityPledges(): array
+    {
+        return [
+            ['title' => 'منشأ معلن', 'body' => 'بنكتب بلد/منطقة المنشأ على المنتج لما تكون متاحة عندنا — من غير مبالغة.', 'icon' => 'leaf'],
+            ['title' => 'انتقاء بالعين والريحة', 'body' => 'خبرة عقود في شكل ولون ورائحة الجذور والأعشاب قبل ما توصل للكيس.', 'icon' => 'spark'],
+            ['title' => 'دفعة واضحة عند السؤال', 'body' => 'لو حابب تفاصيل دفعة معيّنة، اسأل واتساب — هنرد بصراحة على المتاح.', 'icon' => 'shield'],
+            ['title' => 'تخزين جاف وبارد', 'body' => 'بننصح بعبوة محكمة بعيد عن الضوء والرطوبة بعد الاستلام.', 'icon' => 'cup'],
+            ['title' => 'مفيش ضغط وهمي', 'body' => 'التوافر يتحقّق بالتليفون؛ مش بنعرض عدّادات نفاذ كاذبة.', 'icon' => 'check'],
+            ['title' => 'دفع عند الاستلام', 'body' => 'تشوف المنتج وتدفع في مصر بعد التأكيد — شفافية زي ما العملاء العالميين يطلبوا ضمانات.', 'icon' => 'cart'],
+        ];
+    }
+
+    /**
+     * Storage guidance by form (global herb best practice, Egypt climate aware).
+     *
+     * @return array{title:string,tips:list<string>}
+     */
+    public static function storageTips(?Product $product = null): array
+    {
+        $form = Str::lower((string) ($product?->form_type ?? ''));
+        $name = Str::lower((string) ($product?->name ?? ''));
+
+        $tips = [
+            'احفظ العبوة محكمة القفل بعد كل استخدام.',
+            'بعيد عن الشمس المباشرة والحرارة العالية (مطبخ مش فوق البوتاجاز).',
+            'مكان جاف — الرطوبة عدو البودر والجذور الناشفة.',
+            'ما تحطّش المعلق المبلول جوّه الكيس.',
+        ];
+
+        if (Str::contains($form.' '.$name, ['بودر', 'مطحون', 'مسحوق', 'ماتشا'])) {
+            $tips[] = 'البودر يتكتّل مع الرطوبة؛ لو لاحظت تكتّل خفيف قلّبه وتهوّي العبوة بسرعة.';
+            $tips[] = 'استخدم ملعقة نظيفة وجافة للقياس.';
+        } elseif (Str::contains($form.' '.$name, ['جذر', 'ناشف', 'قطع'])) {
+            $tips[] = 'الجذور الناشفة تحب مكان بارد وجاف؛ الريحة القوية علامة طزاجة ظاهرية.';
+            $tips[] = 'لو هتغلي كمية، خُد اللي محتاجه واقفل باقي الكيس فورًا.';
+        } elseif (Str::contains($form.' '.$name, ['شاي', 'ورق', 'زهر', 'كورة'])) {
+            $tips[] = 'الأزهار والأوراق تفقد عطرها أسرع — استخدمها في مدة معقولة بعد الفتح.';
+        }
+
+        $tips[] = 'اتبع تاريخ/تعليمات الاستخدام على صفحة المنتج؛ المحتوى مش بديل لاستشارة طبية.';
+
+        return [
+            'title' => 'حفظ وتخزين بعد الاستلام',
+            'tips' => $tips,
+        ];
+    }
+
+    /**
+     * Herb identity / passport card (inspired by botanical labeling on Herbno, Gaia, MRH).
+     *
+     * @return array{
+     *   name:string,
+     *   form:?string,
+     *   origin:?string,
+     *   purity:?string,
+     *   plant_part:?string,
+     *   sensory:list<string>,
+     *   best_for:list<string>,
+     *   rows:list<array{label:string,value:string}>
+     * }
+     */
+    public static function herbPassport(Product $product): array
+    {
+        $form = filled($product->form_type) ? (string) $product->form_type : null;
+        $origin = filled($product->origin_country) ? (string) $product->origin_country : null;
+        $purity = filled($product->purity_note) ? (string) $product->purity_note : null;
+        $plantPart = self::guessPlantPart($product);
+        $sensory = self::sensoryNotes($product);
+        $bestFor = array_values(array_filter((array) ($product->best_for ?? [])));
+
+        $rows = [];
+        $rows[] = ['label' => 'الاسم في المتجر', 'value' => (string) $product->name];
+        if ($product->category?->name) {
+            $rows[] = ['label' => 'القسم', 'value' => (string) $product->category->name];
+        }
+        if ($form) {
+            $rows[] = ['label' => 'الشكل', 'value' => $form];
+        }
+        if ($plantPart) {
+            $rows[] = ['label' => 'جزء النبات', 'value' => $plantPart];
+        }
+        if ($origin) {
+            $rows[] = ['label' => 'المنشأ', 'value' => $origin];
+        }
+        if ($purity) {
+            $rows[] = ['label' => 'ملاحظة نقاوة', 'value' => $purity];
+        }
+        if ($sensory !== []) {
+            $rows[] = ['label' => 'الملمس الحسي', 'value' => implode(' · ', $sensory)];
+        }
+        if ($bestFor !== []) {
+            $rows[] = ['label' => 'أنسب لـ', 'value' => implode('، ', $bestFor)];
+        }
+
+        return [
+            'name' => (string) $product->name,
+            'form' => $form,
+            'origin' => $origin,
+            'purity' => $purity,
+            'plant_part' => $plantPart,
+            'sensory' => $sensory,
+            'best_for' => $bestFor,
+            'rows' => $rows,
+        ];
+    }
+
+    /** Soft sensory notes (Pukka-style flavour cues) — non-medical. */
+    public static function sensoryNotes(Product $product): array
+    {
+        $hay = Str::lower(implode(' ', array_filter([
+            $product->name, $product->subtitle, $product->form_type, $product->purity_note,
+        ])));
+
+        $notes = [];
+        if (Str::contains($hay, ['جينسنج', 'جذر'])) {
+            $notes[] = 'رائحة ترابية عميقة';
+            $notes[] = 'طعم مرّ خفيف بعد الغلي';
+        }
+        if (Str::contains($hay, ['زنجبيل'])) {
+            $notes[] = 'سخونة لطيفة على الحلق';
+            $notes[] = 'رائحة حارة منعشة';
+        }
+        if (Str::contains($hay, ['بابونج'])) {
+            $notes[] = 'عطر تفاحي هادي';
+            $notes[] = 'مشروب ذهبي فاتح';
+        }
+        if (Str::contains($hay, ['ماتشا', 'شاي أخضر'])) {
+            $notes[] = 'لون أخضر زاهي';
+            $notes[] = 'طعم عشبي مركّز';
+        }
+        if (Str::contains($hay, ['ياسمين'])) {
+            $notes[] = 'عطر زهري واضح';
+            $notes[] = 'تجربة بصرية عند التفتح';
+        }
+        if (Str::contains($hay, ['بودر', 'مطحون'])) {
+            $notes[] = 'قوام ناعم سهل الخلط';
+        }
+        if (Str::contains($hay, ['عسل'])) {
+            $notes[] = 'حلاوة طبيعية';
+        }
+        if ($notes === [] && filled($product->form_type)) {
+            $notes[] = 'اتبع الريحة واللون الظاهرين على العبوة كمؤشر جودة يومي';
+        }
+
+        return array_values(array_unique($notes));
+    }
+
+    public static function guessPlantPart(Product $product): ?string
+    {
+        $hay = Str::lower(implode(' ', array_filter([
+            $product->name, $product->subtitle, $product->form_type, $product->category?->name,
+        ])));
+
+        return match (true) {
+            Str::contains($hay, ['جذر', 'جذور', 'جينسنج', 'قسط', 'ماكا', 'عنزة', 'زنجبيل']) => 'جذر',
+            Str::contains($hay, ['ورق', 'أوراق', 'شاي', 'ماتشا', 'نعناع']) => 'أوراق',
+            Str::contains($hay, ['زهر', 'ورد', 'ياسمين', 'بابونج', 'كورة']) => 'أزهار',
+            Str::contains($hay, ['توت', 'ثمر', 'بذر', 'بذور']) => 'ثمار / بذور',
+            Str::contains($hay, ['بودر', 'مطحون']) => 'مسحوق (من النبات)',
+            default => null,
+        };
+    }
+
+    /**
+     * Preparation difficulty hint (guided selling microcopy).
+     *
+     * @return array{level:string,label:string,hint:string}
+     */
+    public static function prepDifficulty(Product $product): array
+    {
+        $hay = Str::lower(implode(' ', array_filter([$product->name, $product->form_type])));
+        $methods = (array) ($product->usage_methods ?? []);
+
+        if (Str::contains($hay, ['بودر', 'مطحون', 'ماتشا']) || count($methods) <= 2) {
+            return [
+                'level' => 'easy',
+                'label' => 'تحضير سهل',
+                'hint' => 'خلط أو نقع سريع — مناسب لروتين يومي بدون تعقيد.',
+            ];
+        }
+        if (Str::contains($hay, ['جذر', 'ناشف', 'غلي'])) {
+            return [
+                'level' => 'medium',
+                'label' => 'تحضير متوسط',
+                'hint' => 'غلي أو نقع أطول؛ مؤقت الغلي في سند بيساعدك بالخطوات.',
+            ];
+        }
+
+        return [
+            'level' => 'guided',
+            'label' => 'بخطوات واضحة',
+            'hint' => 'اتبع طرق الاستخدام على الصفحة أو اسأل واتساب لو محتار.',
+        ];
+    }
+
+    /**
+     * Group labels for /experience showcase.
+     *
+     * @return array<string, string>
+     */
+    public static function groupLabels(): array
+    {
+        return [
+            'seo' => 'ظهور في البحث والـ AI',
+            'ux' => 'تجربة الاستخدام',
+            'content' => 'محتوى وثقة',
+            'trust' => 'شفافية وجودة الأعشاب',
+            'product' => 'صفحة المنتج الغنية',
+            'discovery' => 'اكتشاف واختيار أذكى',
+            'commerce' => 'تسوق وتحويل واضح',
+            'care' => 'بعد الشراء والعناية',
         ];
     }
 
@@ -210,6 +451,100 @@ class ExperiencePack
             $f(48, 'bundle_nudge_soft', 'ux', 'تلميح تجميع ناعم', 'اقتراح مسار هدف بدون إلحاح.'),
             $f(49, 'whatsapp_context_page', 'ux', 'واتساب بسياق الصفحة', 'رسالة واتساب تتضمّن اسم الصفحة/المنتج.'),
             $f(50, 'footer_experience_links', 'seo', 'روابط تجربة في الفوتر', 'معرفة · استشهاد · مواضيع · تجربة سند ظاهرة للزحف والبشر.'),
+
+            // ============================================================
+            // Wave 3 — ~80 features from global herb DTC, Sanad-adapted
+            // ============================================================
+
+            // —— trust (51–70) Gaia / Mountain Rose / Sacred Plant transparency
+            $f(51, 'herb_passport', 'trust', 'بطاقة هوية العشب', 'بطاقة موحّدة: الشكل، جزء النبات، المنشأ، النقاوة — زي بطاقات الـ botanical labeling العالمية.'),
+            $f(52, 'origin_region_clarity', 'trust', 'وضوح منطقة المنشأ', 'عرض بلد/منطقة التوريد لما تكون معلنة، بدون وعود فضفاضة.'),
+            $f(53, 'purity_visible_note', 'trust', 'ملاحظة نقاوة ظاهرة', 'ريحة ولون وخلو من شوائب واضحة — خبرة العين قبل أي شعار.'),
+            $f(54, 'quality_pledges_panel', 'trust', 'لوحة تعهدات الجودة', 'ست تعهدات شفافة: منشأ، انتقاء، دفعة، تخزين، صدق توافر، كاش عند الاستلام.'),
+            $f(55, 'lot_inquiry_whatsapp', 'trust', 'استفسار الدفعة واتساب', 'بديل عملي لـ COA Finder: اسأل عن دفعتك وهنرد بالمتاح بصراحة.'),
+            $f(56, 'no_fake_scarcity', 'trust', 'بدون ندرة مزيفة', 'سياسة مكتوبة ضد العدّادات الوهمية — زي ما أفضل المتاجر بتتجنّب الحيل.'),
+            $f(57, 'seed_to_shelf_story', 'trust', 'من المصدر للرف', 'سرد مبسّط لمسار الانتقاء والتوريد والتخزين حتى طلبك.'),
+            $f(58, 'heritage_as_cert', 'trust', 'الخبرة كشهادة', '٥٠ عام خبرة عائلية كبديل محلي لشهادات الاستيراد المعقّدة — مع شفافية الحدود.'),
+            $f(59, 'honest_lab_boundary', 'trust', 'حدود التحليل المعملي', 'نوضّح إمتى عندنا تفاصيل دفعة وإمتى مفيش — من غير ادّعاء معمل وهمي.'),
+            $f(60, 'packaging_integrity_tip', 'trust', 'سلامة التعبئة', 'نصيحة فحص الكيس عند الاستلام قبل الدفع الكامل.'),
+            $f(61, 'allergen_soft_prompt', 'trust', 'تنبيه حساسية مهذّب', 'تذكير بسؤال واتساب لو عندك حساسية معروفة — مش قائمة طبية كاملة.'),
+            $f(62, 'pregnancy_soft_gate', 'trust', 'بوابة حمل/رضاعة لطيفة', 'توجيه للاستشارة قبل الاستخدام الحسّاس — نفس روح safety gates العالمية.'),
+            $f(63, 'medication_caution_link', 'trust', 'رابط حذر مع الأدوية', 'يربط لفحص التحذيرات الذكي أو واتساب قبل الدمج مع علاج.'),
+            $f(64, 'third_party_voice', 'trust', 'صوت طرف ثالث', 'إبراز تقييمات معتمدة وملخص آراء بدل شهادات ذاتية فقط.'),
+            $f(65, 'photo_of_real_lot', 'trust', 'صورة من الواقع', 'تشجيع صور غلاف حقيقية للمنتج؛ الشفافية البصرية زي متاجر الأعشاب الكبرى.'),
+            $f(66, 'import_care_note', 'trust', 'ملاحظة عناية الاستيراد', 'جملة قصيرة عن اختيار المستورد وتهوية/تخزين ما بعد الوصول.'),
+            $f(67, 'egypt_climate_storage', 'trust', 'تخزين لمناخ مصر', 'إرشادات حفظ تراعي الحر والرطوبة المصرية.'),
+            $f(68, 'return_clarity_cod', 'trust', 'وضوح الاستلام والكاش', 'إيه اللي يحصل لو المنتج مختلف عن الوصف — مسار واتساب واضح.'),
+            $f(69, 'support_herbalist_wa', 'trust', 'اسأل خبير سند', 'زر «اسأل عن الاستخدام» يعادل Ask an herbalist في المتاجر العالمية عبر واتساب.'),
+            $f(70, 'trust_compare_strip', 'trust', 'شريط ليه سند', 'مقارنة سريعة: منشأ معلن · كاش · واتساب · خبرة — مقابل وعود عامة.'),
+
+            // —— product page richness (71–90) Potion / Pukka / TM PDP hierarchy
+            $f(71, 'plant_part_label', 'product', 'وسم جزء النبات', 'جذر / ورق / زهر / ثمر — عشان تعرف إيه اللي بتشتريه بالظبط.'),
+            $f(72, 'form_type_badge', 'product', 'شارة الشكل', 'ناشف، بودر، كورة، مشروب… ظاهرة بجانب السعر.'),
+            $f(73, 'sensory_profile', 'product', 'بروفايل حسي', 'رائحة وطعم وملمس متوقع — زي بطاقات النكهة عند Pukka.'),
+            $f(74, 'prep_difficulty', 'product', 'سهولة التحضير', 'سهل / متوسط / بخطوات — يقلل قلق المبتدئ.'),
+            $f(75, 'storage_panel', 'product', 'لوحة الحفظ', 'نصائح تخزين بعد الاستلام حسب شكل المنتج.'),
+            $f(76, 'usage_methods_gallery', 'product', 'معرض طرق الاستخدام', 'أكتر من طريقة تحضير في بطاقات واضحة.'),
+            $f(77, 'dose_schedule_defaults', 'product', 'جدول جرعة افتراضي', 'أيام أخذ وراحة ظاهرة لما تكون معرّفة.'),
+            $f(78, 'effect_radar', 'product', 'رادار التأثير', 'طاقة، هدوء، تركيز… كدرجات شفافة غير طبية.'),
+            $f(79, 'pairs_with_rail', 'product', 'بيتوافق مع', 'منتجات تكمّل الروتين من غير إجبار شراء.'),
+            $f(80, 'best_for_chips', 'product', 'شيبس أنسب لـ', 'وسوم أهداف سريعة من بيانات المنتج.'),
+            $f(81, 'quick_facts_row', 'product', 'صف حقائق سريعة', 'وزن/سعر تقريبي، شكل، منشأ في سطر واحد فوق الـ CTA.'),
+            $f(82, 'geo_answer_product', 'product', 'خلاصة قابلة للاقتباس', 'جملة واحدة تجاوب «إيه ده؟» لمحركات الإجابة.'),
+            $f(83, 'howto_steps_visible', 'product', 'خطوات ظاهرة', 'How-to مقروء للبشر قبل ما يتفهرس للآلات.'),
+            $f(84, 'faq_on_pdp', 'product', 'أسئلة على صفحة المنتج', 'إجابات جاهزة تقلل التردد قبل الطلب.'),
+            $f(85, 'review_photo_friendly', 'product', 'تقييمات بصور', 'تشجيع رفع انطباع حقيقي مع المحافظة على المراجعة اليدوية.'),
+            $f(86, 'compare_blurb_field', 'product', 'نبذة مقارنة', 'جملة جاهزة لصفحات المقارنة بين منتجين.'),
+            $f(87, 'audience_dual_copy', 'product', 'نسخ رجالي/نسائي', 'وصف وفوائد متكيّفة مع بوابة الجمهور.'),
+            $f(88, 'print_clean_card', 'product', 'بطاقة طباعة نظيفة', 'تطبع الاسم والطريقة والمنشأ بدون فوضى الواجهة.'),
+            $f(89, 'share_ready_snippet', 'product', 'مقتطف مشاركة جاهز', 'نسخ اسم + خلاصة + رابط للسوشيال أو العيلة.'),
+            $f(90, 'sticky_buy_mobile', 'product', 'شراء لاصق موبايل', 'شريط شراء ثابت مع السعر وواتساب على الشاشات الصغيرة.'),
+
+            // —— discovery (91–105) dual taxonomy, quiz, filters
+            $f(91, 'dual_taxonomy_goals', 'discovery', 'تصنيف مزدوج بالأهداف', 'تصفّح بالهدف (طاقة/هدوء) وبالشكل (جذور/مشروبات) زي أفضل UX أعشاب.'),
+            $f(92, 'topic_skin_focus', 'discovery', 'محور بشرة وتركيز', 'مواضيع جديدة: بشرة، تركيز، بودر، هدايا.'),
+            $f(93, 'guided_quiz', 'discovery', 'اختبار توجيهي', '٣–٥ أسئلة ترشّح منتج — نموذج Traditional Medicinals / Pukka picker.'),
+            $f(94, 'compare_desk', 'discovery', 'مكتب المقارنة', 'قارن ٢–٣ منتجات جنب بعض قبل ما تقرّر.'),
+            $f(95, 'goal_path_journeys', 'discovery', 'رحلات مسار الهدف', 'ترتيب استخدام مقترح لكل هدف.'),
+            $f(96, 'smart_intent_search', 'discovery', 'بحث بالنيّة', 'اكتب بالعامية («عايز هدوء») ويظهر أقرب عشب.'),
+            $f(97, 'facet_form_origin', 'discovery', 'تصفية شكل ومنشأ', 'فلاتر عملية: الشكل والمنشأ والقسم.'),
+            $f(98, 'herb_library_lite', 'discovery', 'مكتبة أعشاب خفيفة', 'قاموس + معرفة + مواضيع كبديل Plant Library.'),
+            $f(99, 'recipe_usage_bridge', 'discovery', 'جسر وصفات الاستخدام', 'طرق التحضير كـ «وصفات» قصيرة قابلة للتسوّق.'),
+            $f(100, 'gift_finder_topic', 'discovery', 'موضوعة الهدايا', 'محور هدايا وأناقة لمنتجات الشكل الشيك.'),
+            $f(101, 'bestsellers_anchor', 'discovery', 'مرساة الأكثر طلبًا', 'دخول سريع للأكثر مبيعًا من الهيرو.'),
+            $f(102, 'offers_today_rail', 'discovery', 'سكة عروض النهارده', 'عروض يومية واضحة بدون إخفاء السعر الأصلي.'),
+            $f(103, 'empty_search_goals', 'discovery', 'فراغ بحث هادف', 'لما مفيش نتيجة: شيبس أهداف بدل صفحة ميتة.'),
+            $f(104, 'personalize_rail', 'discovery', 'شريط «ليك»', 'ترشيحات من تصفّحك السابق.'),
+            $f(105, 'recent_continuity_bar', 'discovery', 'كمال من حيث وقفت', 'آخر منتجات اتفتحت في درج سريع.'),
+
+            // —— commerce (106–118) conversion without dark patterns
+            $f(106, 'cod_first_checkout', 'commerce', 'كاش أولًا', 'الدفع عند الاستلام كمسار افتراضي مصري موثوق.'),
+            $f(107, 'whatsapp_order_lane', 'commerce', 'مسار طلب واتساب', 'طلب كامل أو استفسار سعر من غير عائق حساب.'),
+            $f(108, 'quick_order_sheet', 'commerce', 'شيت طلب سريع', 'اسم وموبايل ومحافظة بخطوات قصيرة.'),
+            $f(109, 'size_value_hint', 'commerce', 'تلميح قيمة الحجم', 'هل الكيس الأكبر أوفر ليك؟ تلميح توفير مهذّب.'),
+            $f(110, 'cost_per_day_chip', 'commerce', 'تكلفة اليوم', 'حسبة تقريبية من الجرعة والسعر — شفافية تكلفة.'),
+            $f(111, 'pack_size_advisor', 'commerce', 'مستشار حجم العبوة', 'يقترح حجم يكفيك عدد أيام.'),
+            $f(112, 'gov_shipping_eta', 'commerce', 'ETA بالمحافظة', 'موعد تقريبي حسب محافظة مصر.'),
+            $f(113, 'cart_offer_match', 'commerce', 'عروض على السلة', 'مطابقة عروض نشطة لمحتوى السلة.'),
+            $f(114, 'soft_bundle_nudge', 'commerce', 'تجميع ناعم', 'اقتراح إضافة مكمّلة من غير بوب-أب عدواني.'),
+            $f(115, 'sample_mindset_sizes', 'commerce', 'أحجام للتجربة', 'تشجيع البدء بحجم مناسب قبل الالتزام بكيس كبير.'),
+            $f(116, 'gift_message_wa', 'commerce', 'رسالة إهداء واتساب', 'نص جاهز لو الطلب هدية لحد.'),
+            $f(117, 'reorder_window_hint', 'commerce', 'نافذة إعادة الطلب', 'تذكير لطيف قبل ما الكمية تخلص حسب جدول الاستخدام.'),
+            $f(118, 'transparent_fees_note', 'commerce', 'ملاحظة رسوم واضحة', 'الشحن أو أي إضافة تظهر قبل التأكيد — بدون مفاآت.'),
+
+            // —— care after purchase (119–130)
+            $f(119, 'unbox_checklist', 'care', 'قائمة عند الفتح', 'اتأكد من الاسم والوزن والرائحة قبل الاستخدام.'),
+            $f(120, 'first_brew_guide', 'care', 'دليل أول تحضير', 'خطوات أول غلي/نقع مع المؤقت الذكي.'),
+            $f(121, 'routine_morning_night', 'care', 'روتين صباح/مساء', 'مقترح توقيت بسيط من بيانات الجرعة.'),
+            $f(122, 'rest_days_reminder', 'care', 'تذكير أيام الراحة', 'لو المنتج له أيام راحة، بنوضّحها بوضوح.'),
+            $f(123, 'storage_after_open', 'care', 'الحفظ بعد الفتح', 'إرشادات مخصّصة للبودر والجذور في جو مصر.'),
+            $f(124, 'usage_progress_tracker', 'care', 'متتبّع أيام الاستخدام', 'عدّاد خفيف لأيام الأخذ والراحة على الجهاز.'),
+            $f(125, 'wa_followup_friendly', 'care', 'متابعة واتساب ودودة', 'مسار سؤال بعد الاستلام من غير سبام.'),
+            $f(126, 'reorder_one_tap_context', 'care', 'إعادة طلب بسياق', 'رسالة واتساب فيها اسم المنتج والحجم السابق.'),
+            $f(127, 'educate_then_sell', 'care', 'تثقيف ثم بيع', 'مقالات وأدلة مربوطة بالمنتج بعد الشراء كمان.'),
+            $f(128, 'seasonal_repurchase_tip', 'care', 'تلميح إعادة شراء موسمي', 'نصيحة تتغيّر مع الشتاء/الصيف لإعادة التخزين.'),
+            $f(129, 'community_review_invite', 'care', 'دعوة تقييم صادقة', 'طلب رأي بعد الاستخدام الفعلي — مش بعد الطلب مباشرة فقط.'),
+            $f(130, 'care_disclaimer_footer', 'care', 'تنويه عناية دائم', 'تذكير ثابت: المحتوى للتعريف بالمنتج — مش تشخيص أو علاج.'),
         ];
     }
 }

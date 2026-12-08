@@ -80,7 +80,7 @@
                 <li><a href="{{ route('guides') }}" class="hover:text-gold-light">أدلة الاستخدام</a></li>
                 <li><a href="{{ route('knowledge') }}" class="hover:text-gold-light">مركز المعرفة</a></li>
                 <li><a href="{{ route('topics') }}" class="hover:text-gold-light">محاور المواضيع</a></li>
-                <li><a href="{{ route('experience') }}" class="hover:text-gold-light">تجربة سند (٥٠ ميزة)</a></li>
+                <li><a href="{{ route('experience') }}" class="hover:text-gold-light">تجربة سند ({{ \App\Support\ExperiencePack::count() }} ميزة)</a></li>
                 <li><a href="{{ route('cite') }}" class="hover:text-gold-light">اقتباس للمتجر</a></li>
                 <li><a href="{{ route('cart') }}" rel="nofollow" class="hover:text-gold-light">السلة</a></li>
             </ul>

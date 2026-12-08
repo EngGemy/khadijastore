@@ -251,6 +251,7 @@
 
             <p class="mt-3 text-[12px] leading-6 text-muted">التوافر: الطلب بيتأكد بالتليفون قبل الشحن — لو الحجم خلص هنقولك بديل مناسب. مش بنستخدم عدّاد وهمي.</p>
             <div class="mt-3 flex flex-wrap gap-2 text-[12px]">
+                <a href="#herb-passport" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">هوية العشب</a>
                 <a href="#faq" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">الأسئلة</a>
                 <a href="#usage-methods" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">طريقة الاستخدام</a>
                 <a href="#reviews" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">التقييمات</a>
@@ -285,6 +286,8 @@
     @endif
 
     @include('partials.product-benefits', ['product' => $product])
+
+    @include('partials.herb-passport', ['product' => $product])
 
     @if (\App\Support\HerbEffects::hasAny($product))
     <section class="mt-12 scroll-mt-24" aria-labelledby="effects-title">

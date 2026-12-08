@@ -36,7 +36,7 @@
             <button type="button" class="xp-link" @click="$store.experience.askPage()">اسأل عن الصفحة</button>
             <a href="{{ route('knowledge') }}" class="xp-link block">مركز المعرفة</a>
             <a href="{{ route('topics') }}" class="xp-link block">محاور المواضيع</a>
-            <a href="{{ route('experience') }}" class="xp-link block">٥٠ ميزة تجربة</a>
+            <a href="{{ route('experience') }}" class="xp-link block">{{ \App\Support\ExperiencePack::count() }} ميزة تجربة</a>
         </div>
     </div>
 </div>

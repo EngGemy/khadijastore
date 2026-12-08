@@ -24,12 +24,15 @@
     <nav class="mb-4 text-sm text-muted"><a href="{{ route('home') }}" class="hover:text-leaf">الرئيسية</a><span class="mx-1">/</span><span class="text-ink">تجربة سند</span></nav>
     <p class="eyebrow">شفافية المنتج</p>
     <h1 class="h2 mt-1">{{ $count }} ميزة تخلّي التعامل مع المتجر أوضح وأذكى</h1>
-    <p class="mt-3 max-w-3xl leading-8 text-ink/85">حزمة تجربة ثانية فوق أدوات الذكاء التجاري: محتوى قابل للاقتباس، إتاحة، محاور مواضيع، وتسهيلات UX — عشان الزائر ومحركات البحث والـ AI يلاقوا نفس الحقيقة.</p>
+    <p class="mt-3 max-w-3xl leading-8 text-ink/85">حزمة تجربة سند: محتوى قابل للاقتباس، إتاحة، محاور مواضيع، وشفافية أعشاب مستوحاة من أفضل متاجر العالم (هوية النبات، تخزين، تعهدات جودة) ومتكيّفة مع مصر: واتساب، دفع عند الاستلام، وخبرة ٥٠ عامًا.</p>
 
-    @php $groups = collect($features)->groupBy('group'); @endphp
-    @foreach (['seo' => 'ظهور في البحث والـ AI', 'ux' => 'تجربة الاستخدام', 'content' => 'محتوى وثقة'] as $key => $label)
+    @php
+        $groups = collect($features)->groupBy('group');
+        $labels = \App\Support\ExperiencePack::groupLabels();
+    @endphp
+    @foreach ($labels as $key => $label)
         @continue(! isset($groups[$key]))
-        <h2 class="mt-10 font-display text-2xl font-bold">{{ $label }}</h2>
+        <h2 class="mt-10 font-display text-2xl font-bold">{{ $label }} <span class="text-base font-semibold text-gold-light">({{ $groups[$key]->count() }})</span></h2>
         <ol class="mt-4 grid gap-3 md:grid-cols-2">
             @foreach ($groups[$key] as $f)
                 <li class="panel p-4">
