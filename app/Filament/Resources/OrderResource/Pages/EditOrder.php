@@ -39,6 +39,18 @@ class EditOrder extends EditRecord
                 ->color('gray')
                 ->url(fn () => route('filament.admin.orders.invoice', $this->record), shouldOpenInNewTab: true),
 
+            Actions\Action::make('shipping_slip')
+                ->label('نص الشحن')
+                ->icon('heroicon-o-clipboard-document')
+                ->color('gray')
+                ->modalHeading(fn () => 'نص شركة الشحن · '.$this->record->code)
+                ->modalContent(fn () => view('filament.orders.shipping-slip', [
+                    'order' => $this->record->loadMissing('governorate'),
+                    'compact' => true,
+                ]))
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel('إغلاق'),
+
             Actions\Action::make('usage_schedule')
                 ->label('خطة الاعشاب')
                 ->icon('heroicon-o-sparkles')

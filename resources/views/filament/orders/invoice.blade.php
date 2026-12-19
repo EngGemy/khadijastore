@@ -227,6 +227,8 @@
         </div>
     </div>
 
+    @include('filament.orders.shipping-slip', ['orders' => $orders])
+
     @foreach ($orders as $ord)
         <div class="{{ ! $loop->last ? 'page-break' : '' }}">
             @include('filament.orders.invoice-body', [

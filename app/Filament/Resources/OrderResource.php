@@ -5,10 +5,13 @@ namespace App\Filament\Resources;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Resources\OrderResource\Widgets\OrderStatsOverview;
+use App\Models\Customer;
 use App\Models\Governorate;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Variant;
+use App\Models\WhatsappTemplate;
+use App\Services\DeletionAuditor;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -434,7 +437,7 @@ class OrderResource extends Resource
                                 }
                                 $set('phone', phone_display_local($phone, $country));
 
-                                $customer = \App\Models\Customer::findByPhone($phone, $country);
+                                $customer = Customer::findByPhone($phone, $country);
                                 if (! $customer) {
                                     return;
                                 }
@@ -564,6 +567,20 @@ class OrderResource extends Resource
                         ->columns(2)
                         ->extraAttributes(['class' => 'fi-sanad-status-toggle']),
                 ]),
+
+                Forms\Components\Section::make('نص شركة الشحن')
+                    ->description('انسخ النص والصقه لشركة الشحن. الملاحظات بتدخل لو موجودة.')
+                    ->visible(fn (?Order $record) => filled($record))
+                    ->schema([
+                        Forms\Components\ViewField::make('shipping_company_slip')
+                            ->label('')
+                            ->view('filament.orders.shipping-slip')
+                            ->viewData(fn (?Order $record): array => [
+                                'order' => $record,
+                                'compact' => true,
+                            ])
+                            ->dehydrated(false),
+                    ]),
 
                 Forms\Components\Section::make('الشحن والتتبع')
                     ->visible(fn (Get $get) => in_array($get('status'), [
@@ -834,6 +851,17 @@ class OrderResource extends Resource
                         ->icon('heroicon-o-printer')
                         ->color('gray')
                         ->url(fn (Order $r) => route('filament.admin.orders.invoice', $r), shouldOpenInNewTab: true),
+                    Tables\Actions\Action::make('shipping_slip')
+                        ->label('نص الشحن')
+                        ->icon('heroicon-o-clipboard-document')
+                        ->color('gray')
+                        ->modalHeading(fn (Order $r) => 'نص شركة الشحن · '.$r->code)
+                        ->modalContent(fn (Order $r) => view('filament.orders.shipping-slip', [
+                            'order' => $r->loadMissing('governorate'),
+                            'compact' => true,
+                        ]))
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('إغلاق'),
                     Tables\Actions\Action::make('packing')
                         ->label('بوليصة تعبئة')
                         ->icon('heroicon-o-archive-box')
@@ -847,10 +875,10 @@ class OrderResource extends Resource
                             Forms\Components\Select::make('template_id')
                                 ->label('القالب')
                                 ->required()
-                                ->options(fn () => \App\Models\WhatsappTemplate::active()->pluck('name', 'id')),
+                                ->options(fn () => WhatsappTemplate::active()->pluck('name', 'id')),
                         ])
                         ->action(function (Order $r, array $data) {
-                            $tpl = \App\Models\WhatsappTemplate::find($data['template_id'] ?? null);
+                            $tpl = WhatsappTemplate::find($data['template_id'] ?? null);
                             if (! $tpl) {
                                 Notification::make()->title('القالب مش موجود')->danger()->send();
 
@@ -872,8 +900,8 @@ class OrderResource extends Resource
                                 ->options(self::cancelReasons()),
                             Forms\Components\TextInput::make('cancel_reason_other')
                                 ->label('سبب آخر')
-                                ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
-                                ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
+                                ->visible(fn (Get $get) => $get('cancel_reason') === 'أخرى')
+                                ->required(fn (Get $get) => $get('cancel_reason') === 'أخرى'),
                         ])
                         ->action(function (Order $r, array $data) {
                             $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
@@ -898,8 +926,8 @@ class OrderResource extends Resource
                                 ->options(self::returnReasons()),
                             Forms\Components\TextInput::make('cancel_reason_other')
                                 ->label('سبب آخر')
-                                ->visible(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى')
-                                ->required(fn (Forms\Get $get) => $get('cancel_reason') === 'أخرى'),
+                                ->visible(fn (Get $get) => $get('cancel_reason') === 'أخرى')
+                                ->required(fn (Get $get) => $get('cancel_reason') === 'أخرى'),
                         ])
                         ->action(function (Order $r, array $data) {
                             $reason = ($data['cancel_reason'] ?? '') === 'أخرى'
@@ -925,7 +953,7 @@ class OrderResource extends Resource
                                 ->rows(3),
                         ])
                         ->before(function (array $data) {
-                            \App\Services\DeletionAuditor::setReason($data['deletion_reason'] ?? null);
+                            DeletionAuditor::setReason($data['deletion_reason'] ?? null);
                         }),
                 ])
                     ->label('المزيد')
@@ -975,7 +1003,7 @@ class OrderResource extends Resource
                         ->action(function (Collection $records, array $data) {
                             $reason = $data['deletion_reason'] ?? null;
                             $records->each(function (Order $record) use ($reason) {
-                                \App\Services\DeletionAuditor::setReason($reason);
+                                DeletionAuditor::setReason($reason);
                                 $record->delete();
                             });
                             Notification::make()
@@ -1265,4 +1293,3 @@ class OrderResource extends Resource
         return array_combine($reasons, $reasons);
     }
 }
-
