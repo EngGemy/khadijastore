@@ -24,7 +24,7 @@ class Setting extends Model
         'whatsapp' => '201005504837',
         'announcements' => "خبرة ٥٠ عامًا في الأعشاب والطب البديل\nمن أفضل مستوردي الأعشاب في مصر والعالم العربي\nالدفع عند الاستلام · توصيل لكل مصر",
         'free_shipping_over' => null,
-        'store_currency' => 'LYD',
+        'store_currency' => 'EGP',
         'fx_auto' => '1',
         'fx_lyd_per_egp' => '0.120684',
         'fx_usd_egp' => '54.145128',

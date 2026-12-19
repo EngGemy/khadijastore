@@ -1325,6 +1325,37 @@ html.is-standalone .app-hide { display: none !important; }
     box-shadow: 0 10px 24px rgb(196 122 138 / .2);
 }
 
+.currency-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: .15rem;
+    padding: .18rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(196 191 176 / .85);
+    background: rgb(255 255 255 / .72);
+}
+body:not(.theme-light):not(.theme-femme) .currency-switch {
+    border-color: rgb(242 240 234 / .2);
+    background: rgb(242 240 234 / .08);
+}
+.currency-switch__btn {
+    display: grid;
+    place-items: center;
+    min-width: 2.6rem;
+    height: 2.05rem;
+    padding: 0 .45rem;
+    border-radius: 9999px;
+    font-size: .72rem;
+    font-weight: 700;
+    color: inherit;
+    opacity: .6;
+}
+.currency-switch__btn.is-on {
+    opacity: 1;
+    background: #3A5A2E;
+    color: #F2F0EA;
+}
+
 .audience-switch {
     display: inline-flex;
     align-items: center;
