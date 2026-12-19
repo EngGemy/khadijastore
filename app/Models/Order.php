@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Enums\OrderStatus;
 use App\Observers\OrderObserver;
 use App\Services\DeletionAuditor;
+use App\Support\ShippingCompanySlip;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[ObservedBy(OrderObserver::class)]
@@ -199,6 +201,12 @@ class Order extends Model
         return 'https://wa.me/'.$this->phone_intl.'?text='.rawurlencode($this->whatsappMessage());
     }
 
+    /** Ready-to-paste text for the shipping company. */
+    public function shippingCompanyText(): string
+    {
+        return ShippingCompanySlip::text($this);
+    }
+
     public function sourceLabel(): string
     {
         return match ($this->source) {
@@ -263,7 +271,7 @@ class Order extends Model
         ];
     }
 
-    public function statusTimestamp(OrderStatus $status): ?\Illuminate\Support\Carbon
+    public function statusTimestamp(OrderStatus $status): ?Carbon
     {
         return match ($status) {
             OrderStatus::New => $this->created_at,
