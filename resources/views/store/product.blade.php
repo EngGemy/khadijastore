@@ -315,9 +315,13 @@
     </section>
     @endif
 
-    <div class="mt-12">
-        <x-brew-guide-animation :product="$product" :sync-id="$product->slug" />
-    </div>
+    @if (\App\Support\ReethaCopy::isProduct($product))
+        @include('partials.reetha-prep')
+    @else
+        <div class="mt-12">
+            <x-brew-guide-animation :product="$product" :sync-id="$product->slug" />
+        </div>
+    @endif
 
     @if (!empty($usageMethods))
     <section id="usage-methods" class="mt-12 scroll-mt-24" aria-labelledby="usage-methods-title">

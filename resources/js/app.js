@@ -1052,7 +1052,6 @@ document.addEventListener('alpine:init', () => {
         tabs: (cfg?.topicalOnly
             ? [
                 { key: 'qa', label: 'سؤال فوري' },
-                { key: 'brew', label: 'مؤقت تحضير' },
                 { key: 'caution', label: 'احتياط' },
                 { key: 'reviews', label: 'ملخص تقييم' },
                 { key: 'auth', label: 'مصدر' },
