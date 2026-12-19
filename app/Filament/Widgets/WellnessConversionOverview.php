@@ -43,7 +43,7 @@ class WellnessConversionOverview extends BaseWidget
                 ->color('info')
                 ->url(route('filament.admin.resources.herb-guides.index')),
             Stat::make('أسئلة مستنية رد', number_format($pendingQ))
-                ->description('Q&A على صفحات المنتجات')
+                ->description('أسئلة على صفحات المنتجات')
                 ->descriptionIcon('heroicon-m-chat-bubble-left-right')
                 ->color($pendingQ ? 'warning' : 'success')
                 ->url(route('filament.admin.resources.product-questions.index')),

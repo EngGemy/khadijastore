@@ -123,5 +123,5 @@
 @endsection
 
 @push('scripts')
-<script>window.fbq && fbq('track', 'InitiateCheckout', { value: {{ $subtotal }}, currency: 'EGP' });</script>
+<script>window.fbq && fbq('track', 'InitiateCheckout', { value: {{ $subtotal }}, currency: @json(currency_code()) });</script>
 @endpush

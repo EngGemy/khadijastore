@@ -11,6 +11,7 @@ use App\Models\SmartInsight;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class SmartAiOverview extends BaseWidget
 {
@@ -36,7 +37,7 @@ class SmartAiOverview extends BaseWidget
 
         $cut = now()->subDays(60);
         $churnQuery = DB::table('orders')->select('phone');
-        if (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'deleted_at')) {
+        if (Schema::hasColumn('orders', 'deleted_at')) {
             $churnQuery->whereNull('deleted_at');
         }
         $churnCandidates = (int) $churnQuery
@@ -47,7 +48,7 @@ class SmartAiOverview extends BaseWidget
 
         return [
             Stat::make('رؤى ذكية مفتوحة', number_format($openInsights))
-                ->description('سجلات Smart Insight غير منتهية')
+                ->description('ملاحظات لسه محتاجة مراجعة')
                 ->descriptionIcon('heroicon-m-light-bulb')
                 ->color('info')
                 ->url(SmartAiHub::getUrl()),

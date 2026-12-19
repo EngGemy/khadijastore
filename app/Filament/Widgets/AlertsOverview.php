@@ -32,7 +32,7 @@ class AlertsOverview extends Widget
 
         $stale = Order::query()->where('status', OrderStatus::New)->where('created_at', '<', now()->subHours(2))->count();
         if ($stale) {
-            $alerts[] = ['level' => 'danger', 'label' => "{$stale} طلب جديد متأخر أكتر من ساعتين", 'url' => OrderResource::getUrl('index')];
+            $alerts[] = ['level' => 'danger', 'label' => "{$stale} طلب جديد متأخر أكتر من ساعتين", 'url' => OrderResource::getUrl('index', ['tableFilters' => ['stale_new' => ['isActive' => true]]])];
         }
 
         if (Schema::hasColumn('variants', 'stock')) {

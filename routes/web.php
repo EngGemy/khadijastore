@@ -7,8 +7,8 @@ use App\Http\Controllers\ExperienceController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SalesRequestController;
 use App\Http\Controllers\SeoController;
-use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SmartController;
+use App\Http\Controllers\StoreController;
 use App\Http\Controllers\WellnessController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +52,8 @@ Route::get('/compare/{comparison}', [WellnessController::class, 'compareShow'])-
 Route::get('/guides', [WellnessController::class, 'guides'])->name('guides');
 Route::get('/guides/{guide}', [WellnessController::class, 'guide'])->name('guides.show');
 Route::get('/blog', [BlogController::class, 'index'])->name('blog');
+Route::get('/blog/category/{category}', [BlogController::class, 'category'])->name('blog.category');
+Route::get('/blog/tag/{tag}', [BlogController::class, 'tag'])->name('blog.tag');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/quiz', [WellnessController::class, 'quiz'])->name('quiz');
 Route::get('/wishlist', [WellnessController::class, 'wishlist'])->name('wishlist');

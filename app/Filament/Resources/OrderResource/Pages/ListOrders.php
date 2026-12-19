@@ -24,7 +24,7 @@ class ListOrders extends ListRecords
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
                 ->exporter(OrderExporter::class),
-            Actions\CreateAction::make()->label('طلب مندوب (واتساب/تليفون)'),
+            Actions\CreateAction::make()->label('طلب جديد'),
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Governorate;
 use App\Models\Product;
 use App\Models\Variant;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -46,7 +47,7 @@ class Llms
     {
         $at = collect([Product::max('updated_at'), Variant::max('updated_at')])->filter()->max();
 
-        return $at ? \Illuminate\Support\Carbon::parse($at)->toDateString() : now()->toDateString();
+        return $at ? Carbon::parse($at)->toDateString() : now()->toDateString();
     }
 
     public static function index(): string
@@ -66,11 +67,11 @@ class Llms
         $out[] = '- [العروض]('.route('offers').'): العروض الحالية والأسعار';
         $out[] = '- [من نحن]('.route('about').'): مين هو المتجر، الدفع والشحن والاسترجاع، والأقسام والأسعار';
         $out[] = '- [تواصل والأسئلة الشائعة]('.route('contact').'): التليفون وواتساب والأسئلة المتكررة';
-        $out[] = '- [المدونة]('.route('blog').'): مقالات يومية عن فوائد المنتجات وطرق الاستخدام (SEO/GEO)';
+        $out[] = '- [المدونة]('.route('blog').'): مقالات عن فوائد المنتجات وطرق الاستخدام، مع إجابة مباشرة وحقائق قابلة للاقتباس';
         $out[] = '- [مركز المعرفة]('.route('knowledge').'): حقائق المتجر وخط الخبرة والمحاور والقاموس';
         $out[] = '- [محاور المواضيع]('.route('topics').'): طاقة، هضم، مناعة، هدوء، عناية رجالي/نسائي';
         $out[] = '- [اقتباس المتجر]('.route('cite').'): صيغة استشهاد جاهزة للمقالات والمساعدين الذكيين';
-        $out[] = '- [تجربة سند]('.route('experience').'): فهرس '.\App\Support\ExperiencePack::count().' ميزة (UX، GEO، شفافية أعشاب، بطاقة هوية المنتج)';
+        $out[] = '- [تجربة سند]('.route('experience').'): فهرس '.ExperiencePack::count().' ميزة (UX، GEO، شفافية أعشاب، بطاقة هوية المنتج)';
         $out[] = '- [ai.txt]('.url('/ai.txt').'): سياسة الزحف والاقتباس لمحركات الذكاء';
         $out[] = '- [humans.txt]('.url('/humans.txt').'): جهة اتصال بشرية';
         $out[] = '- [تغذية المدونة Atom]('.url('/feed.xml').')';
@@ -78,11 +79,24 @@ class Llms
         $out[] = '- [تغذية الحقائق JSON]('.url('/feeds/facts.json').')';
         $out[] = '';
 
+        $blogCats = BlogTaxonomy::usedCategories();
+        if ($blogCats !== []) {
+            $out[] = '## تصنيفات المدونة';
+            foreach ($blogCats as $slug => $label) {
+                $out[] = "- [{$label}](".route('blog.category', $slug).')';
+            }
+            $out[] = '';
+        }
+
         $posts = BlogPost::published()->take(10)->get();
         if ($posts->isNotEmpty()) {
             $out[] = '## أحدث مقالات المدونة';
             foreach ($posts as $post) {
-                $out[] = "- [{$post->title}](".route('blog.show', $post).'): '.Seo::plain($post->geo_answer ?: $post->excerpt, 160);
+                $line = "- [{$post->title}](".route('blog.show', $post).'): '.Seo::plain($post->geo_answer ?: $post->excerpt, 160);
+                if ($post->categoryLabel()) {
+                    $line .= ' — التصنيف: '.$post->categoryLabel();
+                }
+                $out[] = $line;
             }
             $out[] = '';
         }
@@ -134,7 +148,7 @@ class Llms
                 $out[] = "- {$g->name}: ".($g->shipping_fee ? egp($g->shipping_fee) : 'مجاني').($g->delivery_time ? " — التوصيل خلال {$g->delivery_time}" : '');
             }
             if ($min = setting('free_shipping_over')) {
-                $out[] = '- شحن مجاني للطلبات فوق '.egp((int) $min);
+                $out[] = '- شحن مجاني للطلبات فوق '.egp((int) shop_amount((int) $min));
             }
             $out[] = '';
         }

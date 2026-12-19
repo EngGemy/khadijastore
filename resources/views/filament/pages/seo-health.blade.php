@@ -19,23 +19,23 @@
         <x-filament::section>
             <x-slot name="heading">متوسط الصحة</x-slot>
             <p class="text-3xl font-bold">{{ $this->summary['avg'] }}%</p>
-            <p class="mt-1 text-xs text-gray-500">Gemini: {{ $this->summary['gemini'] ? 'شغال' : 'مطفّي' }}</p>
+            <p class="mt-1 text-xs text-gray-500">الذكاء الاصطناعي: {{ $this->summary['gemini'] ? 'شغال' : 'مطفّي' }}</p>
         </x-filament::section>
     </div>
 
     <x-filament::section class="mb-6">
         <x-slot name="heading">إزاي بنقيّم؟</x-slot>
         <ul class="list-disc space-y-1 pe-5 text-sm text-gray-600 dark:text-gray-300">
-            <li>عنوان SEO بين 35 و 65 حرف — مش اسم المنتج وبس.</li>
-            <li>وصف SEO بين 120 و 165 حرف وجملة مكتملة مش مقطوعة.</li>
+            <li>عنوان البحث بين 35 و 65 حرف — مش اسم المنتج وبس.</li>
+            <li>وصف البحث بين 120 و 165 حرف وجملة مكتملة مش مقطوعة.</li>
             <li>صورة + فوائد أساسية. الفيديو والتكلفة تنبيهات أخف.</li>
-            <li>زر «ظبّط الضعيف بـ Gemini» يعيد كتابة الميتا الضعيف ويحفظه فورًا.</li>
+            <li>زر «ظبّط العناوين الضعيفة» يعيد كتابة العنوان والوصف الضعيف ويحفظه فورًا.</li>
         </ul>
     </x-filament::section>
 
     @if ($this->lastFixLog)
         <x-filament::section class="mb-6">
-            <x-slot name="heading">آخر تشغيل Gemini</x-slot>
+            <x-slot name="heading">آخر تشغيل</x-slot>
             <div class="space-y-2 text-sm">
                 @forelse ($this->lastFixLog as $row)
                     <div class="rounded-xl bg-gray-50 px-3 py-2 dark:bg-white/5">
@@ -103,7 +103,7 @@
                             <td class="py-3 whitespace-nowrap">
                                 <div class="flex flex-col gap-1">
                                     <x-filament::button size="xs" color="warning" wire:click="fixOne({{ $row->product->id }})" wire:loading.attr="disabled">
-                                        Gemini
+                                        ظبّط
                                     </x-filament::button>
                                     <a href="{{ $row->edit_url }}" class="text-xs text-primary-600 hover:underline">تعديل</a>
                                 </div>

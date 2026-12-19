@@ -476,6 +476,7 @@ class OrderResource extends Resource
                             })
                             ->suffixActions([
                                 Forms\Components\Actions\Action::make('copy_phone')
+                                    ->label('نسخ')
                                     ->icon('heroicon-m-clipboard')
                                     ->tooltip('نسخ')
                                     ->action(function (Get $get) {
@@ -486,12 +487,14 @@ class OrderResource extends Resource
                                         'x-on:click' => 'window.navigator.clipboard.writeText('.json_encode((string) (normalize_phone($get('phone'), $get('country_code') ?: 'EG') ?? $get('phone'))).')',
                                     ]),
                                 Forms\Components\Actions\Action::make('call_phone')
+                                    ->label('اتصال')
                                     ->icon('heroicon-m-phone')
                                     ->tooltip('اتصال')
                                     ->url(fn (Get $get) => ($local = phone_display_local($get('phone'), $get('country_code') ?: 'EG'))
                                         ? 'tel:'.$local
                                         : null),
                                 Forms\Components\Actions\Action::make('wa_phone')
+                                    ->label('واتساب')
                                     ->icon('heroicon-m-chat-bubble-left-right')
                                     ->tooltip('واتساب')
                                     ->url(function (Get $get) {
@@ -703,7 +706,7 @@ class OrderResource extends Resource
                     ->extraCellAttributes(['data-label' => 'المنتجات']),
                 Tables\Columns\TextColumn::make('total')
                     ->label('الإجمالي')
-                    ->formatStateUsing(fn ($state) => money((int) $state))
+                    ->formatStateUsing(fn ($state, Order $record) => money((int) $state, $record->currency))
                     ->sortable()
                     ->weight('bold')
                     ->alignEnd()

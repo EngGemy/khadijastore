@@ -182,7 +182,7 @@ class Cart
         if ($lines->contains(fn ($l) => $l['variant']->free_shipping)) {
             return 0;
         }
-        $freeOver = (int) setting('free_shipping_over');
+        $freeOver = (int) shop_amount((int) setting('free_shipping_over'));
         if ($freeOver && $lines->sum('line') >= $freeOver) {
             return 0;
         }

@@ -12,6 +12,7 @@ window.sanadQuoteImage = async function (element, filename = 'عرض-سعر.png'
         backgroundColor: '#ffffff',
         useCORS: true,
         logging: false,
+        windowWidth: Math.max(element.scrollWidth, 720),
     });
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));

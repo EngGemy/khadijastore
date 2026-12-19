@@ -9,7 +9,7 @@ axios.defaults.headers.common['X-CSRF-TOKEN'] = document.querySelector('meta[nam
 const fbq = (...args) => window.fbq && window.fbq(...args);
 
 // Must be defined before Alpine.start(): x-text expressions call it during init.
-window.money = window.egp = (n) => (n == null || Number.isNaN(n) ? 'اسأل عن السعر' : Number(n).toLocaleString('en-US') + ' ج');
+window.money = window.egp = (n) => (n == null || Number.isNaN(n) ? 'اسأل عن السعر' : Number(n).toLocaleString('en-US') + (window.SANAD_MONEY_SUFFIX || ' ج'));
 
 document.addEventListener('alpine:init', () => {
     // ------------------------------------------------------------ audience (male / female gate)
@@ -329,7 +329,7 @@ document.addEventListener('alpine:init', () => {
             const saved = JSON.parse(localStorage.getItem('sanad_customer') || '{}');
             Object.assign(this.form, saved);
             document.documentElement.classList.add('overflow-hidden');
-            fbq('track', 'InitiateCheckout', { content_ids: [String(item.id)], value: item.price, currency: 'EGP' });
+            fbq('track', 'InitiateCheckout', { content_ids: [String(item.id)], value: item.price, currency: window.SANAD_CURRENCY || 'LYD' });
             if (this.form.governorate_id) this.requote();
         },
         pickWeight(w) {

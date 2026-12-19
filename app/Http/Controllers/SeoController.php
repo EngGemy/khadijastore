@@ -8,6 +8,7 @@ use App\Models\Comparison;
 use App\Models\HerbGuide;
 use App\Models\Product;
 use App\Support\AiCrawlers;
+use App\Support\BlogTaxonomy;
 use App\Support\ExperiencePack;
 use App\Support\IndexNow;
 use App\Support\Llms;
@@ -73,6 +74,12 @@ class SeoController extends Controller
         }
         foreach (HerbGuide::active()->get() as $guide) {
             $urls->push([route('guides.show', $guide), $guide->updated_at, '0.75', 'weekly', []]);
+        }
+        foreach (BlogTaxonomy::usedCategories() as $slug => $label) {
+            $urls->push([route('blog.category', $slug), now(), '0.7', 'weekly', []]);
+        }
+        foreach (BlogTaxonomy::usedTags() as $slug => $label) {
+            $urls->push([route('blog.tag', $slug), now(), '0.6', 'weekly', []]);
         }
         foreach (BlogPost::published()->get() as $post) {
             $images = $post->cover_url ? [[abs_url($post->cover_url), $post->title]] : [];
@@ -267,6 +274,12 @@ class SeoController extends Controller
             $xml .= '    <updated>'.e(optional($post->updated_at)->toAtomString()).'</updated>'."\n";
             $xml .= '    <published>'.e(optional($post->published_at)->toAtomString()).'</published>'."\n";
             $xml .= '    <summary>'.e(Seo::plain($post->geo_answer ?: $post->excerpt, 280)).'</summary>'."\n";
+            if ($post->categoryLabel()) {
+                $xml .= '    <category term="'.e($post->category).'" label="'.e($post->categoryLabel()).'"/>'."\n";
+            }
+            foreach ($post->tagLinks() as $tag) {
+                $xml .= '    <category term="'.e($tag['slug']).'" label="'.e($tag['label']).'"/>'."\n";
+            }
             $xml .= "  </entry>\n";
         }
         $xml .= "</feed>\n";
@@ -291,7 +304,7 @@ class SeoController extends Controller
                 'category' => $p->category?->name,
                 'price_min' => $prices->min(),
                 'price_max' => $prices->max(),
-                'currency' => 'EGP',
+                'currency' => currency_code(),
                 'origin' => $p->origin_country,
                 'updated_at' => optional($p->updated_at)->toAtomString(),
             ];

@@ -49,7 +49,7 @@ class SmartCommerceBrain
             'per_day_egp' => $perDay,
             'days_per_pack' => $daysPerPack ?: null,
             'note' => $perDay
-                ? "تقريبًا {$perDay} جنيه في اليوم لو التزمت بالجرعة الافتراضية."
+                ? 'تقريبًا '.money((int) round($perDay)).' في اليوم لو التزمت بالجرعة الافتراضية.'
                 : 'حدد الحجم والجرعة عشان نحسب التكلفة اليومية بدقة.',
             'source' => 'heuristic',
         ];

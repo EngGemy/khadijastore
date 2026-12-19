@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductResource\Pages;
 use App\Models\Product;
+use App\Support\HerbEffects;
+use App\Support\ProductBenefits;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -11,6 +13,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 class ProductResource extends Resource
@@ -251,7 +254,7 @@ class ProductResource extends Resource
                     ]),
                     Forms\Components\Textarea::make('description')->label('وصف قصير')->rows(3),
                     Forms\Components\TagsInput::make('benefits')->label('الفوايد (اكتب فايدة واضغط Enter)')
-                        ->suggestions(\App\Support\ProductBenefits::adminSuggestions())
+                        ->suggestions(ProductBenefits::adminSuggestions())
                         ->helperText('يفضّل 20–30 فايدة للمنتجات القوية (خصوصًا القدرة والحيوية). اختَر من الاقتراحات أو اكتب جديد. بلاش وعود علاجية صريحة.')
                         ->reorderable()
                         ->splitKeys(['Tab']),
@@ -436,11 +439,11 @@ class ProductResource extends Resource
                         Forms\Components\TextInput::make('origin_country')->label('المنشأ')->placeholder('كوريا / ماليزيا / بيرو'),
                         Forms\Components\TextInput::make('purity_note')->label('ملاحظة جودة')->placeholder('جذور كاملة · بدون إضافات'),
                         Forms\Components\Select::make('form_type')->label('الشكل')
-                            ->options(collect(\App\Support\HerbEffects::formTypes())->mapWithKeys(fn ($v) => [$v => $v]))
+                            ->options(collect(HerbEffects::formTypes())->mapWithKeys(fn ($v) => [$v => $v]))
                             ->searchable(),
                     ]),
                     Forms\Components\TagsInput::make('best_for')->label('أفضل لـ')
-                        ->suggestions(\App\Support\HerbEffects::bestForSuggestions())
+                        ->suggestions(HerbEffects::bestForSuggestions())
                         ->helperText('وسوم بيع سريعة تظهر في صفحة المنتج والمقارنة'),
                     Forms\Components\Select::make('pairs_with')->label('يكمل مع (تجميع ذكي)')
                         ->multiple()
@@ -459,7 +462,7 @@ class ProductResource extends Resource
                     ]),
                 ]),
 
-                Forms\Components\Tabs\Tab::make('SEO')->icon('heroicon-o-magnifying-glass')->schema([
+                Forms\Components\Tabs\Tab::make('البحث')->icon('heroicon-o-magnifying-glass')->schema([
                     Forms\Components\TextInput::make('meta_title')->label('عنوان جوجل')->maxLength(70),
                     Forms\Components\Textarea::make('meta_description')->label('وصف جوجل')->maxLength(160)->rows(2),
                 ]),
@@ -553,13 +556,13 @@ class ProductResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_featured')->label('منتج الأسبوع')->trueLabel('نعم')->falseLabel('لا')->placeholder('الكل'),
                 Tables\Filters\TernaryFilter::make('has_video')->label('فيه فيديو')
                     ->queries(
-                        true: fn (\Illuminate\Database\Eloquent\Builder $q) => $q->whereNotNull('video')->where('video', '!=', ''),
-                        false: fn (\Illuminate\Database\Eloquent\Builder $q) => $q->where(fn ($q) => $q->whereNull('video')->orWhere('video', '')),
+                        true: fn (Builder $q) => $q->whereNotNull('video')->where('video', '!=', ''),
+                        false: fn (Builder $q) => $q->where(fn ($q) => $q->whereNull('video')->orWhere('video', '')),
                     ),
                 Tables\Filters\Filter::make('has_offer')->label('فيه عروض')
-                    ->query(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereHas('variants', fn ($v) => $v->where('is_offer', true))),
+                    ->query(fn (Builder $query) => $query->whereHas('variants', fn ($v) => $v->where('is_offer', true))),
                 Tables\Filters\Filter::make('no_price')->label('منتجات من غير سعر')
-                    ->query(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereDoesntHave('variants', fn ($v) => $v->whereNotNull('price'))),
+                    ->query(fn (Builder $query) => $query->whereDoesntHave('variants', fn ($v) => $v->whereNotNull('price'))),
             ], layout: Tables\Enums\FiltersLayout::Dropdown)
             ->filtersFormColumns(2)
             ->actions([
@@ -594,7 +597,7 @@ class ProductResource extends Resource
             ]);
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->with(['images', 'category']);

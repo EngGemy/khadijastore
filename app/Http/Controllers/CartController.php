@@ -48,7 +48,7 @@ class CartController extends Controller
             'message' => $message,
             'cart' => $this->cart->toArray(),
             'pair_offers' => $attached,
-            'pixel' => ['content_ids' => [(string) $variant->id], 'value' => $variant->price * ($data['qty'] ?? 1), 'currency' => 'EGP'],
+            'pixel' => ['content_ids' => [(string) $variant->id], 'value' => $variant->price * ($data['qty'] ?? 1), 'currency' => currency_code()],
         ]);
     }
 

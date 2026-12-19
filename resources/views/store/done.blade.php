@@ -13,9 +13,9 @@
 
     <div class="panel mt-8 p-5 text-right">
         <ul class="space-y-2 text-sm">
-            @foreach ($order->items as $i)<li class="flex justify-between"><span>{{ $i->product_name }} ({{ $i->variant_name }}) × {{ $i->qty }}</span><b>{{ egp($i->line_total) }}</b></li>@endforeach
-            <li class="flex justify-between text-cream/75"><span>الشحن</span><span>{{ $order->shipping_fee ? egp($order->shipping_fee) : 'مجاني' }}</span></li>
-            <li class="flex justify-between border-t border-cream/10 pt-2 font-display text-lg font-extrabold"><span>الإجمالي عند الاستلام</span><span class="text-gold-light">{{ egp($order->total) }}</span></li>
+            @foreach ($order->items as $i)<li class="flex justify-between"><span>{{ $i->product_name }} ({{ $i->variant_name }}) × {{ $i->qty }}</span><b>{{ egp($i->line_total, $order->currency) }}</b></li>@endforeach
+            <li class="flex justify-between text-cream/75"><span>الشحن</span><span>{{ $order->shipping_fee ? egp($order->shipping_fee, $order->currency) : 'مجاني' }}</span></li>
+            <li class="flex justify-between border-t border-cream/10 pt-2 font-display text-lg font-extrabold"><span>الإجمالي عند الاستلام</span><span class="text-gold-light">{{ egp($order->total, $order->currency) }}</span></li>
         </ul>
         <ol class="mt-5 space-y-3 border-t border-cream/10 pt-5 text-sm">
             <li class="flex items-center gap-3"><span class="grid h-7 w-7 place-items-center rounded-full bg-gold text-night"><x-icon name="check" class="h-4 w-4"/></span>استلمنا الطلب</li>
@@ -35,7 +35,7 @@
 @push('scripts')
 <script>
     if (window.fbq && !sessionStorage.getItem('px_{{ $order->code }}')) {
-        fbq('track', 'Purchase', { value: {{ $order->total }}, currency: 'EGP' }, { eventID: @json($order->code) });
+        fbq('track', 'Purchase', { value: {{ $order->total }}, currency: @json($order->currency ?: currency_code()) }, { eventID: @json($order->code) });
         sessionStorage.setItem('px_{{ $order->code }}', 1);
     }
     (function celebrate() {

@@ -93,6 +93,7 @@
     <link rel="preload" as="style" href="{{ $fonts }}">
     <link rel="stylesheet" href="{{ $fonts }}" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="{{ $fonts }}"></noscript>
+    <script>window.SANAD_MONEY_SUFFIX = @json(' '.currency_symbol()); window.SANAD_CURRENCY = @json(currency_code());</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     {{-- instant navigation: browsers that support it prefetch the next page on hover / touch --}}
@@ -112,6 +113,7 @@
 </head>
 <body data-cart="{{ $cartCount }}" data-route="{{ Route::currentRouteName() }}" data-audience="{{ $audience ?? '' }}" @class(['app-body min-h-screen overflow-x-hidden', 'theme-light' => $themeLight, 'theme-femme' => ($audience ?? null) === 'female'])>
 <div class="statusbar-shim" aria-hidden="true"></div>
+@include('partials.look-pack')
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-gold focus:px-4 focus:py-2 focus:text-night">تخطي للمحتوى</a>
 
 @php($stripBanners = store_banners('strip'))

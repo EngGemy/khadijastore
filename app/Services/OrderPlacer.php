@@ -34,6 +34,7 @@ class OrderPlacer
                 'address' => $customer['address'] ?? null,
                 'notes' => $customer['notes'] ?? null,
                 'shipping_fee' => $shippingFee,
+                'currency' => currency_code(),
                 'utm_source' => session('utm_source'),
                 'ip' => request()->ip(),
             ]);
@@ -62,7 +63,7 @@ class OrderPlacer
         if (! $gov || $v->free_shipping || $anyFreeShipping) {
             return 0;
         }
-        $freeOver = (int) setting('free_shipping_over');
+        $freeOver = (int) shop_amount((int) setting('free_shipping_over'));
 
         return $freeOver && $subtotal >= $freeOver ? 0 : $gov->shipping_fee;
     }

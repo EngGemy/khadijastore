@@ -1,6 +1,15 @@
 <?php
 
+use App\Models\Banner;
+use App\Models\Faq;
+use App\Models\Product;
 use App\Models\Setting;
+use App\Models\Variant;
+use App\Services\AutoPairOffer;
+use App\Support\Audience;
+use App\Support\VisitCounter;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 if (! function_exists('media_url')) {
@@ -17,22 +26,45 @@ if (! function_exists('media_url')) {
             return asset($path);
         }
 
-        return Storage::disk('public')->url($path);
+        // Root-relative so covers follow the current host, not APP_URL.
+        return '/storage/'.ltrim(str_replace('\\', '/', $path), '/');
     }
 }
 
 if (! function_exists('money')) {
-    /** One currency format everywhere: «1,499 ج» (or «اسأل عن السعر»). */
-    function money(?int $amount): string
+    /** One currency format everywhere: «1,499 ج» / «181 د.ل» (or «اسأل عن السعر»). */
+    function money(?int $amount, ?string $currency = null): string
     {
-        return $amount === null ? 'اسأل عن السعر' : number_format($amount).' ج';
+        return \App\Support\Currency::format($amount, $currency);
     }
 }
 
 if (! function_exists('egp')) {
-    function egp(?int $amount): string
+    function egp(?int $amount, ?string $currency = null): string
     {
-        return money($amount);
+        return money($amount, $currency);
+    }
+}
+
+if (! function_exists('currency_code')) {
+    function currency_code(): string
+    {
+        return \App\Support\Currency::displayCode();
+    }
+}
+
+if (! function_exists('currency_symbol')) {
+    function currency_symbol(): string
+    {
+        return \App\Support\Currency::symbol();
+    }
+}
+
+if (! function_exists('shop_amount')) {
+    /** Convert a catalog/source amount into the storefront currency. */
+    function shop_amount(int|float|null $amount): int|float|null
+    {
+        return \App\Support\Currency::convert($amount);
     }
 }
 
@@ -249,9 +281,9 @@ if (! function_exists('title_limit')) {
 }
 
 if (! function_exists('offer_accent')) {
-    function offer_accent(\App\Models\Variant|string $offer): string
+    function offer_accent(Variant|string $offer): string
     {
-        $name = $offer instanceof \App\Models\Variant ? $offer->name : $offer;
+        $name = $offer instanceof Variant ? $offer->name : $offer;
         $map = config('sanad.offer_accents', []);
         foreach ($map as $key => $hex) {
             if (str_contains($name, $key)) {
@@ -264,7 +296,7 @@ if (! function_exists('offer_accent')) {
 }
 
 if (! function_exists('offer_days_left')) {
-    function offer_days_left(\App\Models\Variant $v): ?int
+    function offer_days_left(Variant $v): ?int
     {
         if (! $v->offer_ends_at || $v->offer_ends_at->isPast()) {
             return null;
@@ -316,12 +348,12 @@ if (! function_exists('offer_note_items')) {
 
 if (! function_exists('offer_tier_line')) {
     /** Matcha كيسين tier line, e.g. «الكيسين بـ 600 ج بدل 700 ج». */
-    function offer_tier_line(\App\Models\Variant $v): ?string
+    function offer_tier_line(Variant $v): ?string
     {
         if (! str_contains($v->name, 'كيسين') || $v->price === null) {
             return null;
         }
-        $compare = $v->old_price ?: 700;
+        $compare = $v->old_price ?: shop_amount(700);
 
         return 'الكيسين بـ '.money($v->price).' بدل '.money($compare);
     }
@@ -389,17 +421,16 @@ if (! function_exists('visit_count')) {
     /** Displayed site visits (base + real), formatted. */
     function visit_count(): string
     {
-        return \App\Support\VisitCounter::formatted();
+        return VisitCounter::formatted();
     }
 }
 
 if (! function_exists('visit_count_enabled')) {
     function visit_count_enabled(): bool
     {
-        return \App\Support\VisitCounter::enabled();
+        return VisitCounter::enabled();
     }
 }
-
 
 if (! function_exists('seo_text')) {
     /** An SEO setting that never comes back empty (falls back to the built-in default if the dashboard field was cleared). */
@@ -426,7 +457,7 @@ if (! function_exists('audience')) {
     /** Active storefront audience: male|female|null. */
     function audience(): ?string
     {
-        return \App\Support\Audience::current();
+        return Audience::current();
     }
 }
 
@@ -444,10 +475,10 @@ if (! function_exists('setting_list')) {
 
 if (! function_exists('store_faq')) {
     /** Active FAQs from the dashboard as [['q' => ..., 'a' => ...], ...]. Falls back to settings text. */
-    function store_faq(): \Illuminate\Support\Collection
+    function store_faq(): Collection
     {
-        if (\Illuminate\Support\Facades\Schema::hasTable('faqs')) {
-            $rows = \App\Models\Faq::active()->get(['question', 'answer', 'show_on_home']);
+        if (Schema::hasTable('faqs')) {
+            $rows = Faq::active()->get(['question', 'answer', 'show_on_home']);
             if ($rows->isNotEmpty()) {
                 return $rows->map(fn ($f) => [
                     'q' => $f->question,
@@ -467,13 +498,13 @@ if (! function_exists('store_faq')) {
 
 if (! function_exists('store_banners')) {
     /** Live banners for a placement (home|strip). */
-    function store_banners(string $placement = 'home'): \Illuminate\Support\Collection
+    function store_banners(string $placement = 'home'): Collection
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('banners')) {
+        if (! Schema::hasTable('banners')) {
             return collect();
         }
 
-        return \App\Models\Banner::live()->where('placement', $placement)->get();
+        return Banner::live()->where('placement', $placement)->get();
     }
 }
 
@@ -497,7 +528,7 @@ if (! function_exists('wa_link')) {
 }
 
 if (! function_exists('variant_is_wholesale')) {
-    function variant_is_wholesale(\App\Models\Variant $v): bool
+    function variant_is_wholesale(Variant $v): bool
     {
         return str_contains($v->name, 'كيلو') || str_contains($v->name, 'جملة');
     }
@@ -505,7 +536,7 @@ if (! function_exists('variant_is_wholesale')) {
 
 if (! function_exists('product_weight_variants')) {
     /** Active non-offer variants (the weight chips / default card price). */
-    function product_weight_variants(\App\Models\Product $p): \Illuminate\Support\Collection
+    function product_weight_variants(Product $p): Collection
     {
         return $p->activeVariants->where('is_offer', false)->values();
     }
@@ -513,7 +544,7 @@ if (! function_exists('product_weight_variants')) {
 
 if (! function_exists('product_live_offers')) {
     /** Active offer variants that haven't ended yet. */
-    function product_live_offers(\App\Models\Product $p): \Illuminate\Support\Collection
+    function product_live_offers(Product $p): Collection
     {
         return $p->activeVariants
             ->filter(fn ($v) => $v->is_offer && (! $v->offer_ends_at || $v->offer_ends_at->isFuture()))
@@ -523,7 +554,7 @@ if (! function_exists('product_live_offers')) {
 
 if (! function_exists('product_sizes_line')) {
     /** e.g. «متاح: 100 · 250 · 500 جرام · كيلو» — null when there's only one weight. */
-    function product_sizes_line(\App\Models\Product $p): ?string
+    function product_sizes_line(Product $p): ?string
     {
         $weights = product_weight_variants($p);
         if ($weights->count() <= 1) {
@@ -558,7 +589,7 @@ if (! function_exists('product_sizes_line')) {
 
 if (! function_exists('variant_chip_label')) {
     /** Short label for a weight/offer chip (strips «(جملة)»). */
-    function variant_chip_label(\App\Models\Variant $v): string
+    function variant_chip_label(Variant $v): string
     {
         return preg_replace('/\s*\(جملة\)\s*/u', '', $v->name) ?: $v->name;
     }
@@ -569,9 +600,9 @@ if (! function_exists('product_buy_options')) {
      * All buyable sizes for a product: weight packs first, then live offers.
      * Used on deal/product cards and in the quick-order sheet.
      *
-     * @return \Illuminate\Support\Collection<int, \App\Models\Variant>
+     * @return Collection<int, Variant>
      */
-    function product_buy_options(\App\Models\Product $p): \Illuminate\Support\Collection
+    function product_buy_options(Product $p): Collection
     {
         return product_weight_variants($p)
             ->filter(fn ($w) => $w->buyable)
@@ -586,7 +617,7 @@ if (! function_exists('quick_item')) {
      * Includes every buyable weight/offer so the customer can switch size in the sheet
      * (from a deal card or from the product).
      */
-    function quick_item(\App\Models\Product $p, ?\App\Models\Variant $v = null): ?array
+    function quick_item(Product $p, ?Variant $v = null): ?array
     {
         $v = $v ?? $p->default_variant;
         if (! $v || ! $v->buyable) {
@@ -601,7 +632,7 @@ if (! function_exists('quick_item')) {
             'image' => $v->is_offer ? ($v->image_url ?: $p->cover) : $p->cover,
             'wa' => wa_link('عايز أطلب '.$p->name.' - '.$v->name),
             'is_offer' => (bool) $v->is_offer,
-            'pair_offers' => app(\App\Services\AutoPairOffer::class)->payloadFor($p, [$v->id]),
+            'pair_offers' => app(AutoPairOffer::class)->payloadFor($p, [$v->id]),
         ];
 
         $options = product_buy_options($p);

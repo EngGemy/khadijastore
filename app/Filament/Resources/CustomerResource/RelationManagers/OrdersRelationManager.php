@@ -33,7 +33,7 @@ class OrdersRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('status')->label('الحالة')->badge(),
                 Tables\Columns\TextColumn::make('total')
                     ->label('الإجمالي')
-                    ->formatStateUsing(fn ($state) => money((int) $state))
+                    ->formatStateUsing(fn ($state, $record) => money((int) $state, $record->currency ?? null))
                     ->alignEnd()
                     ->summarize(Tables\Columns\Summarizers\Sum::make()
                         ->label('المجموع')

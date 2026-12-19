@@ -197,6 +197,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (reduceMotion) root.classList.add('reduce-motion');
+
+    const progress = document.querySelector('[data-look-progress]');
+    const topBtn = document.querySelector('[data-look-top]');
+    const header = document.querySelector('[data-look-header]');
+    const onScroll = () => {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const ratio = Math.min(1, window.scrollY / max);
+        if (progress) progress.style.width = (ratio * 100) + '%';
+        if (topBtn) topBtn.classList.toggle('is-on', window.scrollY > 480);
+        if (header) header.classList.toggle('is-scrolled', window.scrollY > 8);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    topBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
 });
 
 // ---------------------------------------------------------------- service worker (offline + speed)

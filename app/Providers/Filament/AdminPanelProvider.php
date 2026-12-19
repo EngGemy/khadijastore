@@ -2,7 +2,13 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\ProductResource;
+use App\Http\Controllers\Admin\OrderInvoiceController;
+use App\Http\Controllers\Admin\OrderPackingSlipController;
+use App\Http\Controllers\Admin\OrderUsageScheduleController;
+use App\Http\Middleware\SetAdminLocale;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -18,6 +24,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -64,44 +71,53 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn (): string => Blade::render(<<<'HTML'
-                    <a
-                        href="{{ $url }}"
-                        class="fi-btn fi-sanad-quick-add relative inline-flex items-center justify-center gap-x-1 rounded-xl px-3.5 py-2 text-sm font-semibold text-white shadow-sm outline-none transition duration-75 focus-visible:ring-2"
-                    >
-                        <x-filament::icon icon="heroicon-m-plus" class="h-5 w-5" />
-                        <span>إضافة منتج</span>
-                    </a>
+                    <div class="fi-sanad-quick-actions">
+                        <a
+                            href="{{ $orderUrl }}"
+                            class="fi-btn fi-sanad-quick-add relative inline-flex items-center justify-center gap-x-1 rounded-xl px-3.5 py-2 text-sm font-semibold text-white shadow-sm outline-none transition duration-75 focus-visible:ring-2"
+                        >
+                            <x-filament::icon icon="heroicon-m-plus" class="h-5 w-5" />
+                            <span>طلب جديد</span>
+                        </a>
+                        <a
+                            href="{{ $productUrl }}"
+                            class="fi-btn fi-sanad-quick-product relative inline-flex items-center justify-center gap-x-1 rounded-xl px-3 py-2 text-sm font-semibold outline-none transition duration-75 focus-visible:ring-2"
+                        >
+                            <span>منتج</span>
+                        </a>
+                    </div>
                 HTML, [
-                    'url' => ProductResource::getUrl('create'),
+                    'orderUrl' => OrderResource::getUrl('create'),
+                    'productUrl' => ProductResource::getUrl('create'),
                 ]),
             )
             ->navigationGroups([
                 NavigationGroup::make('المبيعات')->collapsible(),
-                NavigationGroup::make('العملاء')->collapsible(),
                 NavigationGroup::make('التشغيل')->collapsible(),
-                NavigationGroup::make('الكتالوج')->collapsible(),
-                NavigationGroup::make('التقارير')->collapsible(),
-                NavigationGroup::make('ذكاء سند')->collapsible(),
+                NavigationGroup::make('العملاء')->collapsible()->collapsed(),
+                NavigationGroup::make('الكتالوج')->collapsible()->collapsed(),
+                NavigationGroup::make('التقارير')->collapsible()->collapsed(),
+                NavigationGroup::make('ذكاء سند')->collapsible()->collapsed(),
                 NavigationGroup::make('الإعدادات')->collapsible()->collapsed(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
-                \App\Filament\Pages\Dashboard::class,
+                Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->authenticatedRoutes(function () {
-                \Illuminate\Support\Facades\Route::get('/orders/invoices', [\App\Http\Controllers\Admin\OrderInvoiceController::class, 'bulk'])
+                Route::get('/orders/invoices', [OrderInvoiceController::class, 'bulk'])
                     ->name('orders.invoices');
-                \Illuminate\Support\Facades\Route::get('/orders/{order}/invoice', [\App\Http\Controllers\Admin\OrderInvoiceController::class, 'show'])
+                Route::get('/orders/{order}/invoice', [OrderInvoiceController::class, 'show'])
                     ->name('orders.invoice');
-                \Illuminate\Support\Facades\Route::get('/orders/packing-slips', [\App\Http\Controllers\Admin\OrderPackingSlipController::class, 'bulk'])
+                Route::get('/orders/packing-slips', [OrderPackingSlipController::class, 'bulk'])
                     ->name('orders.packing-slips');
-                \Illuminate\Support\Facades\Route::get('/orders/{order}/packing-slip', [\App\Http\Controllers\Admin\OrderPackingSlipController::class, 'show'])
+                Route::get('/orders/{order}/packing-slip', [OrderPackingSlipController::class, 'show'])
                     ->name('orders.packing-slip');
-                \Illuminate\Support\Facades\Route::get('/orders/{order}/usage-schedule', [\App\Http\Controllers\Admin\OrderUsageScheduleController::class, 'show'])
+                Route::get('/orders/{order}/usage-schedule', [OrderUsageScheduleController::class, 'show'])
                     ->name('orders.usage-schedule');
-                \Illuminate\Support\Facades\Route::get('/orders/{order}/usage-plans/{plan}', [\App\Http\Controllers\Admin\OrderUsageScheduleController::class, 'showSaved'])
+                Route::get('/orders/{order}/usage-plans/{plan}', [OrderUsageScheduleController::class, 'showSaved'])
                     ->name('orders.usage-schedule.saved');
             })
             ->middleware([
@@ -114,6 +130,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                SetAdminLocale::class,
             ])
             ->authMiddleware([Authenticate::class]);
     }

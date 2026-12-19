@@ -81,7 +81,7 @@ class OpsOverview extends BaseWidget
                     'tableFilters' => ['stale_new' => ['isActive' => true]],
                 ])),
             Stat::make('من غير خطة أعشاب', number_format($withoutPlan))
-                ->description($geminiOn ? 'طلبات مؤكدة/متشحونة محتاجة خطة' : 'مفتاح Gemini مش متضبط')
+                ->description($geminiOn ? 'طلبات مؤكدة أو متشحونة محتاجة خطة' : 'مفتاح الذكاء الاصطناعي مش متضبط')
                 ->descriptionIcon('heroicon-m-sparkles')
                 ->color($withoutPlan ? 'warning' : 'success')
                 ->url(OrderResource::getUrl('index', [

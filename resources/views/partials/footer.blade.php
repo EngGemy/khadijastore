@@ -98,6 +98,11 @@
             </ul>
         </div>
     </div>
+    <div class="look-trust" aria-label="ضمانات سريعة">
+        <span>الدفع عند الاستلام</span>
+        <span>توصيل لكل المحافظات</span>
+        <span>تغليف محكم</span>
+    </div>
     <div class="hidden border-t border-cream/10 py-5 text-center text-xs text-cream/50 md:block">
         @if (visit_count_enabled())
             <span class="me-2 inline-flex items-center gap-1.5 rounded-full bg-cream/[.06] px-3 py-1 font-semibold text-cream/75 ring-1 ring-cream/10">

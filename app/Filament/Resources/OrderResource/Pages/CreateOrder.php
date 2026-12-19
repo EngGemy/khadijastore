@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Filament\Resources\OrderResource;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateOrder extends CreateRecord
@@ -12,6 +13,7 @@ class CreateOrder extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['source'] = 'manual';
+        $data['currency'] = 'EGP';
 
         return $data;
     }
@@ -19,5 +21,15 @@ class CreateOrder extends CreateRecord
     protected function afterCreate(): void
     {
         $this->record->recalc();
+    }
+
+    protected function getCreateFormAction(): Action
+    {
+        return parent::getCreateFormAction()->label('احفظ الطلب');
+    }
+
+    protected function getCreateAnotherFormAction(): Action
+    {
+        return parent::getCreateAnotherFormAction()->label('احفظ واكتب طلب تاني');
     }
 }

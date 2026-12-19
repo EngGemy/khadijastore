@@ -112,5 +112,6 @@ class DatabaseSeeder extends Seeder
         $this->call(ProductBenefitsSeeder::class);
         $this->call(GeminiProductContentSeeder::class);
         $this->call(SexualVitalityBlogSeeder::class);
+        $this->call(BlogPolishSeeder::class);
     }
 }

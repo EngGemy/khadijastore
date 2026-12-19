@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Currency;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,6 +56,24 @@ class Variant extends Model
     public function getBuyableAttribute(): bool
     {
         return $this->is_active && $this->price !== null;
+    }
+
+    public function getPriceAttribute(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return (int) Currency::convert((int) $value);
+    }
+
+    public function getOldPriceAttribute(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return (int) Currency::convert((int) $value);
     }
 
     public function getSavingAttribute(): ?int

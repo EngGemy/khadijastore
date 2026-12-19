@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\OrderResource;
 use App\Filament\Widgets\AlertsOverview;
 use App\Filament\Widgets\ExpiringOffers;
 use App\Filament\Widgets\GovernoratesChart;
@@ -11,9 +12,11 @@ use App\Filament\Widgets\OrdersChart;
 use App\Filament\Widgets\ReviewsQueue;
 use App\Filament\Widgets\SmartAiOverview;
 use App\Filament\Widgets\StatsOverview;
+use App\Filament\Widgets\TodayActions;
 use App\Filament\Widgets\TopProducts;
 use App\Filament\Widgets\UtmSourcesChart;
 use App\Filament\Widgets\WellnessConversionOverview;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
@@ -27,17 +30,47 @@ class Dashboard extends BaseDashboard
 {
     use HasFiltersForm;
 
+    protected static string $view = 'filament.pages.dashboard';
+
     protected static ?string $navigationIcon = 'heroicon-o-home';
 
     protected static ?string $navigationLabel = 'الرئيسية';
 
     protected static ?int $navigationSort = -1;
 
-    protected static ?string $title = 'لوحة التشغيل';
+    protected static ?string $title = 'شغل النهارده';
+
+    public function getHeading(): string
+    {
+        $hour = (int) now()->format('G');
+        $hello = $hour < 12 ? 'صباح الخير' : ($hour < 18 ? 'مساء الخير' : 'مساء الخير');
+
+        return $hello.' · شغل النهارده';
+    }
 
     public function getSubheading(): ?string
     {
-        return 'ملخص سريع للمبيعات والكتالوج والمتابعات — غيّر الفترة من الفلتر تحت.';
+        return now()->translatedFormat('l j F Y').' · الطلبات والمهام المستنية الأول، وبعدين أرقام الفترة.';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('newOrder')
+                ->label('طلب جديد')
+                ->icon('heroicon-o-plus')
+                ->url(OrderResource::getUrl('create')),
+            Action::make('dailyOps')
+                ->label('مهام اليوم')
+                ->icon('heroicon-o-clipboard-document-check')
+                ->color('gray')
+                ->url(DailyOps::getUrl()),
+            Action::make('quote')
+                ->label('عرض سعر')
+                ->icon('heroicon-o-document-currency-dollar')
+                ->color('gray')
+                ->url(QuoteBuilder::getUrl()),
+        ];
     }
 
     public function mount(): void
@@ -49,8 +82,8 @@ class Dashboard extends BaseDashboard
     protected function defaultFilters(): array
     {
         return [
-            'preset' => '14',
-            'startDate' => today()->subDays(13)->toDateString(),
+            'preset' => 'today',
+            'startDate' => today()->toDateString(),
             'endDate' => today()->toDateString(),
         ];
     }
@@ -58,9 +91,10 @@ class Dashboard extends BaseDashboard
     public function filtersForm(Form $form): Form
     {
         return $form->schema([
-            Section::make('فترة لوحة التحكم')
-                ->description('الفلتر بيطبّق على الإحصائيات والرسم البياني والمنتجات الأكثر مبيعًا.')
+            Section::make('فترة الأرقام')
+                ->description('الأرقام والرسم بس. شغل النهارده فوق مش بيتغير.')
                 ->compact()
+                ->collapsed()
                 ->columns(['default' => 1, 'md' => 3])
                 ->schema([
                     Select::make('preset')
@@ -86,7 +120,7 @@ class Dashboard extends BaseDashboard
                                 '30' => [today()->subDays(29), today()],
                                 'month' => [now()->startOfMonth(), today()],
                                 'last_month' => [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()],
-                                default => [today()->subDays(13), today()],
+                                default => [today(), today()],
                             };
 
                             $set('startDate', $from->toDateString());
@@ -116,21 +150,51 @@ class Dashboard extends BaseDashboard
         ];
     }
 
+    public function getHeaderWidgetsColumns(): int|string|array
+    {
+        return $this->getColumns();
+    }
+
+    public function getFooterWidgetsColumns(): int|string|array
+    {
+        return $this->getColumns();
+    }
+
+    public function getWidgetData(): array
+    {
+        return [
+            'filters' => $this->filters,
+        ];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            TodayActions::class,
+            AlertsOverview::class,
+        ];
+    }
+
     public function getWidgets(): array
     {
         return [
-            AlertsOverview::class,
-            SmartAiOverview::class,
             StatsOverview::class,
-            WellnessConversionOverview::class,
             OpsOverview::class,
+            LatestOrders::class,
+        ];
+    }
+
+    protected function getFooterWidgets(): array
+    {
+        return [
             OrdersChart::class,
             TopProducts::class,
             UtmSourcesChart::class,
             GovernoratesChart::class,
-            LatestOrders::class,
             ExpiringOffers::class,
             ReviewsQueue::class,
+            WellnessConversionOverview::class,
+            SmartAiOverview::class,
         ];
     }
 }

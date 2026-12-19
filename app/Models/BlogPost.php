@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BlogTaxonomy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -15,6 +16,8 @@ class BlogPost extends Model
         'sections' => 'array',
         'faqs' => 'array',
         'product_ids' => 'array',
+        'tags' => 'array',
+        'key_facts' => 'array',
         'is_active' => 'boolean',
         'is_featured' => 'boolean',
         'published_at' => 'datetime',
@@ -47,6 +50,24 @@ class BlogPost extends Model
             ->values();
     }
 
+    public function categoryLabel(): ?string
+    {
+        return BlogTaxonomy::categoryLabel($this->category);
+    }
+
+    /** @return list<array{slug: string, label: string}> */
+    public function tagLinks(): array
+    {
+        return collect($this->tags ?: [])
+            ->map(fn ($slug) => [
+                'slug' => (string) $slug,
+                'label' => BlogTaxonomy::tagLabel((string) $slug) ?: (string) $slug,
+            ])
+            ->filter(fn (array $tag) => $tag['label'] !== '')
+            ->values()
+            ->all();
+    }
+
     public function getCoverUrlAttribute(): ?string
     {
         return media_url($this->cover) ?: $this->products()->first()?->cover;
@@ -60,9 +81,10 @@ class BlogPost extends Model
         if (! $text) {
             $text = (string) $this->body;
         }
-        $words = max(1, str_word_count(strip_tags($text)));
+        $words = preg_split('/\s+/u', trim(strip_tags($text))) ?: [];
+        $count = max(1, count(array_filter($words)));
 
-        return max(1, (int) ceil($words / 180));
+        return max(1, (int) ceil($count / 180));
     }
 
     /** Render body paragraphs from stored sections or legacy plain body. */
