@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Readable from JS (gender gate) without Laravel cookie encryption.
         $middleware->encryptCookies(except: [
             \App\Support\Audience::COOKIE,
+            \App\Support\Currency::COOKIE,
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\ShareAudience::class,

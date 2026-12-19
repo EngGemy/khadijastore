@@ -39,6 +39,14 @@ Route::controller(ExperienceController::class)->group(function () {
     Route::get('/experience/glossary', 'glossary')->name('experience.glossary');
 });
 
+Route::get('/currency/{code}', function (string $code) {
+    $code = strtoupper($code);
+    abort_unless(in_array($code, ['EGP', 'LYD'], true), 404);
+
+    return redirect()->back(fallback: route('home'))
+        ->withCookie(cookie(\App\Support\Currency::COOKIE, $code, 60 * 24 * 180));
+})->where('code', 'EGP|LYD|egp|lyd')->name('currency.switch');
+
 Route::get('/', [StoreController::class, 'home'])->name('home');
 Route::get('/shop', [StoreController::class, 'shop'])->name('shop');
 Route::get('/catalog', [StoreController::class, 'catalog'])->name('catalog');

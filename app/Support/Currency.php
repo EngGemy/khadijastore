@@ -9,14 +9,16 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Storefront money: catalog stays in the source currency (EGP).
- * When Libyan display is on, amounts convert with the world USD rate
- * (USD→LYD / USD→EGP) so a rate change updates every price automatically.
+ * Egypt and every non-Libya visitor see pounds. Libyan visitors can see
+ * dinars converted with the world USD rate so a rate change updates prices.
  */
 class Currency
 {
     public const SOURCE = 'EGP';
 
     public const LYD = 'LYD';
+
+    public const COOKIE = 'sanad_currency';
 
     /** Fallback: 6.534457 LYD / 54.145128 EGP (open.er-api, 19 Dec 2026). */
     public const FALLBACK_LYD_PER_EGP = 0.120684;
@@ -27,26 +29,83 @@ class Currency
 
     private static bool $sourcePrices = false;
 
+    private static ?string $forcedCountry = null;
+
+    private static ?string $forcedCurrency = null;
+
     public static function useSourcePrices(bool $source = true): void
     {
         self::$sourcePrices = $source;
     }
 
+    public static function forceCountry(?string $country): void
+    {
+        self::$forcedCountry = $country ? strtoupper($country) : null;
+    }
+
+    public static function forceCurrency(?string $code): void
+    {
+        $code = $code ? strtoupper($code) : null;
+        self::$forcedCurrency = in_array($code, [self::SOURCE, self::LYD], true) ? $code : null;
+    }
+
     public static function enabled(): bool
     {
-        return strtoupper((string) setting('store_currency', self::LYD)) === self::LYD;
+        return strtoupper((string) setting('store_currency', self::SOURCE)) === self::LYD;
     }
 
     public static function converting(): bool
     {
-        return self::enabled() && ! self::$sourcePrices && ! self::requestUsesSourcePrices() && self::rate() > 0;
+        return self::displayCode() === self::LYD
+            && ! self::$sourcePrices
+            && ! self::requestUsesSourcePrices()
+            && self::rate() > 0;
     }
 
     public static function displayCode(): string
     {
-        return self::converting() || (self::enabled() && ! self::$sourcePrices && ! self::requestUsesSourcePrices())
-            ? self::LYD
-            : self::SOURCE;
+        if (self::$sourcePrices || self::requestUsesSourcePrices() || ! self::enabled()) {
+            return self::SOURCE;
+        }
+
+        $chosen = self::$forcedCurrency ?: self::chosenCurrency();
+        if ($chosen === self::SOURCE || $chosen === self::LYD) {
+            return $chosen;
+        }
+
+        return self::visitorCountry() === 'LY' ? self::LYD : self::SOURCE;
+    }
+
+    public static function visitorCountry(): string
+    {
+        if (self::$forcedCountry) {
+            return self::$forcedCountry;
+        }
+
+        $request = request();
+        if (! $request) {
+            return 'EG';
+        }
+
+        foreach (['CF-IPCountry', 'X-Country-Code', 'CloudFront-Viewer-Country'] as $header) {
+            $code = strtoupper((string) $request->headers->get($header, ''));
+            if (preg_match('/^[A-Z]{2}$/', $code) && ! in_array($code, ['XX', 'T1'], true)) {
+                return $code;
+            }
+        }
+
+        if (app()->runningUnitTests()) {
+            return 'EG';
+        }
+
+        $ip = (string) $request->ip();
+        if ($ip === '' || self::isPrivateIp($ip)) {
+            return 'EG';
+        }
+
+        return Cache::remember('geo_country_'.$ip, 86400, function () use ($ip) {
+            return self::lookupCountry($ip) ?? 'EG';
+        });
     }
 
     public static function symbol(?string $code = null): string
@@ -179,6 +238,38 @@ class Currency
         return '١ دولار = '.number_format($usdEgp, 2).' جنيه = '.number_format($usdLyd, 3)
             .' دينار · ١٠٠٠ جنيه ≈ '.number_format($sample).' د.ل · المعامل '
             .number_format($rate, 4).' · آخر تحديث: '.$when;
+    }
+
+    private static function chosenCurrency(): ?string
+    {
+        $request = request();
+        if (! $request) {
+            return null;
+        }
+
+        $raw = strtoupper((string) ($request->query('currency') ?: $request->cookie(self::COOKIE) ?: ''));
+
+        return in_array($raw, [self::SOURCE, self::LYD], true) ? $raw : null;
+    }
+
+    private static function lookupCountry(string $ip): ?string
+    {
+        try {
+            $response = Http::timeout(2)->acceptJson()->get('https://ipwho.is/'.$ip);
+            $code = strtoupper((string) $response->json('country_code'));
+            if ($response->successful() && preg_match('/^[A-Z]{2}$/', $code)) {
+                return $code;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Country lookup failed: '.$e->getMessage());
+        }
+
+        return null;
+    }
+
+    private static function isPrivateIp(string $ip): bool
+    {
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
     }
 
     private static function requestUsesSourcePrices(): bool

@@ -46,7 +46,7 @@ class StoreSettings extends Page implements HasForms
         foreach (self::LISTS as $key) {
             $data[$key] = setting_list($key);
         }
-        $data['store_currency_lyd'] = strtoupper((string) ($data['store_currency'] ?? 'LYD')) === 'LYD';
+        $data['store_currency_lyd'] = strtoupper((string) ($data['store_currency'] ?? 'EGP')) === 'LYD';
         $data['fx_auto'] = filter_var($data['fx_auto'] ?? '1', FILTER_VALIDATE_BOOLEAN);
         $this->form->fill($data);
     }
@@ -61,9 +61,9 @@ class StoreSettings extends Page implements HasForms
                     Forms\Components\TextInput::make('phone')->label('رقم التليفون')->tel()->required(),
                     Forms\Components\TextInput::make('whatsapp')->label('رقم الواتساب (دولي من غير +)')->required()->placeholder('201005504837'),
                     Forms\Components\TextInput::make('free_shipping_over')->label('شحن مجاني فوق')->numeric()->suffix('ج')->helperText('فاضي = مفيش'),
-                    Forms\Components\Section::make('العملة والسعر العالمي')->description('أسعار المنتجات في اللوحة تفضل زي ما هي. الموقع يعرض الدينار الليبي ويحسبه تلقائي من سعر الدولار.')->columns(2)->columnSpanFull()->schema([
-                        Forms\Components\Toggle::make('store_currency_lyd')->label('عرض الأسعار بالدينار الليبي')->inline(false)
-                            ->helperText('قفله لو عايز الموقع يرجع للجنيه.'),
+                    Forms\Components\Section::make('العملة والسعر العالمي')->description('مصر وأي دولة غير ليبيا تشوف الجنيه. زائر ليبيا يشوف الدينار، والحسبة من سعر الدولار العالمي.')->columns(2)->columnSpanFull()->schema([
+                        Forms\Components\Toggle::make('store_currency_lyd')->label('اعرض الدينار لزوار ليبيا')->inline(false)
+                            ->helperText('مقفول = كل الزوار يشوفوا الجنيه. مصر دايمًا بالجنيه حتى لو الزرار مفتوح.'),
                         Forms\Components\Toggle::make('fx_auto')->label('حدّث السعر العالمي تلقائي')->inline(false)
                             ->helperText('كل ما سعر الدولار يتغير، أسعار الموقع بالدينار تتحدث لوحدها.'),
                         Forms\Components\TextInput::make('fx_lyd_per_egp')->label('دينار لكل ١ جنيه (يدوي)')->numeric()->step('0.000001')->minValue(0.000001)

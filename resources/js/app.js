@@ -329,7 +329,7 @@ document.addEventListener('alpine:init', () => {
             const saved = JSON.parse(localStorage.getItem('sanad_customer') || '{}');
             Object.assign(this.form, saved);
             document.documentElement.classList.add('overflow-hidden');
-            fbq('track', 'InitiateCheckout', { content_ids: [String(item.id)], value: item.price, currency: window.SANAD_CURRENCY || 'LYD' });
+            fbq('track', 'InitiateCheckout', { content_ids: [String(item.id)], value: item.price, currency: window.SANAD_CURRENCY || 'EGP' });
             if (this.form.governorate_id) this.requote();
         },
         pickWeight(w) {
