@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\SmartFeatureStat;
 use App\Support\GeminiClient;
 use App\Support\ProductUsage;
+use App\Support\ReethaCopy;
 
 class InstantQaService
 {
@@ -23,12 +24,16 @@ class InstantQaService
         FeatureEvent::track('smart_instant_qa', ['product_id' => $product->id]);
 
         $usage = ProductUsage::forSlug($product->slug);
+        $reethaRule = ReethaCopy::isProduct($product)
+            ? 'تحذير إلزامي: الريتا استخدام خارجي فقط (شامبو/غسول/تنظيف). الغلي لاستخراج الرغوة. امنع أي إجابة عن الشرب أو الأكل أو الجرعة الفموية.'
+            : '';
         $prompt = <<<PROMPT
 منتج: {$product->name}
 وصف: {$product->subtitle}
 شكل: {$product->form_type}
 جرعة افتراضية: {$product->dose_grams} جرام، أيام استخدام: {$product->take_days}
 طريقة: {$usage['how_to_use']}
+{$reethaRule}
 
 سؤال العميل (عامية مصرية): {$question}
 
@@ -56,6 +61,13 @@ PROMPT;
     protected function fallback(Product $product, string $question, string $how): string
     {
         $q = mb_strtolower($question);
+        if (ReethaCopy::isProduct($product)) {
+            if (str_contains($q, 'شرب') || str_contains($q, 'أشرب') || str_contains($q, 'أكل') || str_contains($q, 'جرع')) {
+                return 'الريتا مش للشرب ولا للأكل. نقع وغلي القشر عشان شامبو أو غسول خارجي بس، وابتعدي عن العين.';
+            }
+
+            return mb_substr($how, 0, 220);
+        }
         if (str_contains($q, 'جرع') || str_contains($q, 'كم')) {
             $d = $product->dose_grams;
             if ($d) {

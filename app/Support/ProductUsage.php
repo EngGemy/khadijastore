@@ -19,6 +19,10 @@ class ProductUsage
             return self::femaleForSlug($slug);
         }
 
+        if (ReethaCopy::matches($slug)) {
+            return ReethaCopy::contentFor();
+        }
+
         $map = self::bySlug();
 
         return $map[$slug] ?? [
@@ -34,6 +38,10 @@ class ProductUsage
      */
     public static function femaleForSlug(string $slug): array
     {
+        if (ReethaCopy::matches($slug)) {
+            return ReethaCopy::contentFor();
+        }
+
         $map = self::femaleBySlug();
 
         return $map[$slug] ?? [

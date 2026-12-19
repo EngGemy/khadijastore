@@ -23,6 +23,7 @@
     'name' => $product->name,
     'slug' => $product->slug,
     'urls' => $smartUrls,
+    'topicalOnly' => \App\Support\ReethaCopy::isProduct($product),
 ]))" x-init="init()">
     <p class="eyebrow">ذكاء سند</p>
     <h2 id="smart-tools-title" class="mb-2 mt-1 font-display text-2xl font-bold md:text-3xl">أدوات ذكية للمنتج ده</h2>
@@ -38,7 +39,7 @@
         <div x-show="tab === 'qa'" x-cloak>
             <h3 class="font-display text-lg font-bold text-ink">سؤال سريع عن {{ $product->name }}</h3>
             <form @submit.prevent="ask()" class="mt-4 flex flex-col gap-3 sm:flex-row">
-                <input type="text" x-model="qaQ" maxlength="500" placeholder="مثال: أقدر أشربه بالليل؟" class="field-light h-12 flex-1">
+                <input type="text" x-model="qaQ" maxlength="500" placeholder="{{ \App\Support\ReethaCopy::isProduct($product) ? 'مثال: إزاي أعمل شامبو من الحبات؟' : 'مثال: أقدر أشربه بالليل؟' }}" class="field-light h-12 flex-1">
                 <button type="submit" class="btn-leaf h-12 px-6" :disabled="qaLoading">اسأل</button>
             </form>
             <p class="mt-4 text-[15px] leading-7 text-ink/90" x-show="qaA" x-text="qaA"></p>

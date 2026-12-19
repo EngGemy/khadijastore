@@ -439,6 +439,10 @@ class ProductBenefits
     {
         $audience = Audience::normalize($audience) ?? Audience::current() ?? Audience::MALE;
 
+        if (ReethaCopy::matches((string) $slug)) {
+            return ReethaCopy::benefits();
+        }
+
         if ($audience === Audience::FEMALE) {
             return FemaleProductBenefits::forSlug((string) $slug);
         }

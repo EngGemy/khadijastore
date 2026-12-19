@@ -7,7 +7,6 @@ use App\Models\Governorate;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 
 /**
  * Structured data (schema.org JSON-LD) for search engines and AI answer engines.
@@ -277,7 +276,12 @@ class Seo
             'name' => $p->name,
             'alternateName' => $p->subtitle ?: null,
             'url' => $url,
-            'description' => self::plain($p->description ?: ($p->subtitle ?: $p->name), 400),
+            'description' => self::plain(
+                ReethaCopy::isProduct($p)
+                    ? ReethaCopy::description()
+                    : ($p->description ?: ($p->subtitle ?: $p->name)),
+                400
+            ),
             'image' => $images,
             'sku' => 'sanad-p'.$p->id,
             'category' => $p->category?->name,
@@ -419,6 +423,10 @@ class Seo
     /** Short GEO answer for a product page. */
     public static function productGeoAnswer(Product $p): ?string
     {
+        if (ReethaCopy::isProduct($p)) {
+            return self::plain(ReethaCopy::geoAnswer(), 280);
+        }
+
         $bits = array_filter([
             $p->name,
             $p->subtitle ? '— '.$p->subtitle : null,

@@ -19,6 +19,8 @@ class BrewGuide
 
     public const SCENE_NONE = 'none';
 
+    public const SCENE_WASH = 'wash';
+
     /**
      * @return array{
      *     scene: string,
@@ -56,6 +58,10 @@ class BrewGuide
         $slug = (string) $product->slug;
         $form = mb_strtolower((string) ($product->form_type ?: ''));
         $name = mb_strtolower((string) $product->name);
+
+        if (ReethaCopy::matches($slug, $name)) {
+            return self::SCENE_WASH;
+        }
 
         if (str_contains($slug, 'propolis') || str_contains($name, 'بروبوليس') || str_contains($name, 'عكبر')) {
             return self::SCENE_NONE;
@@ -103,6 +109,18 @@ class BrewGuide
     public static function stepsFor(string $scene): array
     {
         return match ($scene) {
+            self::SCENE_WASH => [
+                [
+                    ['step' => 'اكسري الحبات وشيلي البذرة', 'minutes' => 0],
+                    ['step' => 'غلي القشر على نار هادية (للرغوة مش للشرب)', 'minutes' => 18],
+                    ['step' => 'افركي وصفّي واستخدمي شامبو', 'minutes' => 0],
+                ],
+                [
+                    ['step' => 'اكسري الحبات وشيلي البذرة', 'minutes' => 0],
+                    ['step' => 'غلي أطول لرغوة أوضح — برضو مش للشرب', 'minutes' => 22],
+                    ['step' => 'افركي وصفّي كشامبو خارجي', 'minutes' => 0],
+                ],
+            ],
             self::SCENE_FLOWER => [
                 [
                     ['step' => 'اغلي المية', 'minutes' => 0],
@@ -193,6 +211,7 @@ class BrewGuide
             self::SCENE_POWDER => 'خلط البودر',
             self::SCENE_RESIN => 'ذوبان الراتنج',
             self::SCENE_NONE => 'تحضير بسيط',
+            self::SCENE_WASH => 'تحضير شامبو الريتا',
             default => 'غلي الجذر',
         };
     }
@@ -205,6 +224,7 @@ class BrewGuide
 
         if ($strong) {
             return match ($scene) {
+                self::SCENE_WASH => 'غلي أطول يطلع رغوة شامبو أوضح — المية دي للاستخدام على الشعر، مش للشرب.',
                 self::SCENE_FLOWER => 'نقع أطول ولون أوضح = استخلاص أقوى من الزهور.',
                 self::SCENE_POWDER => 'خفق أطول وكمية أوضح = مشروب أثقل وأنعم.',
                 self::SCENE_RESIN => 'ذوبان أطول وقطعة أوضح = تركيز أعلى في الكوباية.',
@@ -213,6 +233,7 @@ class BrewGuide
         }
 
         return match ($scene) {
+            self::SCENE_WASH => 'نقع وغلي للقشر عشان شامبو طبيعي. الريتا استخدام خارجي فقط — متتتشرّبش.',
             self::SCENE_FLOWER => 'زهور في مية سخنة لحد ما اللون يطلع والريحة تبان.',
             self::SCENE_POWDER => 'بودر على مية دافية، قلّب لحد ما يدوب ناعم.',
             self::SCENE_RESIN => 'قطعة صغيرة تدوب في مية دافية قبل الشرب.',

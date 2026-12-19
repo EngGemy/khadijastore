@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -150,6 +149,9 @@ class ExperiencePack
             'ستاك' => 'تجميع منتجات تكمّل بعض لهدف واحد — مش وصفة طبية.',
             'COA' => 'شهادة تحليل معملية (لو متاحة للدُفعة)؛ في سند اسأل واتساب عن تفاصيل الدفعة.',
             'لطين' => 'الاسم العلمي للنبات؛ بيظهر في بطاقة هوية العشب لما يكون معروف عندنا.',
+            'ريتا' => 'ثمرة شجرة الصابون الهندية (Reetha / أريشتاكا). قشرتها بتعمل رغوة شامبو — استخدام خارجي، مش للشرب.',
+            'أريشتاكا' => 'الاسم الأيورفيدي للريتا. التنظيف الخارجي هو الأساس في المراجع الهندية.',
+            'صابونين' => 'مادة طبيعية في قشر الريتا بتطلع رغوة بتنضّف الشعر والقماش.',
         ];
     }
 
@@ -190,6 +192,20 @@ class ExperiencePack
     {
         $form = Str::lower((string) ($product?->form_type ?? ''));
         $name = Str::lower((string) ($product?->name ?? ''));
+
+        if (ReethaCopy::isProduct($product)) {
+            return [
+                'title' => 'حفظ الريتا بأمان',
+                'tips' => [
+                    'الحبات والبودرة الناشفة: برطمان محكم بعيد عن الرطوبة والشمس — تقعد شهور.',
+                    'الشامبو السائل من غير مواد حافظة: التلاجة ٥–٧ أيام فقط.',
+                    'لو الريحة بقت معفنة أو ظهرت طبقة، ارمي السائل.',
+                    'ينفع تجمّدي السائل في قالب تلج وتفكّي مكعب قبل كل غسلة.',
+                    'متحطيش معلقة مبلولة جوه كيس البودرة.',
+                    'الاستخدام خارجي فقط — متتاكلش ومتتشرّبش، وابتعدي عن العين.',
+                ],
+            ];
+        }
 
         $tips = [
             'احفظ العبوة محكمة القفل بعد كل استخدام.',
@@ -283,6 +299,13 @@ class ExperiencePack
         ])));
 
         $notes = [];
+        if (ReethaCopy::isProduct($product) || Str::contains($hay, ['ريت', 'صابون'])) {
+            return [
+                'ريحة حامضة طبيعية',
+                'لون بني للقشر',
+                'رغوة كثيفة بعد الفرك في المية',
+            ];
+        }
         if (Str::contains($hay, ['جينسنج', 'جذر'])) {
             $notes[] = 'رائحة ترابية عميقة';
             $notes[] = 'طعم مرّ خفيف بعد الغلي';
@@ -323,6 +346,7 @@ class ExperiencePack
         ])));
 
         return match (true) {
+            ReethaCopy::isProduct($product) || Str::contains($hay, ['ريت', 'صابون']) => 'قشرة الثمرة (من غير البذرة)',
             Str::contains($hay, ['جذر', 'جذور', 'جينسنج', 'قسط', 'ماكا', 'عنزة', 'زنجبيل']) => 'جذر',
             Str::contains($hay, ['ورق', 'أوراق', 'شاي', 'ماتشا', 'نعناع']) => 'أوراق',
             Str::contains($hay, ['زهر', 'ورد', 'ياسمين', 'بابونج', 'كورة']) => 'أزهار',
@@ -339,6 +363,14 @@ class ExperiencePack
      */
     public static function prepDifficulty(Product $product): array
     {
+        if (ReethaCopy::isProduct($product)) {
+            return [
+                'level' => 'medium',
+                'label' => 'تحضير شامبو (مش مشروب)',
+                'hint' => 'نقع ثم غلي للقشر عشان الرغوة. المية تتحط على الشعر — متتتشرّبش.',
+            ];
+        }
+
         $hay = Str::lower(implode(' ', array_filter([$product->name, $product->form_type])));
         $methods = (array) ($product->usage_methods ?? []);
 
