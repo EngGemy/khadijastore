@@ -60,7 +60,8 @@ class ShippingCompanySlip
         }
 
         $lines[] = '📌 محتوى الشحنة '.self::CONTENT.' ';
-        $lines[] = ' '.((int) $order->total).'جنيه بالتوصيل.';
+        $unit = ($order->currency ?: 'EGP') === 'LYD' ? 'دينار' : 'جنيه';
+        $lines[] = ' '.((int) $order->total).$unit.' بالتوصيل.';
 
         return implode("\n", $lines);
     }

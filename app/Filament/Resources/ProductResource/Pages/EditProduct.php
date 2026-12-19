@@ -41,7 +41,7 @@ class EditProduct extends EditRecord
                 ->form([
                     Forms\Components\CheckboxList::make('tools')->label('ماذا نولّد؟')->required()
                         ->options([
-                            'meta' => 'عنوان ووصف SEO',
+                            'meta' => 'عنوان ووصف البحث',
                             'faq' => 'أسئلة شائعة (نص مساعد)',
                             'copy' => 'إعادة صياغة الوصف والمقارنة',
                         ])

@@ -45,6 +45,7 @@ class Order extends Model
         static::creating(function (Order $o) {
             $o->code ??= 'SND-'.strtoupper(Str::random(6));
             $o->country_code = $o->country_code ?: 'EG';
+            $o->currency = $o->currency ?: currency_code();
             $country = $o->country_code;
             if ($normalized = normalize_phone($o->phone, $country)) {
                 $o->phone = $normalized;
@@ -181,7 +182,9 @@ class Order extends Model
 
         $payment = $this->status === OrderStatus::Delivered ? '' : "\n(الدفع عند الاستلام)";
 
-        return "أهلًا {$this->customer_name}، معاك سند.\n{$head}\n{$items}\nالإجمالي {$this->total} جنيه{$payment}";
+        $unit = \App\Support\Currency::name($this->currency ?: 'EGP');
+
+        return "أهلًا {$this->customer_name}، معاك سند.\n{$head}\n{$items}\nالإجمالي {$this->total} {$unit}{$payment}";
     }
 
     /** Extra shipping details appended to the shipped WhatsApp message. */

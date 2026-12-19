@@ -23,7 +23,7 @@
 @endpush
 
 @section('content')
-<section class="container py-8 md:py-12">
+<section class="shop-hero container py-8 md:py-12">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <p class="eyebrow">{{ $products->count() }} منتج</p>

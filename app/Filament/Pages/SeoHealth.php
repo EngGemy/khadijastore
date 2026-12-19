@@ -19,9 +19,9 @@ class SeoHealth extends Page
 
     protected static ?string $navigationGroup = 'التقارير';
 
-    protected static ?string $navigationLabel = 'صحة SEO';
+    protected static ?string $navigationLabel = 'ظهور البحث';
 
-    protected static ?string $title = 'صحة SEO للمنتجات';
+    protected static ?string $title = 'ظهور المنتجات في البحث';
 
     protected static ?int $navigationSort = 3;
 
@@ -49,14 +49,14 @@ class SeoHealth extends Page
 
         return [
             Action::make('geminiFixBroken')
-                ->label('ظبّط الضعيف بـ Gemini')
+                ->label('ظبّط العناوين الضعيفة')
                 ->icon('heroicon-o-sparkles')
                 ->color('warning')
                 ->disabled(! $geminiOn)
                 ->tooltip($geminiOn ? null : 'GEMINI_API_KEY مش متضبط')
                 ->requiresConfirmation()
-                ->modalHeading('إصلاح SEO بالذكاء')
-                ->modalDescription('Gemini هيفحص المنتجات ويكتب meta_title و meta_description أقوى للعناوين القصيرة والأوصاف المقطوعة، ويحفظها مباشرة.')
+                ->modalHeading('إصلاح عناوين البحث')
+                ->modalDescription('هيفحص المنتجات ويكتب عنوان ووصف أوضح للعناوين القصيرة والأوصاف المقطوعة، ويحفظها مباشرة.')
                 ->action(fn () => $this->runGeminiFix(false)),
             Action::make('geminiFixAll')
                 ->label('أعد كتابة الكل')
@@ -64,8 +64,8 @@ class SeoHealth extends Page
                 ->color('danger')
                 ->disabled(! $geminiOn)
                 ->requiresConfirmation()
-                ->modalHeading('إعادة كتابة SEO لكل المنتجات')
-                ->modalDescription('هيعيد توليد عنوان ووصف SEO لكل المنتجات حتى لو شكلها مقبول. استخدمها بحذر.')
+                ->modalHeading('إعادة كتابة عناوين البحث لكل المنتجات')
+                ->modalDescription('هيعيد كتابة عنوان ووصف البحث لكل المنتجات حتى لو شكلها مقبول. استخدمها بحذر.')
                 ->action(fn () => $this->runGeminiFix(true)),
         ];
     }
@@ -85,8 +85,8 @@ class SeoHealth extends Page
         ]];
 
         Notification::make()
-            ->title($result['changed'] ? 'اتظبط SEO للمنتج' : 'مفيش تغيير')
-            ->body(($result['source'] === 'gemini' ? 'Gemini' : 'Fallback').': '.$result['meta_title'])
+            ->title($result['changed'] ? 'اتظبط عنوان البحث للمنتج' : 'مفيش تغيير')
+            ->body(($result['source'] === 'gemini' ? 'الذكاء الاصطناعي' : 'اقتراح تلقائي').': '.$result['meta_title'])
             ->success()
             ->send();
     }
@@ -111,7 +111,7 @@ class SeoHealth extends Page
         $this->lastFixLog = $result['rows'];
 
         $note = Notification::make()
-            ->title('خلص فحص وتظبيط Gemini')
+            ->title('خلص فحص وتظبيط عناوين البحث')
             ->body("اتظبط {$result['fixed']} · اتكسّب {$result['skipped']} · فشل {$result['failed']}");
 
         if ($result['failed'] > 0) {

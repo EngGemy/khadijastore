@@ -3,8 +3,8 @@
     $isHome = request()->routeIs('home');
     $themeLight = $themeLight ?? false;
 @endphp
-<header id="appbar" @class([
-    'appbar sticky z-30 backdrop-blur-xl transition-[background-color,border-color] duration-300',
+<header id="appbar" data-look-header @class([
+    'appbar sticky z-30 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300',
     'border-b border-transparent bg-night/25' => $isHome,
     'border-b border-cream-400/70 bg-cream/90 text-ink' => ! $isHome && $themeLight,
     'border-b border-cream/10 bg-night/85' => ! $isHome && ! $themeLight,

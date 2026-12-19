@@ -193,6 +193,38 @@
             box-shadow: 0 0 0 1px var(--line);
         }
         .thanks { margin: 0; color: var(--muted); font-size: .9rem; }
+        .sheet { position: relative; }
+        .watermark {
+            position: absolute; inset: 28% 8% auto;
+            text-align: center; font-size: 4.4rem; font-weight: 800;
+            color: rgba(47,74,16,.045); pointer-events: none; letter-spacing: .08em;
+            transform: rotate(-18deg);
+        }
+        .thermal .watermark { display: none; }
+        .copy-tag, .print-meta, .words, .gaps, .terms, .signs {
+            font-size: {{ $isThermal ? '.74rem' : '.86rem' }};
+        }
+        .copy-tag {
+            display: inline-flex; margin-top: .55rem;
+            padding: .18rem .55rem; border-radius: 999px;
+            background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16);
+        }
+        .print-meta { margin-top: .45rem; color: var(--muted); }
+        .words { margin: .55rem 0 0; color: var(--muted); }
+        .gaps {
+            margin: .8rem 0 0; padding: .7rem .85rem; border-radius: .85rem;
+            background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa;
+        }
+        .terms { margin: .85rem 0 0; color: var(--muted); }
+        .signs {
+            display: grid; grid-template-columns: {{ $isThermal ? '1fr' : '1fr 1fr' }};
+            gap: .8rem; margin-top: 1rem;
+        }
+        .signs div {
+            border-top: 1px dashed var(--line); padding-top: .55rem; color: var(--muted);
+        }
+        .page-no { text-align: center; color: var(--muted); font-size: .8rem; margin: .4rem 0 1rem; }
+        .code-strong { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
         @media print {
             body { background: #fff; }
             .toolbar { display: none !important; }
@@ -203,6 +235,7 @@
             }
             .hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .totals .grand { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .gaps { display: none !important; }
             @page { size: {{ $isThermal ? '80mm auto' : 'A4' }}; margin: {{ $isThermal ? '2mm' : '10mm' }}; }
         }
     </style>
@@ -234,6 +267,8 @@
             @include('filament.orders.invoice-body', [
                 'order' => $ord,
                 'size' => $size,
+                'pageNo' => $loop->iteration,
+                'pageTotal' => $orders->count(),
                 'waUrl' => 'https://wa.me/'.setting('whatsapp').'?text='.rawurlencode('بخصوص طلب '.$ord->code),
             ])
         </div>

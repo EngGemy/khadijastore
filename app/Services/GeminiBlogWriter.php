@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BlogPost;
 use App\Models\Product;
+use App\Support\BlogTaxonomy;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -89,22 +90,42 @@ class GeminiBlogWriter
         }
 
         $slugBase = (string) (Arr::get($payload, 'slug') ?: $product->slug.'-benefits');
+        $facts = collect(Arr::get($payload, 'key_facts', []))
+            ->map(fn ($fact) => BlogTaxonomy::arabicCopy(trim((string) $fact)))
+            ->filter()
+            ->take(4)
+            ->values()
+            ->all();
+        $category = (string) Arr::get($payload, 'category', '');
+        if (! BlogTaxonomy::categoryLabel($category)) {
+            $category = $this->categoryFor($product);
+        }
+        $tags = collect(Arr::get($payload, 'tags', []))
+            ->map(fn ($tag) => (string) $tag)
+            ->filter(fn ($tag) => BlogTaxonomy::tagLabel($tag))
+            ->unique()
+            ->take(5)
+            ->values()
+            ->all();
 
         return BlogPost::create([
-            'title' => (string) Arr::get($payload, 'title'),
+            'title' => BlogTaxonomy::arabicCopy((string) Arr::get($payload, 'title')),
             'slug' => BlogPost::uniqueSlug($slugBase),
-            'excerpt' => Str::limit((string) Arr::get($payload, 'excerpt', ''), 300),
-            'body' => $body,
-            'sections' => $sections,
-            'faqs' => $faqs,
+            'excerpt' => Str::limit(BlogTaxonomy::arabicCopy((string) Arr::get($payload, 'excerpt', '')), 300),
+            'body' => BlogTaxonomy::arabicCopy($body),
+            'sections' => BlogTaxonomy::arabicTree($sections),
+            'faqs' => BlogTaxonomy::arabicTree($faqs),
             'cover' => $cover,
-            'focus_keyword' => Str::limit((string) Arr::get($payload, 'focus_keyword', $product->name), 120, ''),
-            'geo_answer' => Str::limit((string) Arr::get($payload, 'geo_answer', ''), 500, ''),
+            'focus_keyword' => Str::limit(BlogTaxonomy::arabicCopy((string) Arr::get($payload, 'focus_keyword', $product->name)), 120, ''),
+            'geo_answer' => Str::limit(BlogTaxonomy::arabicCopy((string) Arr::get($payload, 'geo_answer', '')), 500, ''),
+            'key_facts' => $facts,
+            'category' => $category,
+            'tags' => $tags ?: ['routine', 'egypt'],
             'product_ids' => $productIds,
-            'cta_label' => (string) (Arr::get($payload, 'cta_label') ?: 'اطلب '.$product->name),
+            'cta_label' => BlogTaxonomy::arabicCopy((string) (Arr::get($payload, 'cta_label') ?: 'اطلب '.$product->name)),
             'cta_url' => '/p/'.$product->slug,
-            'meta_title' => Str::limit((string) (Arr::get($payload, 'meta_title') ?: Arr::get($payload, 'title')), 60, ''),
-            'meta_description' => Str::limit((string) (Arr::get($payload, 'meta_description') ?: Arr::get($payload, 'excerpt')), 160, ''),
+            'meta_title' => Str::limit(BlogTaxonomy::arabicCopy((string) (Arr::get($payload, 'meta_title') ?: Arr::get($payload, 'title'))), 60, ''),
+            'meta_description' => Str::limit(BlogTaxonomy::arabicCopy((string) (Arr::get($payload, 'meta_description') ?: Arr::get($payload, 'excerpt'))), 160, ''),
             'source' => 'gemini',
             'is_active' => true,
             'is_featured' => true,
@@ -154,7 +175,8 @@ class GeminiBlogWriter
 
         $prompt = <<<PROMPT
 أنت كاتب محتوى تجاري محترف لمتجر «{$store}» المصري للأعشاب والجذور الطبيعية.
-اكتب مقالاً واحداً قوياً باللهجة المصرية الراقية (فصحى قريبة من العامية الراقية)، موجّه لـ SEO و GEO معاً.
+اكتب مقالاً واحداً قوياً باللهجة المصرية الراقية (فصحى قريبة من العامية الراقية)، موجّه للبحث ولمحركات الإجابة.
+اكتب النص الظاهر للقارئ بالعربية فقط. الأسماء العلمية والاختصارات تُكتب بالحروف العربية. ممنوع كلمات إنجليزية داخل العنوان أو الفقرات أو الأسئلة.
 
 SEO:
 - عنوان جذّاب فيه الكلمة المفتاحية + نية بحث واضحة (فوائد / استخدام / فرق / أفضل).
@@ -167,6 +189,9 @@ SEO:
 GEO (ظهور في إجابات الذكاء الاصطناعي):
 - geo_answer: إجابة مباشرة مختصرة (جملتين أو ثلاث) تصلح اقتباس محركات الإجابة.
 - faqs: 4 أسئلة شائعة بإجابات قصيرة دقيقة.
+- key_facts: 3 حقائق قصيرة قابلة للاقتباس.
+- category: واحد من ginseng, tongkat, goat-weed, maca, shilajit, routines, safety, care.
+- tags: من energy, desire, stamina, men, women, tea, powder, routine, safety, offers, egypt.
 - اكتب حقائق قابلة للاقتباس، قوائم واضحة، وتجنّب الحشو.
 - اربط المنتج بسياق استخدام يومي حقيقي (طاقة، قدرة، هدوء، مناعة...) حسب بيانات المنتج.
 
@@ -190,6 +215,9 @@ GEO (ظهور في إجابات الذكاء الاصطناعي):
   "meta_description": "...",
   "focus_keyword": "...",
   "geo_answer": "...",
+  "key_facts": ["حقيقة 1", "حقيقة 2", "حقيقة 3"],
+  "category": "ginseng",
+  "tags": ["energy", "men"],
   "cta_label": "نص زر قصير",
   "sections": [
     {"heading": "عنوان فرعي", "body": "فقرة أو فقرتين مفصولتين بسطر فاضي"}
@@ -277,6 +305,19 @@ PROMPT;
 
         // Fallback: keep original relative path so media_url still resolves
         return $source;
+    }
+
+    protected function categoryFor(Product $product): string
+    {
+        return match (true) {
+            str_contains($product->slug, 'ginseng') => 'ginseng',
+            str_contains($product->slug, 'tongkat') => 'tongkat',
+            str_contains($product->slug, 'goat') => 'goat-weed',
+            str_contains($product->slug, 'maca') => 'maca',
+            str_contains($product->slug, 'hell') || str_contains($product->slug, 'shilajit') => 'shilajit',
+            str_contains($product->slug, 'reetha') => 'care',
+            default => 'routines',
+        };
     }
 
     protected function extractJson(string $text): string

@@ -642,6 +642,12 @@ button.fi-sanad-step:disabled {
     backdrop-filter: blur(10px);
 }
 
+.fi-sanad-quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
 .fi-sanad-quick-add {
     background: linear-gradient(135deg, #24380c, #2F4A10 55%, #3d5f16) !important;
     border-radius: 0.85rem !important;
@@ -649,6 +655,33 @@ button.fi-sanad-step:disabled {
 
 .fi-sanad-quick-add:hover {
     filter: brightness(1.05);
+}
+
+.fi-sanad-quick-product {
+    border: 1px solid rgba(47, 74, 16, 0.18) !important;
+    background: #fff !important;
+    color: #2F4A10 !important;
+    border-radius: 0.85rem !important;
+}
+
+.dark .fi-sanad-quick-product {
+    background: rgba(255, 255, 255, 0.04) !important;
+    color: #FBF4E6 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.fi-sanad-quick-product:hover {
+    background: rgba(47, 74, 16, 0.06) !important;
+}
+
+@media (max-width: 640px) {
+    .fi-sanad-quick-product {
+        display: none !important;
+    }
+
+    .fi-sanad-quick-add {
+        padding-inline: 0.7rem !important;
+    }
 }
 
 .fi-input,
@@ -933,4 +966,298 @@ textarea.fi-input:focus {
 .fi-resource-orders .fi-ta-actions .fi-dropdown-trigger,
 .fi-resource-orders .fi-ta-actions .fi-btn {
     min-height: 2.25rem;
+}
+
+/* Today board */
+.fi-sanad-today {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+    .fi-sanad-today {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1280px) {
+    .fi-sanad-today {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}
+
+.fi-sanad-today-card {
+    display: flex;
+    min-height: 7.25rem;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.35rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(47, 74, 16, 0.12);
+    background: #fff;
+    padding: 0.9rem 0.95rem;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 1px 2px rgba(47, 74, 16, 0.04);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fi-sanad-today-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(47, 74, 16, 0.28);
+    box-shadow: 0 8px 18px rgba(47, 74, 16, 0.08);
+}
+
+.dark .fi-sanad-today-card {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+
+.fi-sanad-today-label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: rgb(68 64 60);
+}
+
+.dark .fi-sanad-today-label {
+    color: rgb(231 229 228);
+}
+
+.fi-sanad-today-count {
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: #2F4A10;
+}
+
+.fi-sanad-today-count.is-go {
+    font-size: 1.15rem;
+    letter-spacing: 0;
+}
+
+.dark .fi-sanad-today-count {
+    color: #FBF4E6;
+}
+
+.fi-sanad-today-hint {
+    font-size: 0.75rem;
+    color: rgb(120 113 108);
+}
+
+.fi-sanad-today-card.is-primary {
+    background: linear-gradient(180deg, #2F4A10, #24380c);
+    border-color: #2F4A10;
+    color: #fff;
+}
+
+.fi-sanad-today-card.is-primary .fi-sanad-today-label,
+.fi-sanad-today-card.is-primary .fi-sanad-today-count,
+.fi-sanad-today-card.is-primary .fi-sanad-today-hint {
+    color: #fff;
+}
+
+.fi-sanad-today-card.is-warning {
+    border-color: rgba(232, 163, 61, 0.55);
+    background: rgba(232, 163, 61, 0.1);
+}
+
+.fi-sanad-today-card.is-warning .fi-sanad-today-count {
+    color: #b45309;
+}
+
+.fi-sanad-today-card.is-danger {
+    border-color: rgba(178, 58, 46, 0.4);
+    background: rgba(178, 58, 46, 0.08);
+}
+
+.fi-sanad-today-card.is-danger .fi-sanad-today-count {
+    color: #b42318;
+}
+
+.fi-sanad-period {
+    margin-block: 0.15rem 0.35rem;
+}
+
+.fi-dashboard-page .fi-page-header-widgets,
+.fi-dashboard-page .fi-page-footer-widgets {
+    gap: 1rem;
+}
+
+/* ---- Look pack: admin + quote ---- */
+.fi-ta-table td,
+.fi-wi-stats-overview-stat-value,
+.fi-sanad-today-count {
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-ta-row:hover {
+    background: rgba(47, 74, 16, 0.035);
+}
+
+.fi-section,
+.fi-wi-widget {
+    border-radius: 1.05rem;
+}
+
+.fi-btn:focus-visible,
+.fi-input:focus-visible,
+.fi-select-input:focus-visible {
+    outline: 2px solid #E8A33D;
+    outline-offset: 2px;
+}
+
+.fi-sidebar-item-active .fi-sidebar-item-button {
+    box-shadow: inset 3px 0 0 #E8A33D;
+}
+
+.fi-sanad-quote-page .fi-section {
+    background:
+        linear-gradient(180deg, rgba(255,255,255,.96), rgba(250,247,240,.72));
+}
+
+.fi-sanad-quote-empty {
+    padding: 0.4rem 0.2rem;
+}
+
+.fi-sanad-quote-empty strong {
+    display: block;
+    font-size: 1.05rem;
+}
+
+.fi-sanad-quote-empty p {
+    margin: 0.35rem 0 0;
+    color: rgb(120 113 108);
+}
+
+.fi-sanad-study {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .fi-sanad-study {
+        grid-template-columns: 11rem 1fr;
+        align-items: stretch;
+    }
+}
+
+.fi-sanad-study-score {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    border-radius: 1rem;
+    padding: 1rem;
+    background: #2F4A10;
+    color: #FBF4E6;
+}
+
+.fi-sanad-study-score.is-warn {
+    background: #8A3D1E;
+}
+
+.fi-sanad-study-score span,
+.fi-sanad-study-score em {
+    font-size: 0.78rem;
+    font-style: normal;
+    opacity: 0.86;
+}
+
+.fi-sanad-study-score strong {
+    font-size: 2.1rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-sanad-study-meter {
+    border: 1px solid rgba(47, 74, 16, 0.12);
+    border-radius: 1rem;
+    padding: 0.95rem 1rem;
+    background: #fff;
+}
+
+.fi-sanad-study-meter-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-weight: 700;
+}
+
+.fi-sanad-meter {
+    margin-top: 0.65rem;
+    height: 0.55rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(47, 74, 16, 0.1);
+}
+
+.fi-sanad-meter > i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #E8A33D, #2F4A10);
+}
+
+.fi-sanad-study-meter p {
+    margin: 0.5rem 0 0;
+    font-size: 0.78rem;
+    color: rgb(120 113 108);
+}
+
+.fi-sanad-study-findings {
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 1rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .fi-sanad-study-findings {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.fi-sanad-study-findings article {
+    border-radius: 0.9rem;
+    border: 1px solid rgba(47, 74, 16, 0.1);
+    padding: 0.75rem 0.85rem;
+    background: #fff;
+}
+
+.fi-sanad-study-findings article.is-ok { border-color: rgba(22, 163, 74, 0.28); }
+.fi-sanad-study-findings article.is-warn { border-color: rgba(232, 163, 61, 0.45); background: rgba(232, 163, 61, 0.08); }
+.fi-sanad-study-findings article.is-danger { border-color: rgba(178, 58, 46, 0.35); background: rgba(178, 58, 46, 0.06); }
+
+.fi-sanad-study-findings p {
+    margin: 0.25rem 0 0;
+    font-size: 0.82rem;
+    color: rgb(87 83 78);
+}
+
+.fi-sanad-study-recs {
+    margin: 0.9rem 0 0;
+    padding: 0 1.1rem 0 0;
+    color: rgb(68 64 60);
+    font-size: 0.88rem;
+}
+
+@media print {
+    .fi-sidebar,
+    .fi-topbar,
+    .fi-header,
+    .quote-admin-only,
+    .fi-sanad-quote-page .fi-section,
+    .fi-no-print {
+        display: none !important;
+    }
+
+    .quote-customer-card {
+        width: 100% !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
 }

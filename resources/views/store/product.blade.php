@@ -28,7 +28,7 @@
 @push('og')
     @if ($minPrice)
         <meta property="product:price:amount" content="{{ $minPrice }}">
-        <meta property="product:price:currency" content="EGP">
+        <meta property="product:price:currency" content="{{ currency_code() }}">
         <meta property="product:availability" content="in stock">
     @endif
     @if ($product->category)<meta property="product:category" content="{{ $product->category->name }}">@endif
@@ -386,7 +386,7 @@
             <label class="mt-4 block text-sm" for="dose-days">{{ $isFemaleProductPage ? 'كام يوم هتستخدمي؟' : 'كام يوم هتستخدم؟' }}</label>
             <input id="dose-days" type="range" min="7" max="60" step="1" x-model.number="days" class="mt-2 w-full accent-[#B8863A]">
             <p class="mt-3 text-[15px]">{{ $isFemaleProductPage ? 'هتحتاجي تقريبًا' : 'هتحتاج تقريبًا' }} <b class="text-gold-light" x-text="Math.ceil(days * dose) + ' جرام'"></b>
-                · حوالي <b x-text="egp(Math.ceil(days * dose) * {{ (float) ($product->price_per_gram ?: 0) }})"></b></p>
+                · حوالي <b x-text="egp(Math.ceil(days * dose) * {{ (float) (shop_amount((float) ($product->price_per_gram ?: 0)) ?: 0) }})"></b></p>
         </div>
     </section>
     @endif
@@ -517,6 +517,6 @@
 
 @push('scripts')
 @if (setting('meta_pixel_id'))
-<script>window.fbq && fbq('track', 'ViewContent', { content_name: @json($product->name), content_ids: @json($product->activeVariants->pluck('id')->map(fn ($i) => (string) $i)), currency: 'EGP' });</script>
+<script>window.fbq && fbq('track', 'ViewContent', { content_name: @json($product->name), content_ids: @json($product->activeVariants->pluck('id')->map(fn ($i) => (string) $i)), currency: @json(currency_code()) });</script>
 @endif
 @endpush

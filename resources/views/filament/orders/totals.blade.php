@@ -44,4 +44,8 @@
         <span>الإجمالي</span>
         <strong class="tabular-nums">{{ money($total) }}</strong>
     </div>
+    <div class="fi-sanad-totals-row">
+        <span>بالحروف</span>
+        <span>{{ \App\Support\ArabicMoney::pounds($total) }}</span>
+    </div>
 </div>

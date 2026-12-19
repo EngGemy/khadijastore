@@ -16,6 +16,10 @@ Schedule::command('blog:generate --count=2')
     ->timezone('Africa/Cairo')
     ->withoutOverlapping();
 
+Schedule::command('currency:refresh')
+    ->hourly()
+    ->withoutOverlapping();
+
 Artisan::command('seo:indexnow', function () {
     if (! IndexNow::enabled()) {
         $this->warn('IndexNow is off: needs APP_ENV=production and APP_URL set to the real domain. Key file: '.url('/'.IndexNow::key().'.txt'));

@@ -49,7 +49,7 @@
                 @endif
                 <p class="mt-3 font-display text-xl font-bold text-gold-light" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
                     @if ($minPrice)
-                        <meta itemprop="priceCurrency" content="EGP">
+                        <meta itemprop="priceCurrency" content="{{ currency_code() }}">
                         <meta itemprop="price" content="{{ $minPrice }}">
                         يبدأ من {{ money($minPrice) }}
                     @else

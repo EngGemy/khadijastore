@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     <div class="space-y-6">
         <x-filament::section>
-            <x-slot name="heading">فحص صحة الظهور (GEO)</x-slot>
+            <x-slot name="heading">فحص ظهور المتجر في الإجابات</x-slot>
             <x-slot name="description">حالة الملفات والسياسات اللي بتخلّي ChatGPT وClaude وPerplexity وBing يقدروا يقروا المتجر ويذكروه.</x-slot>
 
             <ul class="divide-y divide-gray-100 dark:divide-white/10">

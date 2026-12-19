@@ -69,7 +69,7 @@ class Seo
             'telephone' => self::phone(),
             'areaServed' => ['@type' => 'Country', 'name' => 'مصر', 'alternateName' => 'Egypt', 'identifier' => 'EG'],
             'address' => ['@type' => 'PostalAddress', 'addressCountry' => 'EG'],
-            'currenciesAccepted' => 'EGP',
+            'currenciesAccepted' => currency_code(),
             'paymentAccepted' => 'الدفع عند الاستلام (Cash on Delivery)',
             'knowsLanguage' => 'ar',
             'knowsAbout' => Category::active()->pluck('name')->all(),
@@ -156,7 +156,7 @@ class Seo
      */
     public static function facts(): array
     {
-        $fees = once(fn () => Governorate::active()->pluck('shipping_fee'));
+        $fees = once(fn () => Governorate::active()->get()->pluck('shipping_fee'));
         $days = self::deliveryDays();
         $returnDays = (int) setting('return_days');
 
@@ -167,7 +167,7 @@ class Seo
             default => 'من '.egp((int) $fees->min()).' إلى '.egp((int) $fees->max()).' حسب المحافظة',
         };
         if ($shipping && ($min = setting('free_shipping_over')) && (int) $fees->max() > 0) {
-            $shipping .= '، ومجاني للطلبات فوق '.egp((int) $min);
+            $shipping .= '، ومجاني للطلبات فوق '.egp((int) shop_amount((int) $min));
         }
 
         $store = (string) setting('store_name');
@@ -196,7 +196,7 @@ class Seo
     /** Shipping inside Egypt, built from the governorates table (the highest fee, so the price is never understated). */
     public static function shippingDetails(bool $free = false): ?array
     {
-        $fees = once(fn () => Governorate::active()->pluck('shipping_fee'));
+        $fees = once(fn () => Governorate::active()->get()->pluck('shipping_fee'));
         if ($fees->isEmpty()) {
             return null;
         }
@@ -205,7 +205,7 @@ class Seo
 
         return array_filter([
             '@type' => 'OfferShippingDetails',
-            'shippingRate' => ['@type' => 'MonetaryAmount', 'value' => $free ? 0 : (int) $fees->max(), 'currency' => 'EGP'],
+            'shippingRate' => ['@type' => 'MonetaryAmount', 'value' => $free ? 0 : (int) $fees->max(), 'currency' => currency_code()],
             'shippingDestination' => ['@type' => 'DefinedRegion', 'addressCountry' => 'EG'],
             'deliveryTime' => $days ? [
                 '@type' => 'ShippingDeliveryTime',
@@ -245,7 +245,7 @@ class Seo
             'sku' => 'sanad-'.$v->id,
             'url' => $url,
             'price' => (string) $v->price,
-            'priceCurrency' => 'EGP',
+            'priceCurrency' => currency_code(),
             'availability' => 'https://schema.org/InStock',
             'itemCondition' => 'https://schema.org/NewCondition',
             'priceValidUntil' => $v->is_offer && $v->offer_ends_at ? $v->offer_ends_at->toDateString() : null,
@@ -261,7 +261,7 @@ class Seo
         } elseif ($priced->count() > 1) {
             $offers = [
                 '@type' => 'AggregateOffer',
-                'priceCurrency' => 'EGP',
+                'priceCurrency' => currency_code(),
                 'lowPrice' => (string) $priced->min('price'),
                 'highPrice' => (string) $priced->max('price'),
                 'offerCount' => $priced->count(),

@@ -20,9 +20,9 @@ class GeoStatus extends Page
 
     protected static ?string $navigationGroup = 'التقارير';
 
-    protected static ?string $navigationLabel = 'الظهور للـ AI';
+    protected static ?string $navigationLabel = 'ظهور المساعدات';
 
-    protected static ?string $title = 'الظهور في الذكاء الاصطناعي (GEO)';
+    protected static ?string $title = 'الظهور في إجابات المساعدات';
 
     protected static ?int $navigationSort = 4;
 

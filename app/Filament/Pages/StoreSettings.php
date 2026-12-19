@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Support\Currency;
 use App\Support\VisitCounter;
 use Filament\Actions\Action;
 use Filament\Forms;
@@ -45,6 +46,8 @@ class StoreSettings extends Page implements HasForms
         foreach (self::LISTS as $key) {
             $data[$key] = setting_list($key);
         }
+        $data['store_currency_lyd'] = strtoupper((string) ($data['store_currency'] ?? 'LYD')) === 'LYD';
+        $data['fx_auto'] = filter_var($data['fx_auto'] ?? '1', FILTER_VALIDATE_BOOLEAN);
         $this->form->fill($data);
     }
 
@@ -58,6 +61,17 @@ class StoreSettings extends Page implements HasForms
                     Forms\Components\TextInput::make('phone')->label('رقم التليفون')->tel()->required(),
                     Forms\Components\TextInput::make('whatsapp')->label('رقم الواتساب (دولي من غير +)')->required()->placeholder('201005504837'),
                     Forms\Components\TextInput::make('free_shipping_over')->label('شحن مجاني فوق')->numeric()->suffix('ج')->helperText('فاضي = مفيش'),
+                    Forms\Components\Section::make('العملة والسعر العالمي')->description('أسعار المنتجات في اللوحة تفضل زي ما هي. الموقع يعرض الدينار الليبي ويحسبه تلقائي من سعر الدولار.')->columns(2)->columnSpanFull()->schema([
+                        Forms\Components\Toggle::make('store_currency_lyd')->label('عرض الأسعار بالدينار الليبي')->inline(false)
+                            ->helperText('قفله لو عايز الموقع يرجع للجنيه.'),
+                        Forms\Components\Toggle::make('fx_auto')->label('حدّث السعر العالمي تلقائي')->inline(false)
+                            ->helperText('كل ما سعر الدولار يتغير، أسعار الموقع بالدينار تتحدث لوحدها.'),
+                        Forms\Components\TextInput::make('fx_lyd_per_egp')->label('دينار لكل ١ جنيه (يدوي)')->numeric()->step('0.000001')->minValue(0.000001)
+                            ->helperText('يتستخدم لو التحديث التلقائي مقفول، أو لو المصدر العالمي وقع.')
+                            ->visible(fn (Forms\Get $get) => ! $get('fx_auto')),
+                        Forms\Components\Placeholder::make('fx_preview')->label('الحسبة الحالية')->columnSpanFull()
+                            ->content(fn () => Currency::previewLine()),
+                    ]),
                     Forms\Components\Textarea::make('announcements')->label('الشريط المتحرك (سطر لكل جملة)')->rows(4)->columnSpanFull(),
                     Forms\Components\Section::make('عرض تكميلي تلقائي')->description('لما العميل يطلب منتج، يتضاف معاه أوتوماتيك لحد منتجين من «يكمل مع» بخصم.')->columns(3)->columnSpanFull()->schema([
                         Forms\Components\Toggle::make('auto_pair_offer_enabled')->label('تفعيل العرض التكميلي')->inline(false),
@@ -181,7 +195,14 @@ class StoreSettings extends Page implements HasForms
 
     protected function getFormActions(): array
     {
-        return [Action::make('save')->label('حفظ')->submit('save')];
+        return [
+            Action::make('refreshFx')->label('حدّث السعر العالمي الآن')->color('gray')->action(function () {
+                $ok = Currency::refresh();
+                Notification::make()->title($ok ? 'سعر الصرف اتحدث' : 'تعذر التحديث، استخدمنا آخر سعر محفوظ')->{$ok ? 'success' : 'warning'}()->send();
+                $this->mount();
+            }),
+            Action::make('save')->label('حفظ')->submit('save'),
+        ];
     }
 
     public function save(): void
@@ -191,8 +212,14 @@ class StoreSettings extends Page implements HasForms
             $state[$key] = array_values($state[$key] ?? []);
         }
         // Real visit tally is incremented by middleware — never overwrite it from this form.
-        unset($state['visit_counter_real'], $state['visit_counter_stats']);
+        unset($state['visit_counter_real'], $state['visit_counter_stats'], $state['fx_preview']);
+        $state['store_currency'] = ! empty($state['store_currency_lyd']) ? 'LYD' : 'EGP';
+        $state['fx_auto'] = ! empty($state['fx_auto']) ? '1' : '0';
+        unset($state['store_currency_lyd']);
         Setting::put($state);
+        if ($state['store_currency'] === 'LYD' && $state['fx_auto'] === '1') {
+            Currency::refresh();
+        }
         Notification::make()->title('اتحفظ')->success()->send();
     }
 }
