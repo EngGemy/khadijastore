@@ -89,7 +89,7 @@
                     <path class="brew-steam-line brew-steam-line--c" d="M188 78c0-18 10-28 0-42" fill="none" stroke="#cfc6b8" stroke-width="3" stroke-linecap="round"/>
                 </g>
 
-                @if ($scene === 'root')
+                @if ($scene === 'root' || $scene === 'wash')
                 <g class="brew-props brew-props--root">
                     <g class="brew-herb brew-root-slice">
                         <ellipse cx="58" cy="120" rx="22" ry="10" fill="#c49a5a"/>

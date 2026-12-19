@@ -4,12 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Governorate;
 use App\Models\Variant;
+use App\Services\AutoPairOffer;
 use App\Services\Cart;
+use App\Services\OrderPlacer;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
-    public function __construct(private Cart $cart) {}
+    public function __construct(
+        private Cart $cart,
+        private AutoPairOffer $pairOffers,
+        private OrderPlacer $placer,
+    ) {}
 
     public function show()
     {
@@ -27,11 +33,21 @@ class CartController extends Controller
             return response()->json(['message' => 'المنتج ده مش متاح للطلب أونلاين دلوقتي، كلمنا واتساب.'], 422);
         }
 
-        $this->cart->add($variant->id, $data['qty'] ?? 1);
+        $attached = $this->cart->add($variant->id, $data['qty'] ?? 1, withPairOffers: true);
+
+        $message = 'اتضاف للسلة';
+        if ($attached !== []) {
+            $pct = $attached[0]['discount_pct'] ?? $this->pairOffers->discountPercent();
+            $names = collect($attached)->pluck('product')->implode(' و');
+            $message = count($attached) === 1
+                ? "اتضاف للسلة · ومعاه {$names} بخصم {$pct}٪"
+                : "اتضاف للسلة · ومعاه عرض تكميلي على {$names} بخصم {$pct}٪";
+        }
 
         return response()->json([
-            'message' => 'اتضاف للسلة',
+            'message' => $message,
             'cart' => $this->cart->toArray(),
+            'pair_offers' => $attached,
             'pixel' => ['content_ids' => [(string) $variant->id], 'value' => $variant->price * ($data['qty'] ?? 1), 'currency' => 'EGP'],
         ]);
     }
@@ -53,16 +69,44 @@ class CartController extends Controller
     public function shipping(Request $request)
     {
         $gov = Governorate::find($request->integer('governorate_id'));
-        $variant = $request->filled('variant_id') ? Variant::find($request->integer('variant_id')) : null;
+        $variant = $request->filled('variant_id')
+            ? Variant::with('product')->find($request->integer('variant_id'))
+            : null;
         $qty = max(1, $request->integer('qty', 1));
 
         if ($variant) {
-            $sub = (int) $variant->price * $qty;
-            $fee = app(\App\Services\OrderPlacer::class)->shippingForSingle($variant, $gov, $sub);
-        } else {
-            $sub = $this->cart->subtotal();
-            $fee = $this->cart->shippingFor($gov);
+            $selected = $request->has('pair_variant_ids')
+                ? array_map('intval', (array) $request->input('pair_variant_ids', []))
+                : null;
+
+            $addons = $variant->product
+                ? $this->pairOffers->filterSelected($variant->product, $selected, [$variant->id])
+                : collect();
+
+            $sub = (int) $variant->price * $qty
+                + (int) $addons->sum(fn (array $l) => $l['price'] * $l['qty']);
+            $anyFree = (bool) $variant->free_shipping
+                || $addons->contains(fn (array $l) => (bool) $l['variant']->free_shipping);
+            $fee = $this->placer->shippingForSingle($variant, $gov, $sub, $anyFree);
+
+            return response()->json([
+                'subtotal' => $sub,
+                'shipping' => $fee,
+                'total' => $sub + $fee,
+                'delivery_time' => $gov?->delivery_time,
+                'pair_offers' => $addons->map(fn (array $l) => [
+                    'variant_id' => $l['variant']->id,
+                    'product' => $l['product_name'],
+                    'variant' => $l['variant']->name,
+                    'price' => $l['price'],
+                    'list_price' => $l['list_price'],
+                    'discount_pct' => $l['discount_pct'],
+                ])->values()->all(),
+            ]);
         }
+
+        $sub = $this->cart->subtotal();
+        $fee = $this->cart->shippingFor($gov);
 
         return response()->json(['subtotal' => $sub, 'shipping' => $fee, 'total' => $sub + $fee, 'delivery_time' => $gov?->delivery_time]);
     }

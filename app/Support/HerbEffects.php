@@ -59,6 +59,10 @@ class HerbEffects
 
     public static function hasAny(Product $product): bool
     {
+        if (ReethaCopy::isProduct($product)) {
+            return false;
+        }
+
         foreach (self::scores($product) as $v) {
             if ($v !== null) {
                 return true;

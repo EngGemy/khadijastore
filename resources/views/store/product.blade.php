@@ -10,6 +10,10 @@
     $seoDesc = $product->meta_description ?: Seo::plain(
         trim($product->name.' '.($product->subtitle ? '— '.$product->subtitle.'. ' : '. ').Seo::plain($product->description, 110)
         .($minPrice ? ' السعر يبدأ من '.money($minPrice).'.' : '').' الدفع عند الاستلام والتوصيل لكل مصر.'), 160);
+    if (\App\Support\ReethaCopy::isProduct($product)) {
+        $seoTitle = $product->meta_title ?: title_limit('ريتا هندية شامبو طبيعي من غير سلفات | '.setting('store_name'), 60);
+        $seoDesc = $product->meta_description ?: title_limit(\App\Support\ReethaCopy::geoAnswer(), 160);
+    }
     $faq = Seo::productFaq($product);
 @endphp
 @section('title', title_limit($seoTitle, 60))
@@ -41,7 +45,7 @@
     @if ($faqLd = Seo::faq($faq)){{ Seo::script($faqLd) }}@endif
     @php
         $geoAnswer = Seo::productGeoAnswer($product);
-        $howStepsLd = how_to_steps($product->how_to_use);
+        $howStepsLd = how_to_steps($product->contentFor()['how_to_use'] ?? $product->how_to_use);
     @endphp
     @if ($geoAnswer)
         {{ Seo::script(Seo::answerBox('إيه هو '.$product->name.'؟', $geoAnswer, route('product', $product))) }}
@@ -251,6 +255,7 @@
 
             <p class="mt-3 text-[12px] leading-6 text-muted">التوافر: الطلب بيتأكد بالتليفون قبل الشحن — لو الحجم خلص هنقولك بديل مناسب. مش بنستخدم عدّاد وهمي.</p>
             <div class="mt-3 flex flex-wrap gap-2 text-[12px]">
+                <a href="#herb-passport" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">هوية العشب</a>
                 <a href="#faq" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">الأسئلة</a>
                 <a href="#usage-methods" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">طريقة الاستخدام</a>
                 <a href="#reviews" class="rounded-full bg-white px-3 py-1 font-semibold text-leaf ring-1 ring-cream-400">التقييمات</a>
@@ -286,6 +291,8 @@
 
     @include('partials.product-benefits', ['product' => $product])
 
+    @include('partials.herb-passport', ['product' => $product])
+
     @if (\App\Support\HerbEffects::hasAny($product))
     <section class="mt-12 scroll-mt-24" aria-labelledby="effects-title">
         <p class="eyebrow">بروفايل التأثير</p>
@@ -308,9 +315,13 @@
     </section>
     @endif
 
-    <div class="mt-12">
-        <x-brew-guide-animation :product="$product" :sync-id="$product->slug" />
-    </div>
+    @if (\App\Support\ReethaCopy::isProduct($product))
+        @include('partials.reetha-prep')
+    @else
+        <div class="mt-12">
+            <x-brew-guide-animation :product="$product" :sync-id="$product->slug" />
+        </div>
+    @endif
 
     @if (!empty($usageMethods))
     <section id="usage-methods" class="mt-12 scroll-mt-24" aria-labelledby="usage-methods-title">
@@ -342,7 +353,7 @@
                 </li>
             @endforeach
         </ol>
-        <a href="{{ wa_link('عايز أستفسر عن طريقة استخدام '.$product->name) }}" target="_blank" rel="noopener" class="btn-wa mt-5 inline-flex h-11 items-center gap-2 px-4 text-sm"><x-icon name="wa" class="h-5 w-5"/>{{ $isFemaleProductPage ? 'اسألي عن الجرعة المناسبة' : 'اسأل عن الجرعة المناسبة' }}</a>
+        <a href="{{ wa_link((\App\Support\ReethaCopy::isProduct($product) ? 'عايز أستفسر عن طريقة شامبو ' : 'عايز أستفسر عن طريقة استخدام ').$product->name) }}" target="_blank" rel="noopener" class="btn-wa mt-5 inline-flex h-11 items-center gap-2 px-4 text-sm"><x-icon name="wa" class="h-5 w-5"/>{{ \App\Support\ReethaCopy::isProduct($product) ? ($isFemaleProductPage ? 'اسألي عن طريقة الشامبو' : 'اسأل عن طريقة الشامبو') : ($isFemaleProductPage ? 'اسألي عن الجرعة المناسبة' : 'اسأل عن الجرعة المناسبة') }}</a>
     </section>
     @elseif ($howSteps)
     <section id="how-to-use" class="mt-12 scroll-mt-24" aria-labelledby="how-title">
@@ -367,7 +378,7 @@
     </section>
     @endif
 
-    @if ($product->show_dose_calculator && $product->dose_grams)
+    @if ($product->show_dose_calculator && $product->dose_grams && ! \App\Support\ReethaCopy::isProduct($product))
     <section class="mt-12" x-data="{ days: {{ max(7, (int) $product->take_days ?: 7) }}, dose: {{ (float) $product->dose_grams }} }">
         <div class="rounded-[20px] border border-cream-400 bg-white p-5 md:p-6">
             <h2 class="font-display text-xl font-bold text-ink md:text-2xl">حاسبة الكمية التقريبية</h2>

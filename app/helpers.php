@@ -601,6 +601,7 @@ if (! function_exists('quick_item')) {
             'image' => $v->is_offer ? ($v->image_url ?: $p->cover) : $p->cover,
             'wa' => wa_link('عايز أطلب '.$p->name.' - '.$v->name),
             'is_offer' => (bool) $v->is_offer,
+            'pair_offers' => app(\App\Services\AutoPairOffer::class)->payloadFor($p, [$v->id]),
         ];
 
         $options = product_buy_options($p);

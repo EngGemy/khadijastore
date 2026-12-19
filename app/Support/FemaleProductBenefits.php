@@ -326,6 +326,10 @@ class FemaleProductBenefits
     /** @return list<string> */
     public static function forSlug(string $slug): array
     {
+        if (ReethaCopy::matches($slug)) {
+            return ReethaCopy::benefits();
+        }
+
         return self::bySlug()[$slug] ?? self::pack([], $slug);
     }
 

@@ -58,7 +58,13 @@ class StoreSettings extends Page implements HasForms
                     Forms\Components\TextInput::make('phone')->label('رقم التليفون')->tel()->required(),
                     Forms\Components\TextInput::make('whatsapp')->label('رقم الواتساب (دولي من غير +)')->required()->placeholder('201005504837'),
                     Forms\Components\TextInput::make('free_shipping_over')->label('شحن مجاني فوق')->numeric()->suffix('ج')->helperText('فاضي = مفيش'),
-                    Forms\Components\Textarea::make('announcements')->label('الشريط المتحرك (سطر لكل جملة)')->rows(4),
+                    Forms\Components\Textarea::make('announcements')->label('الشريط المتحرك (سطر لكل جملة)')->rows(4)->columnSpanFull(),
+                    Forms\Components\Section::make('عرض تكميلي تلقائي')->description('لما العميل يطلب منتج، يتضاف معاه أوتوماتيك لحد منتجين من «يكمل مع» بخصم.')->columns(3)->columnSpanFull()->schema([
+                        Forms\Components\Toggle::make('auto_pair_offer_enabled')->label('تفعيل العرض التكميلي')->inline(false),
+                        Forms\Components\TextInput::make('auto_pair_offer_discount')->label('نسبة الخصم')->numeric()->minValue(0)->maxValue(90)->suffix('%')->default(10),
+                        Forms\Components\TextInput::make('auto_pair_offer_limit')->label('عدد المنتجات')->numeric()->minValue(0)->maxValue(5)->default(2)
+                            ->helperText('من حقل «يكمل مع» في كل منتج'),
+                    ]),
                 ]),
                 Forms\Components\Tabs\Tab::make('التوصيل والاسترجاع')->icon('heroicon-o-truck')->columns(2)->schema([
                     Forms\Components\TextInput::make('delivery_days')->label('مدة التوصيل (بالأيام)')->placeholder('2-4')

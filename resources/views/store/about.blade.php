@@ -61,6 +61,19 @@
         </ul>
     </section>
 
+    <section class="mt-10" aria-labelledby="pledges-title">
+        <h2 id="pledges-title" class="font-display text-2xl font-bold">تعهدات الجودة</h2>
+        <p class="mt-1 text-sm text-muted">مستوحاة من شفافية متاجر الأعشاب العالمية — ومتكيّفة مع طريقة شغل سند في مصر.</p>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+            @foreach (\App\Support\ExperiencePack::qualityPledges() as $p)
+                <li class="panel p-4">
+                    <p class="font-bold text-gold-light">{{ $p['title'] }}</p>
+                    <p class="mt-1 text-sm leading-7 text-cream/75">{{ $p['body'] }}</p>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+
     <section class="mt-10" aria-labelledby="mile-title">
         <h2 id="mile-title" class="font-display text-2xl font-bold">خط زمني للثقة</h2>
         <ol class="mt-4 space-y-3">

@@ -95,8 +95,19 @@
                 @foreach ($lines as $l)
                     <li class="flex items-center gap-3">
                         <span class="relative"><img src="{{ $l['variant']->image_url }}" alt="" class="h-14 w-14 rounded-xl object-cover"><span class="absolute -left-1.5 -top-1.5 grid h-5 min-w-[20px] place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-night">{{ $l['qty'] }}</span></span>
-                        <div class="min-w-0 flex-1"><b class="block truncate text-sm">{{ $l['variant']->product->name }}</b><span class="text-xs text-cream/65">{{ $l['variant']->name }}</span></div>
-                        <b class="font-display">{{ egp($l['line']) }}</b>
+                        <div class="min-w-0 flex-1">
+                            <b class="block truncate text-sm">{{ $l['variant']->product->name }}</b>
+                            <span class="text-xs text-cream/65">{{ $l['variant']->name }}</span>
+                            @if (! empty($l['auto_offer']))
+                                <span class="mt-0.5 inline-flex rounded-md bg-gold/25 px-1.5 py-0.5 text-[10px] font-bold text-gold-light">عرض تكميلي −{{ $l['discount_pct'] }}%</span>
+                            @endif
+                        </div>
+                        <div class="text-left">
+                            <b class="font-display">{{ egp($l['line']) }}</b>
+                            @if (! empty($l['auto_offer']) && ($l['list_price'] ?? 0) > ($l['price'] ?? 0))
+                                <span class="block text-[11px] text-cream/45 line-through">{{ egp($l['list_price'] * $l['qty']) }}</span>
+                            @endif
+                        </div>
                     </li>
                 @endforeach
             </ul>

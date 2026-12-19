@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\Audience;
+use App\Support\ProductBenefits;
+use App\Support\ProductUsage;
+use App\Support\ReethaCopy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,9 +40,13 @@ class Product extends Model
      */
     public function contentFor(?string $audience = null): array
     {
-        $audience = \App\Support\Audience::normalize($audience) ?? \App\Support\Audience::current() ?? \App\Support\Audience::MALE;
+        if (ReethaCopy::isProduct($this)) {
+            return ReethaCopy::contentFor($audience);
+        }
 
-        if ($audience === \App\Support\Audience::FEMALE) {
+        $audience = Audience::normalize($audience) ?? Audience::current() ?? Audience::MALE;
+
+        if ($audience === Audience::FEMALE) {
             $benefits = array_values(array_filter((array) ($this->benefits_female ?: [])));
             $methods = array_values(array_filter((array) ($this->usage_methods_female ?: []), fn ($r) => is_array($r)));
 
@@ -46,13 +54,13 @@ class Product extends Model
                 'description' => filled($this->description_female) ? (string) $this->description_female : (string) $this->description,
                 'benefits' => $benefits !== []
                     ? $benefits
-                    : \App\Support\ProductBenefits::forAudience($this->slug, $this->benefits ?? [], \App\Support\Audience::FEMALE),
+                    : ProductBenefits::forAudience($this->slug, $this->benefits ?? [], Audience::FEMALE),
                 'how_to_use' => filled($this->how_to_use_female)
                     ? (string) $this->how_to_use_female
-                    : (\App\Support\ProductUsage::forSlug($this->slug, \App\Support\Audience::FEMALE)['how_to_use'] ?? (string) $this->how_to_use),
+                    : (ProductUsage::forSlug($this->slug, Audience::FEMALE)['how_to_use'] ?? (string) $this->how_to_use),
                 'usage_methods' => $methods !== []
                     ? $methods
-                    : (\App\Support\ProductUsage::forSlug($this->slug, \App\Support\Audience::FEMALE)['usage_methods'] ?? []),
+                    : (ProductUsage::forSlug($this->slug, Audience::FEMALE)['usage_methods'] ?? []),
             ];
         }
 
@@ -67,6 +75,10 @@ class Product extends Model
     /** Whether this product has enough defaults to auto-build a usage schedule. */
     public function hasUsageScheduleDefaults(): bool
     {
+        if (ReethaCopy::isProduct($this)) {
+            return false;
+        }
+
         return (float) $this->dose_grams > 0 && (int) $this->take_days > 0;
     }
 
@@ -115,7 +127,7 @@ class Product extends Model
         return $this->questions()->published();
     }
 
-    /** Complementary products from pairs_with product IDs. */
+    /** Complementary products from pairs_with product IDs (keeps admin order). */
     public function pairedProducts(int $limit = 4)
     {
         $ids = collect($this->pairs_with ?: [])->map(fn ($id) => (int) $id)->filter()->unique()->values();
@@ -123,11 +135,17 @@ class Product extends Model
             return collect();
         }
 
-        return static::active()->with(['images', 'activeVariants', 'category'])
+        $products = static::active()->with(['images', 'activeVariants', 'category'])
             ->whereIn('id', $ids)
             ->whereKeyNot($this->id)
+            ->get()
+            ->keyBy('id');
+
+        return $ids
+            ->map(fn (int $id) => $products->get($id))
+            ->filter()
             ->take($limit)
-            ->get();
+            ->values();
     }
 
     public function scopeActive(Builder $q): Builder
