@@ -70,4 +70,14 @@ class CurrencyTest extends TestCase
         $this->assertFalse(Currency::converting());
         $this->assertSame(1000, Currency::convert(1000));
     }
+
+    public function test_egypt_ignores_a_libyan_dinar_choice(): void
+    {
+        Currency::forceCountry('EG');
+        Currency::forceCurrency('LYD');
+
+        $this->assertFalse(Currency::converting());
+        $this->assertSame('EGP', Currency::displayCode());
+        $this->assertSame('1,000 ج', money(1000));
+    }
 }
