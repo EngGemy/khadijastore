@@ -45,7 +45,7 @@
         <div class="ms-auto flex shrink-0 items-center gap-1.5 md:gap-2">
             @php $iconBtn = $themeLight ? 'tap relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream-400 hover:bg-ink/5 md:grid' : 'tap relative hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-cream/20 hover:bg-cream/5 md:grid'; @endphp
             @php($audienceValue = $audience ?? \App\Support\Audience::current())
-            @if (\App\Support\Currency::enabled())
+            @if (\App\Support\Currency::enabled() && \App\Support\Currency::visitorCountry() !== 'EG')
                 <div class="currency-switch" role="group" aria-label="تغيير العملة">
                     <a href="{{ route('currency.switch', 'EGP') }}" @class(['currency-switch__btn', 'is-on' => currency_code() === 'EGP'])>جنيه</a>
                     <a href="{{ route('currency.switch', 'LYD') }}" @class(['currency-switch__btn', 'is-on' => currency_code() === 'LYD'])>دينار</a>

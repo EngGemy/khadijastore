@@ -63,7 +63,7 @@ class StoreSettings extends Page implements HasForms
                     Forms\Components\TextInput::make('free_shipping_over')->label('شحن مجاني فوق')->numeric()->suffix('ج')->helperText('فاضي = مفيش'),
                     Forms\Components\Section::make('العملة والسعر العالمي')->description('مصر وأي دولة غير ليبيا تشوف الجنيه. زائر ليبيا يشوف الدينار، والحسبة من سعر الدولار العالمي.')->columns(2)->columnSpanFull()->schema([
                         Forms\Components\Toggle::make('store_currency_lyd')->label('اعرض الدينار لزوار ليبيا')->inline(false)
-                            ->helperText('مقفول = كل الزوار يشوفوا الجنيه. مصر دايمًا بالجنيه حتى لو الزرار مفتوح.'),
+                            ->helperText('مصر دايمًا بالجنيه. الدينار يظهر لزائر ليبيا فقط.'),
                         Forms\Components\Toggle::make('fx_auto')->label('حدّث السعر العالمي تلقائي')->inline(false)
                             ->helperText('كل ما سعر الدولار يتغير، أسعار الموقع بالدينار تتحدث لوحدها.'),
                         Forms\Components\TextInput::make('fx_lyd_per_egp')->label('دينار لكل ١ جنيه (يدوي)')->numeric()->step('0.000001')->minValue(0.000001)

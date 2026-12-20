@@ -68,12 +68,17 @@ class Currency
             return self::SOURCE;
         }
 
+        $country = self::visitorCountry();
+        if ($country === 'EG') {
+            return self::SOURCE;
+        }
+
         $chosen = self::$forcedCurrency ?: self::chosenCurrency();
         if ($chosen === self::SOURCE || $chosen === self::LYD) {
             return $chosen;
         }
 
-        return self::visitorCountry() === 'LY' ? self::LYD : self::SOURCE;
+        return $country === 'LY' ? self::LYD : self::SOURCE;
     }
 
     public static function visitorCountry(): string
@@ -87,7 +92,7 @@ class Currency
             return 'EG';
         }
 
-        foreach (['CF-IPCountry', 'X-Country-Code', 'CloudFront-Viewer-Country'] as $header) {
+        foreach (['CF-IPCountry', 'CloudFront-Viewer-Country'] as $header) {
             $code = strtoupper((string) $request->headers->get($header, ''));
             if (preg_match('/^[A-Z]{2}$/', $code) && ! in_array($code, ['XX', 'T1'], true)) {
                 return $code;
@@ -98,14 +103,40 @@ class Currency
             return 'EG';
         }
 
-        $ip = (string) $request->ip();
+        $ip = self::clientIp();
         if ($ip === '' || self::isPrivateIp($ip)) {
             return 'EG';
         }
 
-        return Cache::remember('geo_country_'.$ip, 86400, function () use ($ip) {
+        return Cache::remember('geo_country_v2_'.$ip, 86400, function () use ($ip) {
             return self::lookupCountry($ip) ?? 'EG';
         });
+    }
+
+    public static function clientIp(): string
+    {
+        $request = request();
+        if (! $request) {
+            return '';
+        }
+
+        $remote = (string) $request->server('REMOTE_ADDR', '');
+        if ($remote !== '' && ! self::isPrivateIp($remote)) {
+            return $remote;
+        }
+
+        foreach (['CF-Connecting-IP', 'X-Real-IP', 'X-Forwarded-For'] as $header) {
+            $raw = (string) $request->headers->get($header, '');
+            if ($raw === '') {
+                continue;
+            }
+            $ip = trim(explode(',', $raw)[0]);
+            if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                return $ip;
+            }
+        }
+
+        return (string) $request->ip();
     }
 
     public static function symbol(?string $code = null): string
@@ -262,6 +293,18 @@ class Currency
             }
         } catch (\Throwable $e) {
             Log::warning('Country lookup failed: '.$e->getMessage());
+        }
+
+        try {
+            $fallback = Http::timeout(2)->acceptJson()->get('http://ip-api.com/json/'.$ip, [
+                'fields' => 'status,countryCode',
+            ]);
+            $code = strtoupper((string) $fallback->json('countryCode'));
+            if ($fallback->successful() && $fallback->json('status') === 'success' && preg_match('/^[A-Z]{2}$/', $code)) {
+                return $code;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Country lookup fallback failed: '.$e->getMessage());
         }
 
         return null;
