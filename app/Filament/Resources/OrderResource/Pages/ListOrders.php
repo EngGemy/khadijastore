@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Enums\OrderStatus;
-use App\Filament\Exports\OrderExporter;
 use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\OrderResource\Widgets\OrderStatsOverview;
 use App\Models\Order;
@@ -19,11 +18,11 @@ class ListOrders extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\ExportAction::make()
+            Actions\Action::make('export_workbook')
                 ->label('تصدير Excel')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
-                ->exporter(OrderExporter::class),
+                ->url(fn () => route('filament.admin.orders.export')),
             Actions\CreateAction::make()->label('طلب جديد'),
         ];
     }
@@ -51,13 +50,13 @@ class ListOrders extends ListRecords
         $awaiting = Order::query()->awaitingCollection()->count();
         $collected = Order::query()->collected()->count();
 
-        $tabs['awaiting_collection'] = Tab::make('مستني تحصيل')
+        $tabs['awaiting_collection'] = Tab::make('لم يتم التحصيل')
             ->icon('heroicon-o-banknotes')
             ->badge($awaiting ?: null)
             ->badgeColor('warning')
             ->modifyQueryUsing(fn (Builder $query) => $query->awaitingCollection());
 
-        $tabs['collected'] = Tab::make('اتحصّل')
+        $tabs['collected'] = Tab::make('تم التحصيل')
             ->icon('heroicon-o-check-circle')
             ->badge($collected ?: null)
             ->badgeColor('success')

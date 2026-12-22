@@ -3,10 +3,16 @@
     $order = $getRecord();
     $img = $order->firstItemImage();
     $summary = $order->itemsSummary();
+    $qty = (int) $order->items->sum('qty');
 @endphp
-<div class="flex min-w-0 items-center gap-2.5" dir="rtl">
+<div class="fi-sanad-order-items-cell" dir="rtl">
     @if ($img)
-        <img src="{{ $img }}" alt="{{ $summary }}" width="40" height="40" class="h-10 w-10 shrink-0 rounded-lg object-cover" loading="lazy">
+        <img src="{{ $img }}" alt="" width="48" height="48" loading="lazy">
+    @else
+        <span class="fi-sanad-order-items-fallback" aria-hidden="true"></span>
     @endif
-    <span class="truncate text-sm">{{ $summary }}</span>
+    <div>
+        <strong>{{ $summary }}</strong>
+        <span>{{ $order->items->count() }} صنف · {{ $qty }} قطعة</span>
+    </div>
 </div>

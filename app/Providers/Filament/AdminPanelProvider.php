@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\ProductResource;
+use App\Http\Controllers\Admin\OrderExportController;
 use App\Http\Controllers\Admin\OrderInvoiceController;
 use App\Http\Controllers\Admin\OrderPackingSlipController;
 use App\Http\Controllers\Admin\OrderUsageScheduleController;
@@ -107,6 +108,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->authenticatedRoutes(function () {
+                Route::get('/orders/export.xlsx', OrderExportController::class)
+                    ->name('orders.export');
                 Route::get('/orders/invoices', [OrderInvoiceController::class, 'bulk'])
                     ->name('orders.invoices');
                 Route::get('/orders/{order}/invoice', [OrderInvoiceController::class, 'show'])

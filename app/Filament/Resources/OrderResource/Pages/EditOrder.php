@@ -33,6 +33,23 @@ class EditOrder extends EditRecord
         $this->record->loadMissing(['items', 'usagePlans']);
 
         return [
+            OrderResource::collectionPageAction()
+                ->after(function () {
+                    $this->record->refresh();
+                    $this->refreshFormData([
+                        'collected_amount',
+                        'collected_at',
+                        'collection_proof',
+                        'collection_note',
+                    ]);
+                    Notification::make()
+                        ->title($this->record->isCollected()
+                            ? "تم التحصيل · {$this->record->code}"
+                            : "لم يتم التحصيل · {$this->record->code}")
+                        ->success()
+                        ->send();
+                }),
+
             Actions\Action::make('invoice')
                 ->label('الفاتورة')
                 ->icon('heroicon-o-printer')
@@ -301,13 +318,14 @@ class EditOrder extends EditRecord
             $data['collection_proof'] = collect($proof)->filter()->first();
         }
 
-        $hasCollection = filled($data['collected_at'] ?? null)
-            || (int) ($data['collected_amount'] ?? 0) > 0
-            || filled($data['collection_proof'] ?? null);
+        $amount = (int) ($data['collected_amount'] ?? 0);
+        $data['collected_amount'] = max(0, $amount);
 
-        if ($hasCollection) {
-            $data['collected_amount'] = (int) (($data['collected_amount'] ?? 0) ?: $this->record->total);
-            $data['collected_at'] ??= now();
+        if ($amount > 0) {
+            $data['collected_at'] = $data['collected_at'] ?? now();
+        } else {
+            $data['collected_amount'] = 0;
+            $data['collected_at'] = null;
         }
 
         return $data;
