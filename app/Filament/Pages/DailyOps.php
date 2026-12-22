@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\SalesRequest;
 use App\Models\Variant;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\Schema;
 
 class DailyOps extends Page
 {
@@ -32,9 +33,10 @@ class DailyOps extends Page
         $staleNew = Order::query()->where('status', OrderStatus::New)->where('created_at', '<', now()->subHours(2))->count();
         $confirmed = Order::query()->where('status', OrderStatus::Confirmed)->count();
         $shipped = Order::query()->where('status', OrderStatus::Shipped)->count();
+        $awaitingCollection = Order::query()->awaitingCollection()->count();
         $lowStock = 0;
         try {
-            if (\Illuminate\Support\Facades\Schema::hasColumn('variants', 'stock')) {
+            if (Schema::hasColumn('variants', 'stock')) {
                 $lowStock = Variant::query()->whereNotNull('stock')->where('is_active', true)
                     ->where(function ($q) {
                         $q->where('stock', '<=', 0)
@@ -56,6 +58,7 @@ class DailyOps extends Page
             ['key' => 'stale', 'done' => $staleNew === 0, 'label' => 'طلبات جديدة متأخرة', 'count' => $staleNew, 'url' => OrderResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'new']]])],
             ['key' => 'confirmed', 'done' => $confirmed === 0, 'label' => 'طلبات متأكدة جاهزة للشحن', 'count' => $confirmed, 'url' => OrderResource::getUrl('index')],
             ['key' => 'shipped', 'done' => true, 'label' => 'طلبات في الطريق', 'count' => $shipped, 'url' => OrderResource::getUrl('index'), 'info' => true],
+            ['key' => 'collection', 'done' => $awaitingCollection === 0, 'label' => 'طلبات مستنية تحصيل', 'count' => $awaitingCollection, 'url' => OrderResource::getUrl('index', ['activeTab' => 'awaiting_collection'])],
             ['key' => 'stock', 'done' => $lowStock === 0, 'label' => 'مخزون منخفض / نفد', 'count' => $lowStock, 'url' => InventoryHub::getUrl()],
             ['key' => 'reviews', 'done' => $reviews === 0, 'label' => 'تقييمات مستنية مراجعة', 'count' => $reviews, 'url' => ReviewResource::getUrl()],
             ['key' => 'offers', 'done' => $expiring === 0, 'label' => 'عروض تنتهي خلال أسبوع', 'count' => $expiring, 'url' => OfferResource::getUrl()],

@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Enums\OrderStatus;
 use App\Observers\OrderObserver;
 use App\Services\DeletionAuditor;
+use App\Support\Currency;
 use App\Support\ShippingCompanySlip;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,6 +33,8 @@ class Order extends Model
         'subtotal' => 'integer',
         'shipping_fee' => 'integer',
         'total' => 'integer',
+        'collected_amount' => 'integer',
+        'collected_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -56,6 +60,9 @@ class Order extends Model
             if (filled($o->whatsapp) && ($n = normalize_phone($o->whatsapp, $country))) {
                 $o->whatsapp = $n;
             }
+            if ($o->hasCollectionData()) {
+                $o->collected_at ??= now();
+            }
         });
 
         static::updating(function (Order $o) {
@@ -76,6 +83,9 @@ class Order extends Model
                     OrderStatus::Delivered => $o->delivered_at ??= now(),
                     default => null,
                 };
+            }
+            if ($o->isDirty(['collected_amount', 'collection_proof', 'collected_at']) && $o->hasCollectionData()) {
+                $o->collected_at ??= now();
             }
         });
 
@@ -182,7 +192,7 @@ class Order extends Model
 
         $payment = $this->status === OrderStatus::Delivered ? '' : "\n(الدفع عند الاستلام)";
 
-        $unit = \App\Support\Currency::name($this->currency ?: 'EGP');
+        $unit = Currency::name($this->currency ?: 'EGP');
 
         return "أهلًا {$this->customer_name}، معاك سند.\n{$head}\n{$items}\nالإجمالي {$this->total} {$unit}{$payment}";
     }
@@ -283,6 +293,91 @@ class Order extends Model
             OrderStatus::Delivered => $this->delivered_at,
             default => null,
         };
+    }
+
+    public function hasCollectionData(): bool
+    {
+        return filled($this->collected_at)
+            || (int) $this->collected_amount > 0
+            || filled($this->collection_proof);
+    }
+
+    public function isCollected(): bool
+    {
+        return $this->hasCollectionData();
+    }
+
+    public function isShipped(): bool
+    {
+        return filled($this->shipped_at)
+            || in_array($this->status, [OrderStatus::Shipped, OrderStatus::Delivered, OrderStatus::Returned], true);
+    }
+
+    public function shippingStateLabel(): string
+    {
+        return $this->isShipped() ? 'اتشحن' : 'لسه ما اتشحنش';
+    }
+
+    public function collectionStateLabel(): string
+    {
+        if (! $this->isCollected()) {
+            return 'مستني تحصيل';
+        }
+
+        $amount = (int) ($this->collected_amount ?: $this->total);
+
+        return 'اتحصّل '.money($amount, $this->currency);
+    }
+
+    public function collectionProofUrl(): ?string
+    {
+        return media_url($this->collection_proof);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeShipped($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNotNull('shipped_at')
+                ->orWhereIn('status', [
+                    OrderStatus::Shipped->value,
+                    OrderStatus::Delivered->value,
+                    OrderStatus::Returned->value,
+                ]);
+        });
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeNotShipped($query)
+    {
+        return $query->whereNull('shipped_at')
+            ->whereNotIn('status', [
+                OrderStatus::Shipped->value,
+                OrderStatus::Delivered->value,
+                OrderStatus::Returned->value,
+            ]);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeCollected($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNotNull('collected_at')
+                ->orWhere('collected_amount', '>', 0)
+                ->orWhereNotNull('collection_proof');
+        });
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeAwaitingCollection($query)
+    {
+        return $query->shipped()->where(function ($q) {
+            $q->whereNull('collected_at')
+                ->where(function ($inner) {
+                    $inner->whereNull('collected_amount')->orWhere('collected_amount', 0);
+                })
+                ->whereNull('collection_proof');
+        });
     }
 
     /** Data used to draw the order card image in the browser. */

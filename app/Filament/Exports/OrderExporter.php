@@ -40,6 +40,12 @@ class OrderExporter extends Exporter
             ExportColumn::make('discount')->label('الخصم'),
             ExportColumn::make('shipping_fee')->label('الشحن'),
             ExportColumn::make('total')->label('الإجمالي'),
+            ExportColumn::make('shipped_at')->label('وقت الشحن')
+                ->formatStateUsing(fn ($state) => $state?->timezone(config('app.timezone'))->format('Y-m-d H:i')),
+            ExportColumn::make('collected_amount')->label('مبلغ التحصيل'),
+            ExportColumn::make('collected_at')->label('وقت التحصيل')
+                ->formatStateUsing(fn ($state) => $state?->timezone(config('app.timezone'))->format('Y-m-d H:i')),
+            ExportColumn::make('collection_note')->label('ملاحظة التحصيل'),
             ExportColumn::make('carrier')->label('شركة الشحن'),
             ExportColumn::make('tracking_number')->label('رقم التتبع'),
             ExportColumn::make('cancel_reason')->label('سبب الإلغاء/المرتجع'),
