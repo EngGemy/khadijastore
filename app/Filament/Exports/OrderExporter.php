@@ -7,6 +7,8 @@ use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
+use OpenSpout\Common\Entity\Style\Color;
+use OpenSpout\Common\Entity\Style\Style;
 
 class OrderExporter extends Exporter
 {
@@ -60,6 +62,19 @@ class OrderExporter extends Exporter
             ExportFormat::Xlsx,
             ExportFormat::Csv,
         ];
+    }
+
+    public function getXlsxHeaderCellStyle(): ?Style
+    {
+        return (new Style)
+            ->setFontBold()
+            ->setFontColor(Color::WHITE)
+            ->setBackgroundColor('2F4A10');
+    }
+
+    public function getFileName(Export $export): string
+    {
+        return 'sanad-orders-'.now()->timezone(config('app.timezone'))->format('Y-m-d');
     }
 
     public function getJobConnection(): ?string

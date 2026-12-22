@@ -329,11 +329,10 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    border-radius: 1.15rem;
+    border-radius: 0.75rem;
     overflow: hidden;
-    border: 1px solid rgba(47, 74, 16, 0.14);
+    border: 1px solid #e7e5e4;
     background: #fff;
-    box-shadow: 0 10px 28px rgba(47, 74, 16, 0.08);
 }
 
 .dark .fi-sanad-totals {
@@ -347,10 +346,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.85rem 1.05rem 0.55rem;
-    font-size: 0.82rem;
+    padding: 0.9rem 1.05rem 0.7rem;
+    font-size: 0.95rem;
     font-weight: 800;
-    color: #5b6b45;
+    color: #1c1917;
+    border-bottom: 1px solid #e7e5e4;
 }
 
 .fi-sanad-totals-count {
@@ -413,42 +413,196 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    background: linear-gradient(135deg, #24380c 0%, #2F4A10 55%, #3d5f16 100%);
-    color: #FBF4E6;
-    padding: 1.05rem 1.15rem;
+    background: #f6f7f4;
+    color: #1c1917;
+    padding: 1rem 1.05rem;
+    border-top: 1px solid #e7e5e4;
 }
 
 .fi-sanad-totals-grand span {
-    font-size: 0.95rem;
-    font-weight: 700;
-    opacity: 0.9;
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 800;
+}
+
+.fi-sanad-totals-grand small {
+    display: block;
+    margin-top: 0.15rem;
+    color: #78716c;
+    font-size: 0.75rem;
+    font-weight: 600;
 }
 
 .fi-sanad-totals-grand strong {
-    font-size: 1.65rem;
+    font-size: 1.55rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
+    color: #2F4A10;
+}
+
+.fi-sanad-totals-words {
+    margin: 0;
+    padding: 0.7rem 1.05rem 0.9rem;
+    color: #57534e;
+    font-size: 0.82rem;
+    line-height: 1.6;
+}
+
+.fi-sanad-order-head {
+    border: 1px solid #e7e5e4;
+    border-radius: 0.85rem;
+    background: #fff;
+    overflow: hidden;
+}
+
+.dark .fi-sanad-order-head {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.fi-sanad-order-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    background: #f6f7f4;
+    border-bottom: 1px solid #e7e5e4;
+}
+
+.dark .fi-sanad-order-meta {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.fi-sanad-order-meta > div {
+    padding: 0.85rem 1rem;
+    border-inline-start: 1px solid #e7e5e4;
+}
+
+.fi-sanad-order-meta > div:first-child {
+    border-inline-start: 0;
+}
+
+.fi-sanad-order-meta span,
+.fi-sanad-order-kicker {
+    display: block;
+    margin: 0;
+    color: #78716c;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.fi-sanad-order-meta strong {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #1c1917;
+}
+
+.fi-sanad-order-meta small {
+    display: block;
+    margin-top: 0.15rem;
+    color: #57534e;
+    font-size: 0.78rem;
+}
+
+.fi-sanad-order-code {
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-sanad-order-statusline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 1rem 1.05rem 0.35rem;
+}
+
+.fi-sanad-order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.fi-sanad-order-statusline h2 {
+    margin: 0.15rem 0 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #1c1917;
+}
+
+.fi-sanad-order-sub {
+    margin: 0.25rem 0 0;
+    color: #57534e;
+    font-size: 0.88rem;
 }
 
 .fi-sanad-stepper {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.5rem;
     align-items: stretch;
+    list-style: none;
+    margin: 0;
+    padding: 0.85rem 1.05rem 1.05rem;
+}
+
+.fi-sanad-stepper > li {
+    min-width: 0;
 }
 
 .fi-sanad-step {
-    flex: 1 1 7rem;
-    min-width: 6.5rem;
-    border-radius: 0.9rem;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    padding: 0.65rem 0.75rem;
-    text-align: center;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    border-radius: 0.7rem;
+    border: 1px solid #e7e5e4;
+    padding: 0.7rem 0.75rem;
+    text-align: start;
     background: #fff;
     font: inherit;
     color: inherit;
     cursor: default;
+}
+
+.fi-sanad-step-index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: #f5f5f4;
+    color: #78716c;
+    font-size: 0.78rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.fi-sanad-step-copy {
+    min-width: 0;
+}
+
+.fi-sanad-step-copy strong,
+.fi-sanad-step-copy small {
+    display: block;
+}
+
+.fi-sanad-step-copy strong {
+    font-size: 0.86rem;
+}
+
+.fi-sanad-step-copy small {
+    margin-top: 0.1rem;
+    color: #78716c;
+    font-size: 0.72rem;
 }
 
 button.fi-sanad-step:not(:disabled) {
@@ -465,13 +619,23 @@ button.fi-sanad-step:disabled {
 }
 
 .fi-sanad-step.is-done {
-    border-color: rgba(47, 74, 16, 0.35);
-    background: rgba(47, 74, 16, 0.08);
+    border-color: rgba(47, 74, 16, 0.28);
+    background: #f6f7f4;
+}
+
+.fi-sanad-step.is-done .fi-sanad-step-index {
+    background: #2F4A10;
+    color: #fff;
 }
 
 .fi-sanad-step.is-current {
-    border-color: #E8A33D;
-    box-shadow: 0 0 0 2px rgba(232, 163, 61, 0.35);
+    border-color: #2F4A10;
+    box-shadow: inset 0 0 0 1px #2F4A10;
+}
+
+.fi-sanad-step.is-current .fi-sanad-step-index {
+    background: #E8A33D;
+    color: #1c1917;
 }
 
 .fi-sanad-step.is-fail {
@@ -537,8 +701,13 @@ button.fi-sanad-step:disabled {
 }
 
 @media (max-width: 640px) {
+    .fi-sanad-order-meta,
     .fi-sanad-stepper {
-        flex-direction: column;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .fi-sanad-order-meta > div:nth-child(3) {
+        border-inline-start: 0;
     }
 
     .fi-sanad-totals-grand strong {
@@ -955,6 +1124,109 @@ textarea.fi-input:focus {
 .dark .fi-sanad-chip {
     color: #F2CD7E;
     background: rgba(232, 163, 61, 0.18);
+}
+
+.fi-sanad-order-id,
+.fi-sanad-order-customer,
+.fi-sanad-order-status,
+.fi-sanad-order-items-cell div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+}
+
+.fi-sanad-order-id strong,
+.fi-sanad-order-customer strong,
+.fi-sanad-order-items-cell strong {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #1c1917;
+}
+
+.fi-sanad-order-id span,
+.fi-sanad-order-customer span,
+.fi-sanad-order-items-cell span,
+.fi-sanad-order-status small {
+    color: #78716c;
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.fi-sanad-order-items-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+    max-width: 10.5rem;
+}
+
+.fi-sanad-order-items-cell strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fi-sanad-order-items-cell img,
+.fi-sanad-order-items-fallback {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.55rem;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #f5f5f4;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.fi-sanad-order-pill {
+    display: inline-flex;
+    align-self: flex-start;
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.fi-sanad-order-pill.is-warn { background: #fff7ed; color: #9a3412; }
+.fi-sanad-order-pill.is-info { background: #eff6ff; color: #1d4ed8; }
+.fi-sanad-order-pill.is-ship { background: #eef2ff; color: #3730a3; }
+.fi-sanad-order-pill.is-ok { background: #ecfdf3; color: #166534; }
+.fi-sanad-order-pill.is-bad { background: #fef2f2; color: #b23a2e; }
+.fi-sanad-order-pill.is-mute { background: #f5f5f4; color: #57534e; }
+
+.fi-resource-orders .fi-ta-table {
+    width: 100%;
+    table-layout: auto;
+}
+
+.fi-resource-orders .fi-ta-actions-cell,
+.fi-resource-orders .fi-table-cell-total {
+    white-space: nowrap;
+    width: 1%;
+}
+
+.fi-resource-orders .fi-table-cell-status {
+    max-width: 9.75rem;
+}
+
+.fi-resource-orders .fi-ta-actions .fi-btn {
+    padding-inline: 0.55rem;
+}
+
+.fi-resource-orders .fi-ta-content {
+    overflow-x: auto;
+}
+
+.fi-resource-orders .fi-sanad-order-amount {
+    font-size: 0.98rem;
+}
+
+.dark .fi-sanad-order-id strong,
+.dark .fi-sanad-order-customer strong,
+.dark .fi-sanad-order-items-cell strong,
+.dark .fi-sanad-order-statusline h2,
+.dark .fi-sanad-order-meta strong {
+    color: #fafaf9;
 }
 
 /* Compact order action groups */

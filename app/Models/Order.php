@@ -60,9 +60,7 @@ class Order extends Model
             if (filled($o->whatsapp) && ($n = normalize_phone($o->whatsapp, $country))) {
                 $o->whatsapp = $n;
             }
-            if ($o->hasCollectionData()) {
-                $o->collected_at ??= now();
-            }
+            $o->syncCollectionStamp();
         });
 
         static::updating(function (Order $o) {
@@ -84,8 +82,8 @@ class Order extends Model
                     default => null,
                 };
             }
-            if ($o->isDirty(['collected_amount', 'collection_proof', 'collected_at']) && $o->hasCollectionData()) {
-                $o->collected_at ??= now();
+            if ($o->isDirty(['collected_amount', 'collected_at'])) {
+                $o->syncCollectionStamp();
             }
         });
 
@@ -297,14 +295,58 @@ class Order extends Model
 
     public function hasCollectionData(): bool
     {
-        return filled($this->collected_at)
-            || (int) $this->collected_amount > 0
-            || filled($this->collection_proof);
+        return $this->isCollected()
+            || filled($this->collection_proof)
+            || filled($this->collection_note);
     }
 
     public function isCollected(): bool
     {
-        return $this->hasCollectionData();
+        return (int) $this->collected_amount > 0;
+    }
+
+    public function syncCollectionStamp(): void
+    {
+        if ($this->isCollected()) {
+            $this->collected_at ??= now();
+
+            return;
+        }
+
+        $this->collected_amount = 0;
+        $this->collected_at = null;
+    }
+
+    public function toggleCollection(): void
+    {
+        if ($this->isCollected()) {
+            $this->applyCollection(['collected_amount' => 0]);
+
+            return;
+        }
+
+        $this->applyCollection([
+            'collected_amount' => (int) $this->total,
+            'collected_at' => now(),
+        ]);
+    }
+
+    /** @param  array{collected_amount?: mixed, collected_at?: mixed, collection_proof?: mixed, collection_note?: mixed}  $data */
+    public function applyCollection(array $data): void
+    {
+        $proof = $data['collection_proof'] ?? $this->collection_proof;
+        if (is_array($proof)) {
+            $proof = collect($proof)->filter()->first();
+        }
+
+        $amount = (int) ($data['collected_amount'] ?? 0);
+
+        $this->update([
+            'collected_amount' => max(0, $amount),
+            'collected_at' => $amount > 0 ? ($data['collected_at'] ?? $this->collected_at ?? now()) : null,
+            'collection_proof' => $proof ?: null,
+            'collection_note' => $data['collection_note'] ?? $this->collection_note,
+        ]);
     }
 
     public function isShipped(): bool
@@ -318,15 +360,31 @@ class Order extends Model
         return $this->isShipped() ? 'اتشحن' : 'لسه ما اتشحنش';
     }
 
+    /** One sentence a staff member can scan, the way Amazon and Noon lead with order status. */
+    public function fulfillmentHeadline(): string
+    {
+        return match ($this->status) {
+            OrderStatus::New => 'طلب جديد، مستني تأكيد',
+            OrderStatus::Confirmed => 'الطلب متأكد، جاهز للشحن',
+            OrderStatus::Shipped => $this->isCollected() ? 'اتشحن وتم التحصيل' : 'اتشحن، ولم يتم التحصيل',
+            OrderStatus::Delivered => $this->isCollected() ? 'اتسلّم وتم التحصيل' : 'اتسلّم، ولم يتم التحصيل',
+            OrderStatus::Cancelled => 'الطلب ملغي',
+            OrderStatus::Returned => 'الطلب مرتجع',
+        };
+    }
+
+    public function deliveryLine(): string
+    {
+        return collect([$this->governorate?->name, $this->area, $this->address])->filter()->implode('، ');
+    }
+
     public function collectionStateLabel(): string
     {
         if (! $this->isCollected()) {
-            return 'مستني تحصيل';
+            return $this->isShipped() ? 'لم يتم التحصيل' : 'التحصيل بعد الشحن';
         }
 
-        $amount = (int) ($this->collected_amount ?: $this->total);
-
-        return 'اتحصّل '.money($amount, $this->currency);
+        return 'تم التحصيل '.money((int) $this->collected_amount, $this->currency);
     }
 
     public function collectionProofUrl(): ?string
@@ -361,22 +419,14 @@ class Order extends Model
     /** @param  Builder<self>  $query */
     public function scopeCollected($query)
     {
-        return $query->where(function ($q) {
-            $q->whereNotNull('collected_at')
-                ->orWhere('collected_amount', '>', 0)
-                ->orWhereNotNull('collection_proof');
-        });
+        return $query->where('collected_amount', '>', 0);
     }
 
     /** @param  Builder<self>  $query */
     public function scopeAwaitingCollection($query)
     {
         return $query->shipped()->where(function ($q) {
-            $q->whereNull('collected_at')
-                ->where(function ($inner) {
-                    $inner->whereNull('collected_amount')->orWhere('collected_amount', 0);
-                })
-                ->whereNull('collection_proof');
+            $q->whereNull('collected_amount')->orWhere('collected_amount', 0);
         });
     }
 

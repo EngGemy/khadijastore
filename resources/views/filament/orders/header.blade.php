@@ -4,34 +4,56 @@
     if (! $order) {
         return;
     }
+    $order->loadMissing('governorate');
     $status = $order->status;
     $pipeline = \App\Enums\OrderStatus::pipeline();
+    $placed = $order->created_at?->timezone(config('app.timezone'));
 @endphp
 
-<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-gray-900 md:p-5" dir="rtl">
-    <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+<div class="fi-sanad-order-head" dir="rtl">
+    <div class="fi-sanad-order-meta">
         <div>
-            <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-xl font-extrabold tracking-tight text-gray-950 dark:text-white md:text-2xl">طلب {{ $order->code }}</h2>
-                <x-filament::badge :color="$status->color()" class="text-sm">
-                    {{ $status->label() }}
-                </x-filament::badge>
-                <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">
-                    {{ $order->sourceLabel() }}
-                </span>
-                <x-filament::badge :color="$order->isShipped() ? 'indigo' : 'gray'" class="text-sm">
-                    {{ $order->shippingStateLabel() }}
-                </x-filament::badge>
-                <x-filament::badge :color="$order->isCollected() ? 'success' : ($order->isShipped() ? 'warning' : 'gray')" class="text-sm">
-                    {{ $order->isCollected() ? $order->collectionStateLabel() : ($order->isShipped() ? 'مستني تحصيل' : 'التحصيل بعد الشحن') }}
-                </x-filament::badge>
-            </div>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                من {{ $order->created_at?->diffForHumans() }}
-                · {{ $order->created_at?->timezone(config('app.timezone'))->translatedFormat('j F g:i a') }}
+            <span>تاريخ الطلب</span>
+            <strong>{{ $placed?->translatedFormat('j F Y') }}</strong>
+            <small>{{ $placed?->translatedFormat('g:i a') }} · {{ $placed?->diffForHumans() }}</small>
+        </div>
+        <div>
+            <span>المبلغ المطلوب</span>
+            <strong class="tabular-nums">{{ money((int) $order->total, $order->currency) }}</strong>
+            <small>الدفع عند الاستلام</small>
+        </div>
+        <div>
+            <span>التوصيل إلى</span>
+            <strong>{{ $order->customer_name }}</strong>
+            <small>{{ $order->governorate?->name ?: 'المحافظة غير محددة' }}</small>
+        </div>
+        <div>
+            <span>رقم الطلب</span>
+            <strong class="fi-sanad-order-code" dir="ltr">{{ $order->code }}</strong>
+            <small>{{ $order->sourceLabel() }}</small>
+        </div>
+    </div>
+
+    <div class="fi-sanad-order-statusline">
+        <div>
+            <p class="fi-sanad-order-kicker">حالة الطلب</p>
+            <h2>{{ $order->fulfillmentHeadline() }}</h2>
+            <p class="fi-sanad-order-sub">
+                {{ $order->shippingStateLabel() }}
+                ·
+                {{ $order->collectionStateLabel() }}
             </p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="fi-sanad-order-actions">
+            @if ($order->isShipped() || $order->isCollected())
+                <x-filament::button
+                    :color="$order->isCollected() ? 'success' : 'warning'"
+                    wire:click="mountAction('collect')"
+                    icon="heroicon-o-banknotes"
+                >
+                    تم التحصيل
+                </x-filament::button>
+            @endif
             @if ($next = $status->next())
                 <x-filament::button color="primary" wire:click="advanceStatus" wire:confirm="هنحوّل الطلب لـ «{{ $next->label() }}»؟" icon="{{ $next->icon() }}">
                     التالي: {{ $next->label() }}
@@ -40,7 +62,7 @@
         </div>
     </div>
 
-    <div class="fi-sanad-stepper mt-4">
+    <ol class="fi-sanad-stepper" aria-label="مراحل الطلب">
         @foreach ($pipeline as $step)
             @php
                 $idx = array_search($step, $pipeline, true);
@@ -50,35 +72,45 @@
                 $ts = $order->statusTimestamp($step);
                 $canAdvance = $status->next() === $step;
             @endphp
-            <button
-                type="button"
-                @class(['fi-sanad-step', 'is-done' => $done, 'is-current' => $current])
-                @if ($canAdvance)
-                    wire:click="advanceStatus"
-                    wire:confirm="هنحوّل الطلب لـ «{{ $step->label() }}»؟"
-                @else
-                    disabled
-                @endif
-            >
-                <div class="text-xs font-bold {{ $current ? 'text-warning-600' : ($done ? 'text-primary-700' : 'text-gray-400') }}">{{ $step->label() }}</div>
-                <div class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-                    @if ($ts)
-                        {{ $ts->translatedFormat('j M · g:i a') }}
-                    @elseif ($current)
-                        الحالي
-                    @elseif ($canAdvance)
-                        اضغط للتأكيد
+            <li>
+                <button
+                    type="button"
+                    @class(['fi-sanad-step', 'is-done' => $done, 'is-current' => $current])
+                    @if ($canAdvance)
+                        wire:click="advanceStatus"
+                        wire:confirm="هنحوّل الطلب لـ «{{ $step->label() }}»؟"
                     @else
-                        —
+                        disabled
                     @endif
-                </div>
-            </button>
+                >
+                    <span class="fi-sanad-step-index">{{ $loop->iteration }}</span>
+                    <span class="fi-sanad-step-copy">
+                        <strong>{{ $step->label() }}</strong>
+                        <small>
+                            @if ($ts)
+                                {{ $ts->translatedFormat('j M · g:i a') }}
+                            @elseif ($current)
+                                المرحلة الحالية
+                            @elseif ($canAdvance)
+                                اضغط للتأكيد
+                            @else
+                                لسه
+                            @endif
+                        </small>
+                    </span>
+                </button>
+            </li>
         @endforeach
         @if ($status->isFailure())
-            <div class="fi-sanad-step is-fail">
-                <div class="text-xs font-bold text-danger-600">{{ $status->label() }}</div>
-                <div class="mt-1 text-[11px] text-danger-500">نهاية الطلب</div>
-            </div>
+            <li>
+                <div class="fi-sanad-step is-fail">
+                    <span class="fi-sanad-step-index">!</span>
+                    <span class="fi-sanad-step-copy">
+                        <strong>{{ $status->label() }}</strong>
+                        <small>الطلب وقف هنا</small>
+                    </span>
+                </div>
+            </li>
         @endif
-    </div>
+    </ol>
 </div>

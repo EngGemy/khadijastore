@@ -57,8 +57,8 @@ class OrderStatsOverview extends BaseWidget
                     ? OrderStatus::Returned->color()
                     : OrderStatus::Delivered->color()),
 
-            Stat::make('مستني تحصيل', (string) $awaitingCollection)
-                ->description($collectedToday > 0 ? 'اتحصّل النهارده '.money($collectedToday) : 'طلبات اتشحنت ولسه فلوسها ما وصلتش')
+            Stat::make('لم يتم التحصيل', (string) $awaitingCollection)
+                ->description($collectedToday > 0 ? 'تم التحصيل النهارده '.money($collectedToday) : 'طلبات اتشحنت ولسه فلوسها ما وصلتش')
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color($awaitingCollection > 0 ? 'warning' : 'success')
                 ->url(route('filament.admin.resources.orders.index', ['activeTab' => 'awaiting_collection'])),

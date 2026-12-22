@@ -58,7 +58,7 @@ class DailyOps extends Page
             ['key' => 'stale', 'done' => $staleNew === 0, 'label' => 'طلبات جديدة متأخرة', 'count' => $staleNew, 'url' => OrderResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'new']]])],
             ['key' => 'confirmed', 'done' => $confirmed === 0, 'label' => 'طلبات متأكدة جاهزة للشحن', 'count' => $confirmed, 'url' => OrderResource::getUrl('index')],
             ['key' => 'shipped', 'done' => true, 'label' => 'طلبات في الطريق', 'count' => $shipped, 'url' => OrderResource::getUrl('index'), 'info' => true],
-            ['key' => 'collection', 'done' => $awaitingCollection === 0, 'label' => 'طلبات مستنية تحصيل', 'count' => $awaitingCollection, 'url' => OrderResource::getUrl('index', ['activeTab' => 'awaiting_collection'])],
+            ['key' => 'collection', 'done' => $awaitingCollection === 0, 'label' => 'طلبات لم يتم تحصيلها', 'count' => $awaitingCollection, 'url' => OrderResource::getUrl('index', ['activeTab' => 'awaiting_collection'])],
             ['key' => 'stock', 'done' => $lowStock === 0, 'label' => 'مخزون منخفض / نفد', 'count' => $lowStock, 'url' => InventoryHub::getUrl()],
             ['key' => 'reviews', 'done' => $reviews === 0, 'label' => 'تقييمات مستنية مراجعة', 'count' => $reviews, 'url' => ReviewResource::getUrl()],
             ['key' => 'offers', 'done' => $expiring === 0, 'label' => 'عروض تنتهي خلال أسبوع', 'count' => $expiring, 'url' => OfferResource::getUrl()],
