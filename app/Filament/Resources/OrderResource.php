@@ -81,6 +81,9 @@ class OrderResource extends Resource
                     ->description('اختَر من الكتالوج أو أضف صنف مخصص، والسعر بيتلخّص لوحده.')
                     ->extraAttributes(['class' => 'fi-sanad-order-section'])
                     ->schema([
+                        Forms\Components\View::make('filament.partials.ginseng-quick-picks')
+                            ->viewData(['mode' => 'order'])
+                            ->columnSpanFull(),
                         Forms\Components\Repeater::make('items')
                             ->label('')
                             ->relationship()

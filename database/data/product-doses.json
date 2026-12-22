@@ -1,0 +1,218 @@
+{
+    "ginseng-fresh": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "جينسنج أحمر كوري فريش"
+    },
+    "ashognda": {
+        "dose_grams": 2,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "مساءً",
+        "source": "gemini",
+        "name": "اشوجندا "
+    },
+    "alryta-alhndyh": {
+        "dose_grams": null,
+        "take_days": null,
+        "rest_days": 0,
+        "dose_timing": null,
+        "source": "gemini",
+        "name": "الريتا الهنديه "
+    },
+    "ginseng": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "جينسنج أحمر 12 سنة"
+    },
+    "propolis": {
+        "dose_grams": 1.5,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "بروبوليس طبيعي"
+    },
+    "ginseng-dry": {
+        "dose_grams": 2.5,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "جينسنج ناشف (على الطحن)"
+    },
+    "tongkat": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "تونكات علي"
+    },
+    "ginseng-powder": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "جينسنج بودر بيور"
+    },
+    "matcha": {
+        "dose_grams": 2,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "ماتشا"
+    },
+    "tongkat-pebbles": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "تونكات حصى"
+    },
+    "goji": {
+        "dose_grams": 10,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "توت الجوجي"
+    },
+    "tongkat-powder": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "تونكات بودر"
+    },
+    "goat-weed-leaf": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "عشبة العنزة ورق"
+    },
+    "shilajit": {
+        "dose_grams": null,
+        "take_days": null,
+        "rest_days": 0,
+        "dose_timing": null,
+        "source": "gemini",
+        "name": "حجر جهنم (شيلاجيت)"
+    },
+    "goat-weed-powder": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "عشبة العنزة بودر"
+    },
+    "maca": {
+        "dose_grams": 3,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "ماكا"
+    },
+    "butterfly-pea": {
+        "dose_grams": 1.5,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "مساءً",
+        "source": "gemini",
+        "name": "شاي الفراشة الزرقاء"
+    },
+    "rose": {
+        "dose_grams": 1.5,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "مساءً",
+        "source": "gemini",
+        "name": "براعم الورد"
+    },
+    "barberry": {
+        "dose_grams": 10,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "بربرين (توت جوجي)"
+    },
+    "jasmine": {
+        "dose_grams": 1.5,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "مساءً",
+        "source": "gemini",
+        "name": "كور الياسمين"
+    },
+    "blue-tea": {
+        "dose_grams": 1.5,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "مساءً",
+        "source": "gemini",
+        "name": "شاي أزرق"
+    },
+    "horny-goat-weed": {
+        "dose_grams": 2,
+        "take_days": 5,
+        "rest_days": 2,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "عشبة العنزة"
+    },
+    "jasmine-balls": {
+        "dose_grams": 2,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "مساءً",
+        "source": "gemini",
+        "name": "ياسمين كورة"
+    },
+    "damask-rose": {
+        "dose_grams": 1.5,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "مساءً",
+        "source": "gemini",
+        "name": "ورد محمدي"
+    },
+    "matcha-premium": {
+        "dose_grams": 2,
+        "take_days": 7,
+        "rest_days": 0,
+        "dose_timing": "صباحًا",
+        "source": "gemini",
+        "name": "ماتشا بريميوم"
+    },
+    "hell-stone-red": {
+        "dose_grams": null,
+        "take_days": null,
+        "rest_days": 0,
+        "dose_timing": null,
+        "source": "gemini",
+        "name": "حجر جهنم أحمر"
+    },
+    "hell-stone-brown": {
+        "dose_grams": null,
+        "take_days": null,
+        "rest_days": 0,
+        "dose_timing": null,
+        "source": "gemini",
+        "name": "حجر جهنم بني"
+    }
+}

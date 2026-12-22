@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Enums\OrderStatus;
+use App\Filament\Concerns\HasGinsengOrderShortcuts;
 use App\Filament\Resources\OrderResource;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -21,6 +22,8 @@ use Throwable;
 
 class EditOrder extends EditRecord
 {
+    use HasGinsengOrderShortcuts;
+
     protected static string $resource = OrderResource::class;
 
     public function getTitle(): string|Htmlable

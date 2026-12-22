@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Variant;
 use App\Support\ArabicMoney;
+use App\Support\GinsengQuickPicks;
 use App\Support\QuoteDoseDefaults;
 use App\Support\QuoteDosePlanner;
 use App\Support\QuoteStudy;
@@ -61,6 +62,19 @@ class QuoteBuilder extends Page implements HasForms
     public function getSubheading(): ?string
     {
         return 'جهّز عرض سعر للعميل مع جدول الجرعات، واختيار مريض السكر لو محتاج، ودراسة داخلية قبل الإرسال.';
+    }
+
+    public function addQuoteQuick(string $key, int $qty = 100): void
+    {
+        $item = GinsengQuickPicks::quoteItem($key, $qty);
+        if (! $item) {
+            return;
+        }
+
+        $items = array_values($this->data['items'] ?? []);
+        $items[] = $item;
+        $this->data['items'] = $items;
+        $this->form->fill($this->data);
     }
 
     /** "g:12" = product sold by weight, "v:5" = a packaged variant/offer. */
