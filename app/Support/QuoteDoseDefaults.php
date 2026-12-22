@@ -64,6 +64,19 @@ class QuoteDoseDefaults
             'matcha-premium' => ['dose_grams' => 2.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'صباحًا'],
             'hell-stone-red' => ['dose_grams' => null, 'take_days' => null, 'rest_days' => 0, 'dose_timing' => null],
             'hell-stone-brown' => ['dose_grams' => null, 'take_days' => null, 'rest_days' => 0, 'dose_timing' => null],
+            'shilajit' => ['dose_grams' => null, 'take_days' => null, 'rest_days' => 0, 'dose_timing' => null],
+            'alryta-alhndyh' => ['dose_grams' => null, 'take_days' => null, 'rest_days' => 0, 'dose_timing' => null],
+            'ginseng' => ['dose_grams' => 2.5, 'take_days' => 5, 'rest_days' => 2, 'dose_timing' => 'صباحًا'],
+            'ashognda' => ['dose_grams' => 2.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'مساءً'],
+            'ashwagandha' => ['dose_grams' => 2.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'مساءً'],
+            'tongkat' => ['dose_grams' => 3.0, 'take_days' => 5, 'rest_days' => 2, 'dose_timing' => 'مساءً'],
+            'horny-goat-weed' => ['dose_grams' => 2.0, 'take_days' => 5, 'rest_days' => 2, 'dose_timing' => 'مساءً'],
+            'goji' => ['dose_grams' => 10.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'بعد الأكل'],
+            'matcha' => ['dose_grams' => 2.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'صباحًا'],
+            'butterfly-pea' => ['dose_grams' => 2.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'مساءً'],
+            'rose' => ['dose_grams' => 2.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'مساءً'],
+            'jasmine' => ['dose_grams' => 2.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'مساءً'],
+            'propolis' => ['dose_grams' => 1.0, 'take_days' => 14, 'rest_days' => 0, 'dose_timing' => 'صباحًا'],
         ];
     }
 }

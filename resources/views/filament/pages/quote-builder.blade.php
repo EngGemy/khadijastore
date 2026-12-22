@@ -9,6 +9,7 @@
     @endphp
 
     <div class="quote-admin-only">
+        @include('filament.partials.ginseng-quick-picks', ['mode' => 'quote'])
         {{ $this->form }}
     </div>
 

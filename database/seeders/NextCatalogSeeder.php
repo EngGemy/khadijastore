@@ -238,5 +238,6 @@ class NextCatalogSeeder extends Seeder
 
         // Rich benefits (esp. sexual/vitality) live in ProductBenefitsSeeder so they stay editable in one place.
         $this->call(ProductBenefitsSeeder::class);
+        $this->call(ProductDoseSeeder::class);
     }
 }

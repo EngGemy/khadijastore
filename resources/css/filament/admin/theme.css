@@ -1517,6 +1517,85 @@ textarea.fi-input:focus {
     font-size: 0.88rem;
 }
 
+.fi-sanad-ginseng-picks {
+    margin: 0 0 1rem;
+    padding: 0.95rem 1rem 1rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(47, 74, 16, 0.14);
+    background:
+        linear-gradient(180deg, rgba(255, 252, 245, 0.98), rgba(247, 241, 226, 0.9));
+}
+
+.fi-sanad-ginseng-picks-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem 0.8rem;
+    margin-bottom: 0.7rem;
+}
+
+.fi-sanad-ginseng-picks-head strong {
+    font-size: 0.98rem;
+    color: #2F4A10;
+}
+
+.fi-sanad-ginseng-picks-head span {
+    font-size: 0.8rem;
+    color: rgb(120 113 108);
+}
+
+.fi-sanad-ginseng-picks-group + .fi-sanad-ginseng-picks-group {
+    margin-top: 0.65rem;
+}
+
+.fi-sanad-ginseng-picks-group em {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-style: normal;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #8A6A22;
+}
+
+.fi-sanad-ginseng-picks-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.fi-sanad-ginseng-chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    min-width: 7.2rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.85rem;
+    border: 1px solid rgba(47, 74, 16, 0.16);
+    background: #fff;
+    color: #2F4A10;
+    text-align: right;
+    cursor: pointer;
+}
+
+.fi-sanad-ginseng-chip:hover,
+.fi-sanad-ginseng-chip:focus-visible {
+    border-color: #E8A33D;
+    box-shadow: 0 0 0 3px rgba(232, 163, 61, 0.18);
+    outline: none;
+}
+
+.fi-sanad-ginseng-chip b {
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+
+.fi-sanad-ginseng-chip small {
+    font-size: 0.72rem;
+    color: rgb(120 113 108);
+    font-variant-numeric: tabular-nums;
+}
+
 @media print {
     .fi-sidebar,
     .fi-topbar,
