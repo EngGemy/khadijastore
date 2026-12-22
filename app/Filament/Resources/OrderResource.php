@@ -593,6 +593,13 @@ class OrderResource extends Resource
                         OrderStatus::Delivered,
                     ], true))
                     ->schema([
+                        Forms\Components\Placeholder::make('shipped_state')
+                            ->label('حالة الشحن')
+                            ->content(fn (?Order $record) => $record
+                                ? ($record->isShipped()
+                                    ? 'اتشحن'.($record->shipped_at ? ' · '.$record->shipped_at->translatedFormat('Y/m/d · h:i A') : '')
+                                    : 'لسه ما اتشحنش')
+                                : '—'),
                         Forms\Components\TextInput::make('carrier')
                             ->label('شركة الشحن')
                             ->placeholder('بوسطة / أرامكس / …')
@@ -607,6 +614,51 @@ class OrderResource extends Resource
                             ->placeholder('هيوصل بكرة بالليل…')
                             ->maxLength(160)
                             ->columnSpanFull(),
+                    ]),
+
+                Forms\Components\Section::make('التحصيل')
+                    ->description('مبلغ التحصيل وصورة التحويل اللي جت من شركة الشحن، ووقت التحويل.')
+                    ->visible(fn (?Order $record) => filled($record))
+                    ->schema([
+                        Forms\Components\Placeholder::make('collection_shipping_state')
+                            ->label('هل اتشحن؟')
+                            ->content(fn (?Order $record) => $record
+                                ? $record->shippingStateLabel().($record->shipped_at ? ' · '.$record->shipped_at->translatedFormat('Y/m/d · h:i A') : '')
+                                : '—'),
+                        Forms\Components\TextInput::make('collected_amount')
+                            ->label('مبلغ التحصيل')
+                            ->numeric()
+                            ->minValue(0)
+                            ->suffix('ج')
+                            ->placeholder(fn (?Order $record) => $record ? (string) $record->total : '0')
+                            ->helperText('لو فاضي وقت التسجيل، بيتسجل إجمالي الطلب.')
+                            ->extraFieldWrapperAttributes(['class' => 'fi-sanad-price'])
+                            ->extraInputAttributes(['class' => 'tabular-nums text-base', 'inputmode' => 'decimal'])
+                            ->suffixAction(
+                                Forms\Components\Actions\Action::make('fill_order_total')
+                                    ->label('الإجمالي')
+                                    ->icon('heroicon-m-banknotes')
+                                    ->action(fn (Set $set, ?Order $record) => $set('collected_amount', $record?->total ?? 0))
+                            ),
+                        Forms\Components\DateTimePicker::make('collected_at')
+                            ->label('وقت التحصيل / التحويل')
+                            ->native(false)
+                            ->seconds(false)
+                            ->helperText('لو سيبتها فاضية، الوقت بيتسجل ساعة الحفظ.'),
+                        Forms\Components\FileUpload::make('collection_proof')
+                            ->label('صورة التحويل من الشحن')
+                            ->image()
+                            ->disk('public')
+                            ->directory('collections')
+                            ->visibility('public')
+                            ->maxSize(6144)
+                            ->downloadable()
+                            ->openable()
+                            ->helperText('ارفع سكرين التحويل اللي بعته شركة الشحن.'),
+                        Forms\Components\TextInput::make('collection_note')
+                            ->label('ملاحظة التحصيل')
+                            ->placeholder('تحويل إنستاباي / فودافون كاش…')
+                            ->maxLength(160),
                     ]),
 
                 Forms\Components\Section::make('تاريخ العميل')->schema([
@@ -669,6 +721,12 @@ class OrderResource extends Resource
                     Forms\Components\Placeholder::make('created_meta')
                         ->label('وقت الطلب')
                         ->content(fn (?Order $r) => $r?->created_at?->translatedFormat('Y/m/d · h:i A') ?? '—'),
+                    Forms\Components\Placeholder::make('shipped_meta')
+                        ->label('وقت الشحن')
+                        ->content(fn (?Order $r) => $r?->shipped_at?->translatedFormat('Y/m/d · h:i A') ?? ($r?->isShipped() ? 'اتشحن' : 'لسه ما اتشحنش')),
+                    Forms\Components\Placeholder::make('collected_meta')
+                        ->label('وقت التحصيل')
+                        ->content(fn (?Order $r) => $r?->collected_at?->translatedFormat('Y/m/d · h:i A') ?? 'لسه ما اتحصّلش'),
                 ]),
             ]),
         ]);
@@ -717,6 +775,29 @@ class OrderResource extends Resource
                     ->label('الحالة')
                     ->badge()
                     ->extraCellAttributes(['data-label' => 'الحالة']),
+                Tables\Columns\TextColumn::make('shipping_state')
+                    ->label('الشحن')
+                    ->badge()
+                    ->state(fn (Order $r) => $r->shippingStateLabel())
+                    ->color(fn (Order $r) => $r->isShipped() ? 'indigo' : 'gray')
+                    ->description(fn (Order $r) => $r->shipped_at?->translatedFormat('Y/m/d · h:i A'))
+                    ->extraCellAttributes(['data-label' => 'الشحن']),
+                Tables\Columns\TextColumn::make('collection_state')
+                    ->label('التحصيل')
+                    ->badge()
+                    ->state(fn (Order $r) => $r->isCollected() ? 'اتحصّل' : ($r->isShipped() ? 'مستني تحصيل' : '—'))
+                    ->color(fn (Order $r) => $r->isCollected() ? 'success' : ($r->isShipped() ? 'warning' : 'gray'))
+                    ->description(fn (Order $r) => $r->isCollected()
+                        ? money((int) ($r->collected_amount ?: $r->total), $r->currency).($r->collected_at ? ' · '.$r->collected_at->translatedFormat('Y/m/d · h:i A') : '')
+                        : null)
+                    ->extraCellAttributes(['data-label' => 'التحصيل']),
+                Tables\Columns\ImageColumn::make('collection_proof')
+                    ->label('صورة التحويل')
+                    ->disk('public')
+                    ->height(40)
+                    ->square()
+                    ->toggleable()
+                    ->extraCellAttributes(['data-label' => 'صورة التحويل']),
                 Tables\Columns\TextColumn::make('usage_plans_count')
                     ->label('خطة')
                     ->counts('usagePlans')
@@ -752,6 +833,59 @@ class OrderResource extends Resource
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')->label('الحالة')->options(OrderStatus::class)->multiple(),
+                Tables\Filters\SelectFilter::make('shipping_state')
+                    ->label('الشحن')
+                    ->options([
+                        'shipped' => 'اتشحن',
+                        'not_shipped' => 'لسه ما اتشحنش',
+                    ])
+                    ->query(function (Builder $query, array $data) {
+                        $shippedStatuses = [
+                            OrderStatus::Shipped->value,
+                            OrderStatus::Delivered->value,
+                            OrderStatus::Returned->value,
+                        ];
+
+                        return match ($data['value'] ?? null) {
+                            'shipped' => $query->where(function ($inner) use ($shippedStatuses) {
+                                $inner->whereNotNull('shipped_at')->orWhereIn('status', $shippedStatuses);
+                            }),
+                            'not_shipped' => $query->whereNull('shipped_at')->whereNotIn('status', $shippedStatuses),
+                            default => $query,
+                        };
+                    }),
+                Tables\Filters\SelectFilter::make('collection_state')
+                    ->label('التحصيل')
+                    ->options([
+                        'collected' => 'اتحصّل',
+                        'awaiting' => 'مستني تحصيل',
+                        'not_collected' => 'لسه ما اتحصّلش',
+                    ])
+                    ->query(function (Builder $query, array $data) {
+                        $shippedStatuses = [
+                            OrderStatus::Shipped->value,
+                            OrderStatus::Delivered->value,
+                            OrderStatus::Returned->value,
+                        ];
+                        $notCollected = function ($inner) {
+                            $inner->whereNull('collected_at')
+                                ->where(fn ($amount) => $amount->whereNull('collected_amount')->orWhere('collected_amount', 0))
+                                ->whereNull('collection_proof');
+                        };
+
+                        return match ($data['value'] ?? null) {
+                            'collected' => $query->where(function ($inner) {
+                                $inner->whereNotNull('collected_at')
+                                    ->orWhere('collected_amount', '>', 0)
+                                    ->orWhereNotNull('collection_proof');
+                            }),
+                            'awaiting' => $query->where(function ($inner) use ($shippedStatuses) {
+                                $inner->whereNotNull('shipped_at')->orWhereIn('status', $shippedStatuses);
+                            })->where($notCollected),
+                            'not_collected' => $query->where($notCollected),
+                            default => $query,
+                        };
+                    }),
                 Tables\Filters\Filter::make('stale_new')
                     ->label('جديد متأخر (+٢ ساعة)')
                     ->toggle()
@@ -836,6 +970,61 @@ class OrderResource extends Resource
                         }
                         $r->update($payload);
                         Notification::make()->title("الطلب {$r->code}: {$next->label()}")->success()->send();
+                    }),
+                Tables\Actions\Action::make('collect')
+                    ->label('')
+                    ->tooltip('تسجيل التحصيل')
+                    ->icon('heroicon-o-banknotes')
+                    ->color('success')
+                    ->visible(fn (Order $r) => $r->isShipped())
+                    ->modalHeading(fn (Order $r) => 'تحصيل الطلب '.$r->code)
+                    ->modalSubmitActionLabel('احفظ التحصيل')
+                    ->fillForm(fn (Order $r): array => [
+                        'collected_amount' => $r->collected_amount ?: $r->total,
+                        'collected_at' => $r->collected_at ?? now(),
+                        'collection_proof' => $r->collection_proof,
+                        'collection_note' => $r->collection_note,
+                    ])
+                    ->form([
+                        Forms\Components\Placeholder::make('ship_info')
+                            ->label('الشحن')
+                            ->content(fn (Order $record) => $record->shippingStateLabel().($record->shipped_at ? ' · '.$record->shipped_at->translatedFormat('Y/m/d · h:i A') : '')),
+                        Forms\Components\TextInput::make('collected_amount')
+                            ->label('مبلغ التحصيل')
+                            ->numeric()
+                            ->required()
+                            ->minValue(0)
+                            ->suffix('ج'),
+                        Forms\Components\DateTimePicker::make('collected_at')
+                            ->label('وقت التحصيل / التحويل')
+                            ->native(false)
+                            ->seconds(false)
+                            ->required(),
+                        Forms\Components\FileUpload::make('collection_proof')
+                            ->label('صورة التحويل من الشحن')
+                            ->image()
+                            ->disk('public')
+                            ->directory('collections')
+                            ->visibility('public')
+                            ->maxSize(6144)
+                            ->downloadable()
+                            ->openable(),
+                        Forms\Components\TextInput::make('collection_note')
+                            ->label('ملاحظة التحصيل')
+                            ->maxLength(160),
+                    ])
+                    ->action(function (Order $r, array $data) {
+                        $proof = $data['collection_proof'] ?? $r->collection_proof;
+                        if (is_array($proof)) {
+                            $proof = collect($proof)->filter()->first();
+                        }
+                        $r->update([
+                            'collected_amount' => (int) ($data['collected_amount'] ?? $r->total),
+                            'collected_at' => $data['collected_at'] ?? now(),
+                            'collection_proof' => $proof,
+                            'collection_note' => $data['collection_note'] ?? null,
+                        ]);
+                        Notification::make()->title("اتسجّل تحصيل {$r->code}")->success()->send();
                     }),
                 Tables\Actions\Action::make('wa_card')->label('')->tooltip('واتساب + صورة الطلب')->icon('heroicon-o-photo')->color('success')
                     ->modalHeading(fn (Order $r) => 'رسالة واتساب - طلب '.$r->code)

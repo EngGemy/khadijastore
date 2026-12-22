@@ -294,6 +294,25 @@ class EditOrder extends EditRecord
         ];
     }
 
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $proof = $data['collection_proof'] ?? null;
+        if (is_array($proof)) {
+            $data['collection_proof'] = collect($proof)->filter()->first();
+        }
+
+        $hasCollection = filled($data['collected_at'] ?? null)
+            || (int) ($data['collected_amount'] ?? 0) > 0
+            || filled($data['collection_proof'] ?? null);
+
+        if ($hasCollection) {
+            $data['collected_amount'] = (int) (($data['collected_amount'] ?? 0) ?: $this->record->total);
+            $data['collected_at'] ??= now();
+        }
+
+        return $data;
+    }
+
     public function advanceStatus(): void
     {
         /** @var Order $order */
@@ -323,6 +342,10 @@ class EditOrder extends EditRecord
             'discount_value',
             'shipping_fee',
             'total',
+            'collected_amount',
+            'collected_at',
+            'collection_proof',
+            'collection_note',
         ]);
     }
 }

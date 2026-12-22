@@ -29,6 +29,8 @@ class OrderStatsOverview extends BaseWidget
         $returned = Order::where('status', OrderStatus::Returned)->count();
         $rateBase = $delivered + $returned;
         $receiveRate = $rateBase > 0 ? (int) round(($delivered / $rateBase) * 100) : null;
+        $awaitingCollection = Order::query()->awaitingCollection()->count();
+        $collectedToday = (int) Order::query()->collected()->whereDate('collected_at', today())->sum('collected_amount');
 
         return [
             Stat::make('طلبات النهارده', (string) $todayOrders)
@@ -54,6 +56,12 @@ class OrderStatsOverview extends BaseWidget
                 ->color($receiveRate !== null && $receiveRate < 75
                     ? OrderStatus::Returned->color()
                     : OrderStatus::Delivered->color()),
+
+            Stat::make('مستني تحصيل', (string) $awaitingCollection)
+                ->description($collectedToday > 0 ? 'اتحصّل النهارده '.money($collectedToday) : 'طلبات اتشحنت ولسه فلوسها ما وصلتش')
+                ->descriptionIcon('heroicon-m-banknotes')
+                ->color($awaitingCollection > 0 ? 'warning' : 'success')
+                ->url(route('filament.admin.resources.orders.index', ['activeTab' => 'awaiting_collection'])),
         ];
     }
 }

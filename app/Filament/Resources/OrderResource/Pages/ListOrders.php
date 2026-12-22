@@ -48,6 +48,21 @@ class ListOrders extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $s));
         }
 
+        $awaiting = Order::query()->awaitingCollection()->count();
+        $collected = Order::query()->collected()->count();
+
+        $tabs['awaiting_collection'] = Tab::make('مستني تحصيل')
+            ->icon('heroicon-o-banknotes')
+            ->badge($awaiting ?: null)
+            ->badgeColor('warning')
+            ->modifyQueryUsing(fn (Builder $query) => $query->awaitingCollection());
+
+        $tabs['collected'] = Tab::make('اتحصّل')
+            ->icon('heroicon-o-check-circle')
+            ->badge($collected ?: null)
+            ->badgeColor('success')
+            ->modifyQueryUsing(fn (Builder $query) => $query->collected());
+
         return $tabs;
     }
 

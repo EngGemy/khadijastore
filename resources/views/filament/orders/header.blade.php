@@ -19,6 +19,12 @@
                 <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">
                     {{ $order->sourceLabel() }}
                 </span>
+                <x-filament::badge :color="$order->isShipped() ? 'indigo' : 'gray'" class="text-sm">
+                    {{ $order->shippingStateLabel() }}
+                </x-filament::badge>
+                <x-filament::badge :color="$order->isCollected() ? 'success' : ($order->isShipped() ? 'warning' : 'gray')" class="text-sm">
+                    {{ $order->isCollected() ? $order->collectionStateLabel() : ($order->isShipped() ? 'مستني تحصيل' : 'التحصيل بعد الشحن') }}
+                </x-filament::badge>
             </div>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 من {{ $order->created_at?->diffForHumans() }}
